@@ -1,0 +1,85 @@
+# 钢云纪元：生存
+
+Gradle 子项目 `steelcloud-survival`，模组 id `steelcloud-survival`，目标 Minecraft 1.20.1 / Fabric。
+命名空间与核心统一为 `steelcloud`（`SteelCloudRegistry.id(...)`），物品 id 全局唯一。
+
+## 1. 模块边界
+
+| 内容 | 归属 | 说明 |
+|---|---|---|
+| 钢锭 / 钢板 / 钢制轴承 | `steelcloud-core` | 生存线（钢刀、钢盾）与工业线（液压机、水车、转子）共用 |
+| 烧钢锭 / 烧钢板 / 烧钢块 | `steelcloud-core` | 终局装备与烧钢锅、烧钢液压机共用 |
+| 铜板 / 铁板 / 硬化铜网板 | `steelcloud-core` | 液压机产物，机器与防护服共用 |
+| 竹纤维 / 竹合金锭 / 竹合金块 | 本模块 | 生存侧材料 |
+| 装备、食物、工具、机器 | 本模块 / 工业模块（后续版本） | 第一阶段不实现 |
+
+判定标准：一件物品若会被两个不同模块的配方同时消费，就注册在核心；只有单一模块消费的留在该模块。
+核心只注册「哑物品」，不带任何玩法逻辑。
+
+## 2. 首批注册内容（v0.1）
+
+| 物品 | id | 配方来源 |
+|---|---|---|
+| 竹纤维 | `steelcloud:bamboo_fiber` | 1 竹子 → 2（无序合成） |
+| 竹合金锭 | `steelcloud:bamboo_alloy_ingot` | 3×3：四角石英 ×4 + 中心铁锭 + 四边竹纤维 ×4 |
+| 竹合金块 | `steelcloud:bamboo_alloy_block` | 9 锭 → 1 块，1 块 → 9 锭 |
+
+核心侧（本仓库同 PR）：
+
+| 物品 | id | 配方 |
+|---|---|---|
+| 钢锭 | `steelcloud:steel_ingot` | 铁锭熔炉/高炉烧炼 |
+| 钢板 | `steelcloud:steel_plate` | 无（普通液压机 1:1 压制，第二阶补） |
+| 钢制轴承 | `steelcloud:steel_bearing` | 3×3：中心钢锭 + 四角钢板 |
+| 铜板 / 铁板 | `steelcloud:copper_plate` / `steelcloud:iron_plate` | 无（液压机压制，第二阶补） |
+| 硬化铜网板 | `steelcloud:hardened_copper_mesh` | 2 铜板 + 1 线（无序合成） |
+| 烧钢锭 | `steelcloud:scorched_steel_ingot` | 无（古城战利品 + 烧钢锅，第三阶补） |
+| 烧钢板 | `steelcloud:scorched_steel_plate` | 无（烧钢液压机，第三阶补） |
+| 烧钢块 | `steelcloud:scorched_steel_block` | 9 锭 ↔ 1 块 |
+
+## 3. 已裁定的文档冲突
+
+| 冲突 | 裁定 | 落地方式 |
+|---|---|---|
+| 铝块与铝合金锭共用「9 铝锭」配方 | 暂不注册铝合金 | 铝合金族、钛合金族整体延后（钛合金锭配方依赖铝合金锭） |
+| 文档要求删除下界石英、统一为「石英」 | 不注册石英物品 | 竹合金锭直接使用原版 `minecraft:quartz`（下界石英），原版矿石与配方不动 |
+| 1.20.1 无树脂（Resin Clump 是 1.21.4+） | 树脂改煤炭（代指石墨） | 辉钼润滑脂主配方用 4 钼粉 + 4 煤炭 |
+| 装了 VanillaBackport 时补充树脂配方 | 条件注入 | 见下节 |
+
+## 4. VanillaBackport 条件配方（辉钼润滑脂）
+
+- 模组 id：`vanillabackport`（官方仓库 `ItsBlackGear/VanillaBackport` 的 `fabric/src/main/resources/fabric.mod.json`）。
+- 该模组已把功能从 `vanillabackport` 命名空间迁移到 `minecraft`，所以树脂物品 id 是 `minecraft:resin_clump`；老版本可能是 `vanillabackport:resin_clump`，两个都要探测。
+- 1.20.1 没有数据包条件配方机制，做法是运行时注入：服务端数据重载时判断
+  1. `Registries.ITEM.get(new Identifier("minecraft","resin_clump")) != Items.AIR`，否则再试 `vanillabackport:resin_clump`；
+  2. 命中则注入「4 钼粉 + 4 树脂 → 1 辉钼润滑脂」，与「4 钼粉 + 4 煤炭」并存，玩家自选。
+- 不要只靠 `isModLoaded("vanillabackport")` 判断：命名空间迁移过，老版本物品 id 不同，按物品是否存在判断更稳。
+- 该配方随钼系（海王星维度）一起实现，第一阶段不落地。
+
+## 5. 构建与依赖
+
+```bash
+./gradlew :steelcloud-survival:build
+./gradlew :steelcloud-survival:runServer
+```
+
+本模块对核心的依赖必须显式取 `namedElements`：
+
+```groovy
+implementation project(path: ':steelcloud-core', configuration: 'namedElements')
+```
+
+原因与坑：
+
+- 默认的 `jar` / `remapJar` 产物是 intermediary 命名（`net.minecraft.class_2960`），直接放进开发运行时会出现
+  `NoSuchMethodError`、`ClassNotFoundException: net.minecraft.class_xxx`；
+- `namedElements`（`build/devlibs/*-dev.jar`）是 named 命名，开发运行时才与本地代码匹配；
+- Loom 的项目依赖不会自动串起编译任务，必要时加 `compileJava.dependsOn tasks.getByPath(':steelcloud-core:classes')`；
+- 把核心当 `modImplementation` 又带传递依赖时，会把未重映射的 fabric-api 二次带进运行时，触发
+  `AccessWidenerFormatException: Namespace (intermediary) does not match current runtime namespace (named)`。
+
+## 6. 资源放置约定
+
+- 模型/贴图必须放在物品 id 的命名空间下：`assets/steelcloud/...`；
+- 语言文件放在各模块自己的命名空间下：本模块用 `assets/steelcloud-survival/lang/zh_cn.json`。
+  Minecraft 的语言加载按命名空间逐个合并，若两个模块都放 `assets/steelcloud/lang/zh_cn.json`，后加载的会覆盖前者。
