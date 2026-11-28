@@ -8,7 +8,7 @@ Gradle 子项目 `steelcloud-survival`，模组 id `steelcloud-survival`，目�
 | 内容 | 归属 | 说明 |
 |---|---|---|
 | 钢锭 / 钢板 / 钢制轴承 | `steelcloud-core` | 生存线（钢刀、钢盾）与工业线（液压机、水车、转子）共用 |
-| 烧钢锭 / 烧钢板 / 烧钢块 | `steelcloud-core` | 终局装备与烧钢锅、烧钢液压机共用 |
+| 烧钢锭 / 烧钢板 / 烧钢块 | `steelcloud-core` | 终局装备与烧钢锭、烧钢液压机共用 |
 | 铜板 / 铁板 / 硬化铜网板 | `steelcloud-core` | 液压机产物，机器与防护服共用 |
 | 竹纤维 / 竹合金锭 / 竹合金块 | 本模块 | 生存侧材料 |
 | 装备、食物、工具、机器 | 本模块 / 工业模块（后续版本） | 第一阶段不实现 |
@@ -33,7 +33,7 @@ Gradle 子项目 `steelcloud-survival`，模组 id `steelcloud-survival`，目�
 | 钢制轴承 | `steelcloud:steel_bearing` | 3×3：中心钢锭 + 四角钢板 |
 | 铜板 / 铁板 | `steelcloud:copper_plate` / `steelcloud:iron_plate` | 无（液压机压制，第二阶补） |
 | 硬化铜网板 | `steelcloud:hardened_copper_mesh` | 2 铜板 + 1 线（无序合成） |
-| 烧钢锭 | `steelcloud:scorched_steel_ingot` | 无（古城战利品 + 烧钢锅，第三阶补） |
+| 烧钢锭 | `steelcloud:scorched_steel_ingot` | 无（古城战利品 + 烧钢锭，第三阶补） |
 | 烧钢板 | `steelcloud:scorched_steel_plate` | 无（烧钢液压机，第三阶补） |
 | 烧钢块 | `steelcloud:scorched_steel_block` | 9 锭 ↔ 1 块 |
 

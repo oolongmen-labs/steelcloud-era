@@ -35,7 +35,7 @@ public final class SteelCloudMaterials {
     public static Item STEEL_PLATE;
     public static Item STEEL_BEARING;
 
-    // ---- 烧钢系：终局装备与烧钢锅 / 烧钢液压机共用 ----
+    // ---- 烧钢系：终局装备与烧钢锭 / 烧钢液压机共用 ----
     public static Item SCORCHED_STEEL_INGOT;
     public static Item SCORCHED_STEEL_PLATE;
     public static Block SCORCHED_STEEL_BLOCK;

@@ -22,6 +22,6 @@
 >
 > 核心另提供创造模式物品栏 `steelcloud:materials`（`SteelCloudMaterials.MATERIALS_GROUP_KEY`），其他模块通过 `ItemGroupEvents.modifyEntriesEvent(...)` 追加物品。
 
-理由：烧钢同时被生存（烧钢防护服）与工业（烧钢锅、烧钢液压机）消费，放在任一模块都会让另一个模块反向依赖内容模块。核心只注册「哑物品」，不带玩法逻辑，仍符合第 0 节原则 1。
+理由：烧钢同时被生存（烧钢防护服）与工业（烧钢锭、烧钢液压机）消费，放在任一模块都会让另一个模块反向依赖内容模块。核心只注册「哑物品」，不带玩法逻辑，仍符合第 0 节原则 1。
 
 影响面：本节不是接口签名变更，`SteelCloudMaterials` 的三个旧静态字段（`STEEL_INGOT` / `STEEL_PLATE` / `STEEL_BEARING`）保留原名，新增字段为增量添加，不破坏既有引用。

@@ -10,13 +10,13 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 
 /**
- * 竹系材料：竹纤维、竹合金锰、竹合金块。
+ * 竹系材料：竹纤维、竹合金锭、竹合金块。
  *
  * <p>配方全部来自设计文档 §2.2 与附录 A：
  * <ul>
  *   <li>1 竹子 → 2 竹纤维</li>
- *   <li>四角 4 石英（此处使用原版下界石英 {@code minecraft:quartz}）+ 中心 1 铁锰 + 四边 4 竹纤维 → 1 竹合金锰</li>
- *   <li>9 竹合金锰 ↔ 1 竹合金块</li>
+ *   <li>四角 4 石英（此处使用原版下界石英 {@code minecraft:quartz}）+ 中心 1 铁锭 + 四边 4 竹纤维 → 1 竹合金锭</li>
+ *   <li>9 竹合金锭 ↔ 1 竹合金块</li>
  * </ul>
  */
 public final class BambooMaterials {
