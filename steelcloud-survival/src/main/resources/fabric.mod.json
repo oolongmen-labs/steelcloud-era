@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "steelcloud-survival",
+  "version": "${version}",
+  "name": "Steelcloud Survival",
+  "description": "钢云纪元：生存 —— 竹系材料与生存侧内容",
+  "authors": ["拉面", "乌龙"],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.steelcloud.survival.SteelCloudSurvival"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "fabric-api": "*",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "steelcloud-core": ">=0.1.0"
+  }
+}
