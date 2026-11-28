@@ -1,0 +1,35 @@
+name: generate-placeholder-textures
+
+on:
+  push:
+    branches: [feat/survival-materials]
+
+permissions:
+  contents: write
+
+jobs:
+  textures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/survival-materials
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: pip install pillow==10.4.0
+
+      - name: Generate placeholder textures
+        run: python3 tools/gen_placeholder_textures.py
+
+      - name: Commit textures and drop the one-shot workflow
+        run: |
+          git config user.name "steelcloud-bot"
+          git config user.email "steelcloud-bot@users.noreply.github.com"
+          git add -A
+          git rm -q .github/workflows/generate-placeholder-textures.yml
+          git commit -m "chore(assets): 生成材料占位贴图并移除一次性工作流"
+          git push origin HEAD:feat/survival-materials
