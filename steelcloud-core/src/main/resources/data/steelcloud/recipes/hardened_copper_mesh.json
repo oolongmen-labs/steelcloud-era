@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "steelcloud:copper_plate"
+    },
+    {
+      "item": "steelcloud:copper_plate"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "item": "steelcloud:hardened_copper_mesh",
+    "count": 1
+  }
+}

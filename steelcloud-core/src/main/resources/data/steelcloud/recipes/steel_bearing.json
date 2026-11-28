@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    " I ",
+    "P P"
+  ],
+  "key": {
+    "P": {
+      "item": "steelcloud:steel_plate"
+    },
+    "I": {
+      "item": "steelcloud:steel_ingot"
+    }
+  },
+  "result": {
+    "item": "steelcloud:steel_bearing",
+    "count": 1
+  }
+}

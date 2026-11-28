@@ -1,3 +1,12 @@
 {
-  "item.steelcloud.glorynight_stone": "Glorynight Stone"
+  "itemGroup.steelcloud.materials": "Steelcloud Era: Materials",
+  "item.steelcloud.steel_ingot": "Steel Ingot",
+  "item.steelcloud.steel_plate": "Steel Plate",
+  "item.steelcloud.steel_bearing": "Steel Bearing",
+  "item.steelcloud.copper_plate": "Copper Plate",
+  "item.steelcloud.iron_plate": "Iron Plate",
+  "item.steelcloud.hardened_copper_mesh": "Hardened Copper Mesh",
+  "item.steelcloud.scorched_steel_ingot": "Scorched Steel Ingot",
+  "item.steelcloud.scorched_steel_plate": "Scorched Steel Plate",
+  "block.steelcloud.scorched_steel_block": "Block of Scorched Steel"
 }
