@@ -1,6 +1,7 @@
 package com.steelcloud.society.impl;
 
 import com.steelcloud.core.api.market.MarketPriceService;
+import com.steelcloud.society.SocietyConfig;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -19,9 +20,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
 
-/** 市场价：最近 10 笔非政府成交均价；无成交回退村民基准价（1 绿宝石 = 10 CHB）。 */
+/** 市场价：近期非政府成交均价；无成交回退村民基准价。 */
 public class MarketPriceServiceImpl implements MarketPriceService {
-    public static final int CHB_PER_EMERALD = 10;
+    @Override
+    public int window() {
+        return SocietyConfig.get().marketWindow;
+    }
 
     private final Map<Identifier, Long> villagerCache = new HashMap<>();
     private long villagerCacheDay = Long.MIN_VALUE;
@@ -38,7 +42,7 @@ public class MarketPriceServiceImpl implements MarketPriceService {
         }
         NbtList list = ledgerList(itemId);
         list.add(NbtLong.of(unitPrice));
-        while (list.size() > WINDOW) {
+        while (list.size() > window()) {
             list.remove(0);
         }
         SocietyRuntime.ledger().trades().put(itemId.toString(), list);
@@ -89,7 +93,7 @@ public class MarketPriceServiceImpl implements MarketPriceService {
     }
 
     private long villagerPrice(Item item) {
-        long day = SocietyRuntime.server().getOverworld().getTimeOfDay() / 24000L;
+        long day = SocietyRuntime.server().getOverworld().getTimeOfDay() / SocietyConfig.get().dayLengthTicks;
         if (day != villagerCacheDay) {
             villagerCacheDay = day;
             villagerCache.clear();
@@ -109,7 +113,7 @@ public class MarketPriceServiceImpl implements MarketPriceService {
                 if (!first.isOf(Items.EMERALD)) {
                     continue;
                 }
-                long price = (long) first.getCount() * CHB_PER_EMERALD;
+                long price = (long) first.getCount() * SocietyConfig.get().chbPerEmerald;
                 if (best == 0 || price < best) {
                     best = price;
                 }
@@ -123,7 +127,7 @@ public class MarketPriceServiceImpl implements MarketPriceService {
         List<VillagerEntity> out = new ArrayList<>();
         for (ServerPlayerEntity p : SocietyRuntime.players()) {
             out.addAll(p.getServerWorld().getEntitiesByClass(VillagerEntity.class,
-                    new Box(p.getBlockPos()).expand(128), v -> true));
+                    new Box(p.getBlockPos()).expand(SocietyConfig.get().villagerScanRadius), v -> true));
         }
         return out;
     }
