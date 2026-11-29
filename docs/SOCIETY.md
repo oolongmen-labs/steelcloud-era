@@ -32,7 +32,7 @@
   → 走向柜台 → AT_COUNTER（营业）
 ```
 
-- 选品：`已知物品 ∩ 禁售策略放行 ∩ 有价`
+- 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”
 - 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`
 - 配置：`clerk.item_kinds` / `clerk.stock_per_item` / `clerk.cash_per_denomination` / `clerk.restock_ticks`
 
@@ -47,15 +47,18 @@
 - 每个物品保留最近 10 笔**非政府成交**单价（`MarketPriceService.recordTrade`）
 - 定价：成交均价 → 村民基准价（最低绿宝石报价 × 10 CHB）→ 无价不售
 
-## 6. 禁售策略
+## 6. 售卖白名单（默认不售）
 
-- `SalePolicyService`：优先级规则，`veto`（禁售）/ `allow`（放行）
-- 默认规则（数据驱动 `data/steelcloud-society/sale_policy.json`）：
-  - 所有已注册货币物品、钱包类（按 `*wallet*` 路径）
-  - 附魔物品 / 附魔书
-  - 名单内物品（鞘翅、模板、不死图腾、命令方块等）
-  - 关键词（gun / ammo / template / blueprint）
-- 其它模组：注册更高优先级规则即可覆盖；默认名单本身也能直接改
+- 判定顺序：**先白名单，后硬性拒绝**。不在白名单里的一律不售；在白名单里但属于硬性拒绝项的也不售。
+- 硬性拒绝（任何来源都覆盖不了）：所有已注册货币物品、钱包类（路径以 `wallet` 结尾）、附魔物品 / 附魔书、空气。
+- 白名单三个来源，运行期合并，任一命中即通过：
+  1. 内置数据 `data/steelcloud-society/sale_whitelist.json`（模组自带，装了什么模组就有什么）
+  2. 配置文件 `config/steelcloud-society-sale-whitelist.json`（首次启动自动生成模板，服主/整合包追加）
+  3. 其它模组调用 API：`registerSource(key, priority, Predicate<ItemStack>)` 或 `addItem(itemId)`
+- 每类来源支持三种写法：`items`（物品 id 精确匹配）、`tags`（物品标签，如 `minecraft:logs`）、`keywords`（物品路径关键词，如 `plank`）。
+- 内置默认名单只放基础物资：石类/土/沙/沙砾/黏土、玻璃、火把、梯子、箱子/木桶/工作台/熔炉/切石机、原木与木板、羊毛、煤炭与木炭、铜锭与铁锭、面包/苹果/胡萝卜/马铃薯/小麦等易获取食物。
+- 不设黑名单：想让某个物品不卖，就别把它放进白名单；需要临时撤下已加的条目用 `/steelcloud society policy remove <itemId>`。
+- 刷新：改完配置文件执行 `/steelcloud society policy reload`，无需重启。
 
 ## 7. 公司
 

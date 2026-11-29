@@ -22,7 +22,7 @@
 >
 > 核心另提供创造模式物品栏 `steelcloud:materials`（`SteelCloudMaterials.MATERIALS_GROUP_KEY`），其他模块通过 `ItemGroupEvents.modifyEntriesEvent(...)` 追加物品。
 
-理由：烧钢同时被生存（烧钢防护服）与工业（烧钢铞、烧钢液压机）消费，放在任一模块都会让另一个模块反向依赖内容模块。核心只注册「哑物品」，不带玩法逻辑，仍符合第 0 节原则 1。
+理由：烧钢同时被生存（烧钢防护服）与工业（烧钢锅、烧钢液压机）消费，放在任一模块都会让另一个模块反向依赖内容模块。核心只注册「哑物品」，不带玩法逻辑，仍符合第 0 节原则 1。
 
 影响面：本节不是接口签名变更，`SteelCloudMaterials` 的三个旧静态字段（`STEEL_INGOT` / `STEEL_PLATE` / `STEEL_BEARING`）保留原名，新增字段为增量添加，不破坏既有引用。
 
@@ -40,7 +40,7 @@ PaymentResult payToInventory(ServerPlayerEntity payer, Inventory payeeInv,
 原 `PlayerInventory` 版本保留不变（内部委托给新方法）。用途：售货员现金盒、公司现钞箱这类非玩家持有者。
 语义完全一致：净转移 + 两阶段 DP，找零由收款方库存出，溢出掉落带 `pickupDelay=10`。
 
-### 8.2 市场与禁售
+### 8.2 市场与售卖白名单
 
 ```java
 // api/market/ItemKnowledgeService
@@ -53,16 +53,22 @@ OptionalLong averagePrice(Item item);   // 无成交 → empty
 OptionalLong priceOf(ItemStack stack);  // 均价 → 村民基准价 → empty
 int tradeCount(Item item);
 
-// api/market/SalePolicyService
-void registerRule(Identifier key, int priority, boolean veto, Predicate<ItemStack> rule);
-boolean unregisterRule(Identifier key);
-Verdict verdict(ItemStack stack);  // VETO / ALLOW / PASS
+// api/market/SalePolicyService（白名单制，默认不售）
+boolean isWhitelisted(ItemStack stack);
+boolean isSellable(ItemStack stack);                    // 白名单 && !硬性拒绝
+void registerSource(Identifier key, int priority, Predicate<ItemStack> test);
+boolean unregisterSource(Identifier key);
+void addItem(Identifier itemId);                       // 运行期生效，不持久化
+boolean removeItem(Identifier itemId);
+Set<Identifier> whitelistedItems();
+int reload();                                          // 重读内置名单 + 配置文件
 ```
 
 约定：
 - 成交记录只记**非政府交易**；政府售价不进入均价样本，避免自己影响自己。
-- 优先级数值大者先判；`veto` 命中即禁售，`allow` 命中即放行，都没命中才交基础判定。
-- 默认禁售名单属于数据（`data/steelcloud-society/sale_policy.json`），核心不含具体物品。
+- 白名单来源三处合并：内置数据 `data/steelcloud-society/sale_whitelist.json`、配置 `config/steelcloud-society-sale-whitelist.json`、模组 API。三者的 `items` / `tags` / `keywords` 是并集关系，不再有优先级判定。
+- 硬性拒绝（货币、钱包、附魔、空气）在核心/社会实现里兜底，任何白名单来源都无法放行。
+- 核心不含具体物品，默认名单属于数据。
 
 ### 8.3 公司
 
