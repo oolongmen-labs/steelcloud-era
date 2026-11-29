@@ -39,6 +39,9 @@ public final class SocietyConfig {
     /** 走向工作方块 / 柜台的无响应超时 tick，超时则传送。 */
     public final long clerkMoveTimeoutTicks;
 
+    /** 补货结算完成后，旧实体在工作方块旁消失、当场换成“新一天”的实体（库存/现金沿用）。 */
+    public final boolean clerkRotateAfterRestock;
+
     /** 首次进入是否发放启动资金。 */
     public final boolean grantOnFirstJoin;
     /** 单张启动资金的面额。 */
@@ -73,6 +76,8 @@ public final class SocietyConfig {
         this.restockTicks = (int) readLong(p, "clerk.restock_ticks", 100L);
         this.clerkDawnTick = readLong(p, "clerk.dawn_tick", 23000L);
         this.clerkMoveTimeoutTicks = readLong(p, "clerk.move_timeout_ticks", 600L);
+        this.clerkRotateAfterRestock = Boolean.parseBoolean(
+                p.getProperty("clerk.rotate_after_restock", "true"));
 
         this.grantOnFirstJoin = Boolean.parseBoolean(p.getProperty("grant.first_join.enabled", "true"));
         this.grantNoteValue = (int) readLong(p, "grant.note_value", 100L);
@@ -128,6 +133,7 @@ public final class SocietyConfig {
         out.add("clerk.restock_ticks=" + restockTicks);
         out.add("clerk.dawn_tick=" + clerkDawnTick);
         out.add("clerk.move_timeout_ticks=" + clerkMoveTimeoutTicks);
+        out.add("clerk.rotate_after_restock=" + clerkRotateAfterRestock);
         out.add("grant.first_join.enabled=" + grantOnFirstJoin);
         out.add("grant.note_value=" + grantNoteValue);
         out.add("grant.note_count=" + grantNoteCount);
@@ -173,6 +179,7 @@ public final class SocietyConfig {
         p.setProperty("clerk.restock_ticks", "100");
         p.setProperty("clerk.dawn_tick", "23000");
         p.setProperty("clerk.move_timeout_ticks", "600");
+        p.setProperty("clerk.rotate_after_restock", "true");
         p.setProperty("grant.first_join.enabled", "true");
         p.setProperty("grant.note_value", "100");
         p.setProperty("grant.note_count", "50");
