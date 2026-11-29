@@ -6,10 +6,12 @@ import com.steelcloud.core.api.currency.Denomination;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +45,18 @@ public class CurrencyServiceImpl implements CurrencyService {
             if (d.item() == item) return Optional.of(d);
         }
         return Optional.empty();
+    }
+
+    @Override
+    public int getDenominationValue(Identifier currencyId, ItemStack stack) {
+        CurrencySpec spec = currencies.get(currencyId);
+        return spec == null ? 0 : spec.denominationValueOf(stack);
+    }
+
+    @Override
+    public List<Integer> getDenominationValues(Identifier currencyId) {
+        CurrencySpec spec = currencies.get(currencyId);
+        return spec == null ? List.of() : spec.denominationValues();
     }
 
     @Override
