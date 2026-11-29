@@ -8,7 +8,8 @@
   "license": "All Rights Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.steelcloud.society.SteelCloudSociety"]
+    "main": ["com.steelcloud.society.SteelCloudSociety"],
+    "client": ["com.steelcloud.society.client.SocietyClient"]
   },
   "depends": {
     "fabricloader": ">=0.15.0",

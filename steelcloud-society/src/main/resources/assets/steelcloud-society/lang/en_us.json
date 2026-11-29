@@ -1,3 +1,9 @@
 {
-  "itemGroup.steelcloud-society.main": "Steelcloud Society"
+  "itemGroup.steelcloud-society.main": "Steelcloud Society",
+  "item.steelcloud-society.business_license": "Business License",
+  "item.steelcloud-society.business_license.invalid": "This license is no longer valid",
+  "item.steelcloud-society.business_license.readonly": "%s (assets %s) — only the owner can open settings",
+  "item.steelcloud-society.business_license.panel": "Company settings: %s, assets %s (panel next batch)",
+  "message.steelcloud-society.grant": "Startup funds granted: %s CHB",
+  "entity.steelcloud-society.salesperson": "Salesperson"
 }

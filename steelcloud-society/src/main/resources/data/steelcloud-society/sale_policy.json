@@ -1,0 +1,33 @@
+{
+  "veto_items": [
+    "minecraft:elytra",
+    "minecraft:netherite_upgrade_smithing_template",
+    "minecraft:totem_of_undying",
+    "minecraft:enchanted_golden_apple",
+    "minecraft:experience_bottle",
+    "minecraft:beacon",
+    "minecraft:nether_star",
+    "minecraft:dragon_egg",
+    "minecraft:command_block",
+    "minecraft:structure_block",
+    "minecraft:barrier",
+    "minecraft:spawner",
+    "minecraft:written_book",
+    "minecraft:filled_map",
+    "minecraft:knowledge_book",
+    "minecraft:debug_stick",
+    "minecraft:light"
+  ],
+  "allow_items": [
+    "minecraft:torch",
+    "minecraft:bread",
+    "minecraft:iron_ingot",
+    "minecraft:coal"
+  ],
+  "veto_keywords": [
+    "gun",
+    "ammo",
+    "template",
+    "blueprint"
+  ]
+}
