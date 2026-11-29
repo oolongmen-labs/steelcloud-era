@@ -35,7 +35,7 @@ public final class SteelCloudMaterials {
     public static Item STEEL_PLATE;
     public static Item STEEL_BEARING;
 
-    // ---- 烧钢系：终局装备与烧钢锭 / 烧钢液压机共用 ----
+    // ---- 烧钢系：终局装备与烧钢锅 / 烧钢液压机共用 ----
     public static Item SCORCHED_STEEL_INGOT;
     public static Item SCORCHED_STEEL_PLATE;
     public static Block SCORCHED_STEEL_BLOCK;
@@ -74,6 +74,9 @@ public final class SteelCloudMaterials {
         IRON_PLATE = item("iron_plate");
         HARDENED_COPPER_MESH = item("hardened_copper_mesh");
 
+        // 铝系材料（铝矿、铝锭、铝块、铝合金）
+        AluminumMaterials.register();
+
         // 矿物块的物品形式
         SteelCloudRegistry.register(
                 Registries.ITEM,
@@ -93,6 +96,12 @@ public final class SteelCloudMaterials {
                     entries.add(SCORCHED_STEEL_INGOT);
                     entries.add(SCORCHED_STEEL_PLATE);
                     entries.add(SCORCHED_STEEL_BLOCK);
+                    entries.add(AluminumMaterials.ALUMINUM_ORE);
+                    entries.add(AluminumMaterials.DEEPSLATE_ALUMINUM_ORE);
+                    entries.add(AluminumMaterials.ALUMINUM_INGOT);
+                    entries.add(AluminumMaterials.ALUMINUM_BLOCK);
+                    entries.add(AluminumMaterials.ALUMINUM_ALLOY_INGOT);
+                    entries.add(AluminumMaterials.ALUMINUM_ALLOY_BLOCK);
                 })
                 .build();
         Registry.register(Registries.ITEM_GROUP, MATERIALS_GROUP_KEY, MATERIALS_GROUP);

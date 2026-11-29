@@ -1,6 +1,7 @@
 package com.steelcloud.survival;
 
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
+import com.steelcloud.survival.content.ArmorItems;
 import com.steelcloud.survival.content.BambooMaterials;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -11,7 +12,7 @@ import org.slf4j.LoggerFactory;
  * 「钢云纪元：生存」入口。
  *
  * <p>本模块负责生存侧内容：竹系材料与后续的装备、食物、工具。
- * 与工业线共用的材料（钢、烧钢、板材）由 core 注册，本模块只消费。
+ * 与工业线共用的材料（钢、烧钢、板材、铝与铝合金）由 core 注册，本模块只消费。
  */
 public class SteelCloudSurvival implements ModInitializer {
     public static final String MOD_ID = "steelcloud-survival";
@@ -20,12 +21,16 @@ public class SteelCloudSurvival implements ModInitializer {
     @Override
     public void onInitialize() {
         BambooMaterials.register();
+        ArmorItems.register();
 
         // 把生存侧物品追加到核心定义的「钢云纪元：材料」创造栏
         ItemGroupEvents.modifyEntriesEvent(SteelCloudMaterials.MATERIALS_GROUP_KEY).register(entries -> {
             entries.add(BambooMaterials.BAMBOO_FIBER);
             entries.add(BambooMaterials.BAMBOO_ALLOY_INGOT);
             entries.add(BambooMaterials.BAMBOO_ALLOY_BLOCK);
+
+            // 盔甲与防护服
+            ArmorItems.addToGroup(entries);
         });
 
         LOGGER.info("SteelCloud Survival initialized (materials={})", BambooMaterials.count());

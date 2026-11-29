@@ -5,6 +5,7 @@ import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.PaymentService;
 import com.steelcloud.core.impl.command.SteelCloudCommand;
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
+import com.steelcloud.core.impl.content.worldgen.SteelCloudWorldGen;
 import com.steelcloud.core.impl.currency.CurrencyServiceImpl;
 import com.steelcloud.core.impl.currency.PaymentServiceImpl;
 import net.fabricmc.api.ModInitializer;
@@ -24,6 +25,7 @@ public class SteelCloudCore implements ModInitializer {
         SteelCloudServices.register(PaymentService.class, new PaymentServiceImpl(currencyService));
 
         SteelCloudMaterials.register();
+        SteelCloudWorldGen.register();
         SteelCloudCommand.register();
         String version = FabricLoader.getInstance().getModContainer(MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
