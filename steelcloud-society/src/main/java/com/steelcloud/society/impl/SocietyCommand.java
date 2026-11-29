@@ -10,6 +10,7 @@ import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.SalePolicyService;
 import com.steelcloud.core.api.society.CompanyService;
 import com.steelcloud.core.api.society.SalespersonService;
+import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
 import java.util.UUID;
@@ -37,6 +38,19 @@ public final class SocietyCommand {
         society.then(clerk());
         society.then(company());
         society.then(policy());
+        society.then(CommandManager.literal("reload").executes(ctx -> {
+            SocietyConfig cfg = SocietyConfig.reload();
+            int n = SteelCloudServices.get(SalePolicyService.class).reload();
+            ctx.getSource().sendFeedback(() -> Text.literal(
+                    "配置已重载；白名单物品 " + n + " 项（market.window=" + cfg.marketWindow + "）"), false);
+            return n;
+        }));
+        society.then(CommandManager.literal("config").executes(ctx -> {
+            for (String line : SocietyConfig.get().describe()) {
+                ctx.getSource().sendFeedback(() -> Text.literal(line), false);
+            }
+            return 1;
+        }));
         society.then(CommandManager.literal("debug")
                 .then(CommandManager.literal("known").executes(ctx -> {
                     int n = SteelCloudServices.get(ItemKnowledgeService.class).knownCount();
