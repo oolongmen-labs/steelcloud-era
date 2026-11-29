@@ -10,6 +10,7 @@
 | 工业 | `steelcloud-industry` | 矿物加工、板材与机械（烧钢锅、液压机、水车、转子） |
 | 社会 | `steelcloud-society` | 进行中：启动资金、售货员与补货、市场价/售卖白名单、公司档案与执照 |
 | 交通 | `steelcloud-transport` | 列车、线路、车站与调度 |
+| 开发运行 | `steelcloud-dev` | 不产出模组，仅供联调：把上述全部模块放进同一个 `runServer` / `runClient` |
 
 ## 新增一个模块的步骤
 
