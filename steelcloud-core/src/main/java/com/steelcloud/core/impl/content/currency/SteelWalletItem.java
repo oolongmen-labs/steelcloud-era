@@ -138,23 +138,34 @@ public class SteelWalletItem extends net.minecraft.item.Item {
 
         int bestIndex = -1;
         int bestDenom = 0;
+        CurrencySpec bestSpec = null;
         for (int i = 0; i < list.size(); i++) {
-            int denom = list.getCompound(i).getInt(DENOMINATION);
-            if (denom > bestDenom) {
-                bestDenom = denom;
-                bestIndex = i;
+            NbtCompound candidate = list.getCompound(i);
+            int denom = candidate.getInt(DENOMINATION);
+            if (denom <= bestDenom) continue;
+
+            // 旧数据可能没有 currency 字段：此时用 id 反查货币（彩虹币的货币 id 与物品 id 相同），
+            // 绝不能拿 null 去查 CurrencyService（ConcurrentHashMap 会直接抛 NPE）。
+            Identifier currencyId = Identifier.tryParse(candidate.getString(CURRENCY));
+            if (currencyId == null) {
+                currencyId = Identifier.tryParse(candidate.getString(ID));
             }
+            if (currencyId == null) continue;
+
+            CurrencySpec spec = currencyService.getCurrency(currencyId).orElse(null);
+            // 未注册的货币、或不在该货币阶梯内的面额一律跳过：createStack 对未知面额会抛异常
+            if (spec == null || spec.itemOf(denom) == null) continue;
+
+            bestDenom = denom;
+            bestIndex = i;
+            bestSpec = spec;
         }
-        if (bestIndex < 0) return null;
+        if (bestIndex < 0 || bestSpec == null) return null;
 
         NbtCompound entry = list.getCompound(bestIndex);
-        CurrencySpec spec = currencyService.getCurrency(Identifier.tryParse(
-                entry.getString(CURRENCY))).orElse(null);
-        if (spec == null) return null;
 
         int available = entry.getInt(COUNT);
-        int take = Math.min(available, Math.max(1, spec.itemOf(bestDenom) == null
-                ? 64 : spec.itemOf(bestDenom).getMaxCount()));
+        int take = Math.min(available, Math.max(1, bestSpec.itemOf(bestDenom).getMaxCount()));
         if (available == take) {
             list.remove(bestIndex);
         } else {
@@ -162,7 +173,7 @@ public class SteelWalletItem extends net.minecraft.item.Item {
         }
         nbt.put(CONTENTS, list);
 
-        ItemStack stack = spec.createStack(bestDenom, take);
+        ItemStack stack = bestSpec.createStack(bestDenom, take);
         ItemStack handStack = user.getStackInHand(targetHand);
         if (handStack.isEmpty()) {
             user.setStackInHand(targetHand, stack);
