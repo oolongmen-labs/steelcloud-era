@@ -1,12 +1,4 @@
-"""一次性资源生成：Phase A（铝系 + 盔甲）的 JSON 与占位贴图。
-
-跑完会产出：
-- core 的铝系方块/物品模型、战利品、配方、标签、worldgen
-- survival 的盔甲物品模型、配方、纹饰底材标签、语言
-- 两套模块的占位 PNG（物品图标 + 盔甲层）
-
-贴图生成好后本文件仍保留，作为占位资源的可重生成脚本。
-"""
+"""资源生成：Phase A（铝系 + 盔甲）的 JSON 与占位贴图。"""
 import json
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -35,7 +27,6 @@ def png(rel, img):
     img.save(p, "PNG")
 
 
-# ---------------- JSON ----------------
 def gen_json():
     blocks = ["aluminum_ore", "deepslate_aluminum_ore", "aluminum_block", "aluminum_alloy_block"]
     for name in blocks:
@@ -53,7 +44,6 @@ def gen_json():
     write(f"{CORE}/data/steelcloud/recipes/aluminum_alloy_block_from_ingots.json", {"type": "minecraft:crafting_shapeless", "ingredients": [{"item": "steelcloud:aluminum_alloy_ingot"}] * 9, "result": {"item": "steelcloud:aluminum_alloy_block", "count": 1}})
     for rid, ing, blk in [("aluminum_ingot_from_block", "steelcloud:aluminum_ingot", "steelcloud:aluminum_block"), ("aluminum_alloy_ingot_from_block", "steelcloud:aluminum_alloy_ingot", "steelcloud:aluminum_alloy_block")]:
         write(f"{CORE}/data/steelcloud/recipes/{rid}.json", {"type": "minecraft:crafting_shapeless", "ingredients": [{"item": blk}], "result": {"item": ing, "count": 9}})
-    # 4 铝锭 -> 1 铝合金锭
     write(f"{CORE}/data/steelcloud/recipes/aluminum_alloy_ingot.json", {"type": "minecraft:crafting_shaped", "pattern": ["AA", "AA"], "key": {"A": {"item": "steelcloud:aluminum_ingot"}}, "result": {"item": "steelcloud:aluminum_alloy_ingot"}})
 
     write(f"{CORE}/data/minecraft/tags/blocks/mineable/pickaxe.json", {"replace": False, "values": [f"steelcloud:{n}" for n in blocks]})
@@ -67,7 +57,6 @@ def gen_json():
         {"type": "minecraft:height_range", "height": {"type": "minecraft:trapezoid", "min_inclusive": {"absolute": -48}, "max_inclusive": {"absolute": 64}}},
         {"type": "minecraft:biome"}]})
 
-    # survival：物品模型
     sets = ["bamboo_fiber", "bamboo_alloy", "aluminum_alloy", "quartz"]
     for mat in sets:
         for part in ["helmet", "chestplate", "leggings", "boots"]:
@@ -79,7 +68,6 @@ def gen_json():
         name = f"copper_{part}"
         write(f"{SURV}/assets/minecraft/models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"minecraft:item/{name}"}})
 
-    # survival：配方
     layouts = {"helmet": ["XXX", "X X"], "chestplate": ["X X", "XXX", "XXX"], "leggings": ["XXX", "X X", "X X"], "boots": ["X X", "X X"]}
     mats = {"bamboo_fiber": ("steelcloud-survival:bamboo_fiber", "steelcloud-survival"),
             "aluminum_alloy": ("steelcloud:aluminum_alloy_ingot", "steelcloud-survival"),
@@ -107,7 +95,6 @@ def gen_json():
         trimmable += [f"steelcloud-survival:{mat}_{p}" for p in ["helmet", "chestplate", "leggings", "boots"]]
     write(f"{SURV}/data/minecraft/tags/items/trimmable_armor.json", {"replace": False, "values": trimmable})
 
-    # 语言
     merge_lang(f"{CORE}/assets/steelcloud/lang/zh_cn.json", {"block.steelcloud.aluminum_ore": "铝矿石", "block.steelcloud.deepslate_aluminum_ore": "深板岩铝矿石", "block.steelcloud.aluminum_block": "铝块", "block.steelcloud.aluminum_alloy_block": "铝合金块", "item.steelcloud.aluminum_ingot": "铝锭", "item.steelcloud.aluminum_alloy_ingot": "铝合金锭"})
     merge_lang(f"{CORE}/assets/steelcloud/lang/en_us.json", {"block.steelcloud.aluminum_ore": "Aluminum Ore", "block.steelcloud.deepslate_aluminum_ore": "Deepslate Aluminum Ore", "block.steelcloud.aluminum_block": "Block of Aluminum", "block.steelcloud.aluminum_alloy_block": "Block of Aluminum Alloy", "item.steelcloud.aluminum_ingot": "Aluminum Ingot", "item.steelcloud.aluminum_alloy_ingot": "Aluminum Alloy Ingot"})
 
@@ -127,7 +114,6 @@ def gen_json():
     merge_lang(f"{SURV}/assets/minecraft/lang/en_us.json", {f"item.minecraft.copper_{p}": "Copper " + ep[p] for p in ep})
 
 
-# ---------------- PNG ----------------
 def icon(base, dark, light):
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -156,7 +142,6 @@ def armor_icon(base, dark, light, part):
     else:
         d.rectangle([3, 6, 6, 13], fill=base + (255,), outline=dark + (255,))
         d.rectangle([9, 6, 12, 13], fill=base + (255,), outline=dark + (255,))
--down = None
     return img
 
 
@@ -186,7 +171,6 @@ SUITS = {"protection_suit": ((120, 105, 80), (75, 62, 45), (160, 145, 110)),
 
 
 def gen_png():
-    # 铝系
     png(f"{CORE}/assets/steelcloud/textures/block/aluminum_ore.png", icon((175, 178, 182), (135, 138, 142), (215, 218, 222)))
     png(f"{CORE}/assets/steelcloud/textures/block/deepslate_aluminum_ore.png", icon((80, 80, 84), (50, 50, 54), (160, 163, 168)))
     png(f"{CORE}/assets/steelcloud/textures/block/aluminum_block.png", icon((215, 218, 224), (170, 172, 178), (245, 247, 250)))
@@ -194,7 +178,6 @@ def gen_png():
     png(f"{CORE}/assets/steelcloud/textures/item/aluminum_ingot.png", icon((205, 210, 216), (150, 155, 165), (240, 244, 250)))
     png(f"{CORE}/assets/steelcloud/textures/item/aluminum_alloy_ingot.png", icon((190, 196, 206), (140, 146, 156), (225, 232, 240)))
 
-    # 盔甲图标 + 盔甲层
     for mat, (b, dk, lt) in COLORS.items():
         for part in ["helmet", "chestplate", "leggings", "boots"]:
             png(f"{SURV}/assets/steelcloud-survival/textures/item/{mat}_{part}.png", armor_icon(b, dk, lt, part))
