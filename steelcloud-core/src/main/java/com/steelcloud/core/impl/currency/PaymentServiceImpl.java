@@ -43,6 +43,14 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    public PaymentResult payToInventory(ServerPlayerEntity payer, Inventory payeeInv,
+                                        Vec3d payeeDropPos, Identifier currencyId, long amount) {
+        ServerWorld payeeWorld = payer.getServerWorld();
+        return doPay(payer.getInventory(), payer.getPos(), payer.getServerWorld(),
+                payeeInv, payeeDropPos, payeeWorld, currencyId, amount);
+    }
+
+    @Override
     public PaymentResult payToVoid(ServerPlayerEntity payer, Identifier currencyId,
                                    long amount, String reason) {
         if (amount <= 0) return new PaymentResult.InvalidAmount(amount);
