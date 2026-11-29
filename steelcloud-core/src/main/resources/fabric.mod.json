@@ -10,6 +10,7 @@
   "entrypoints": {
     "main": ["com.steelcloud.core.impl.SteelCloudCore"]
   },
+  "mixins": ["steelcloud-core.mixins.json"],
   "custom": {
     "steelcloud:core_api_version": "${core_api_version}"
   },

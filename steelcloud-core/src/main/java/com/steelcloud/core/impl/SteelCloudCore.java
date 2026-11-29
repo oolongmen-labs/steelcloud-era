@@ -3,11 +3,14 @@ package com.steelcloud.core.impl;
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.PaymentService;
+import com.steelcloud.core.api.trim.TrimService;
 import com.steelcloud.core.impl.command.SteelCloudCommand;
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
 import com.steelcloud.core.impl.content.worldgen.SteelCloudWorldGen;
 import com.steelcloud.core.impl.currency.CurrencyServiceImpl;
 import com.steelcloud.core.impl.currency.PaymentServiceImpl;
+import com.steelcloud.core.impl.trim.TrimEffects;
+import com.steelcloud.core.impl.trim.TrimServiceImpl;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
@@ -23,6 +26,10 @@ public class SteelCloudCore implements ModInitializer {
         CurrencyServiceImpl currencyService = new CurrencyServiceImpl();
         SteelCloudServices.register(CurrencyService.class, currencyService);
         SteelCloudServices.register(PaymentService.class, new PaymentServiceImpl(currencyService));
+
+        // 纹饰：材料查询服务 + 4 种功能纹饰的结算
+        SteelCloudServices.register(TrimService.class, new TrimServiceImpl());
+        TrimEffects.register();
 
         SteelCloudMaterials.register();
         SteelCloudWorldGen.register();
