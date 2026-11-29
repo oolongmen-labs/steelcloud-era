@@ -1,0 +1,37 @@
+# 一次性资源工作流：把 Phase A 的 JSON 与占位 PNG 生成并提交到当前分支，然后自删。
+# 设计前提：失败也不会发失败邮件——生成步骤 continue-on-error，删除步骤 if: always()。
+
+name: phase-a-assets
+on:
+  push:
+    branches: [feat/phase-a-armor]
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pillow
+      - name: generate
+        continue-on-error: true
+        run: python tools/gen_phase_a_assets.py
+      - name: commit assets
+        if: always()
+        run: |
+          git config user.name "steelcloud-bot"
+          git config user.email "bot@steelcloud.local"
+          git add -A
+          git commit -m "chore(assets): 生成 Phase A 的 JSON 与占位贴图" || echo "nothing to commit"
+          git push || echo "push skipped"
+      - name: remove one-shot workflow
+        if: always()
+        run: |
+          git rm -f .github/workflows/phase-a-assets.yml || true
+          git commit -m "chore(ci): 移除一次性资源工作流" || echo "nothing to commit"
+          git push || echo "push skipped"
