@@ -18,7 +18,8 @@
   - `Cash`：6 条 `{Item, Count, Denom}`
   - `RestockDay` / `Phase` / `RestockEnd`
 - 生成：`SalespersonService.spawn(world, workstation, counter, department, companyId)`，实体生成在工作方块正上方
-- 绑定方式：结构生成代码调 API；或调试命令 `/steelcloud society clerk spawn`
+- 绑定方式：结构生成代码调 API；或调试命令 `/steelcloud society clerk spawn`（工作方块 = 玩家脚下的方块，柜台 = 它往东 2 格）
+- 两个绑定各管一段：**工作方块**是每天清算营业额、补货、换班的地方；**柜台**是营业时站的位置。任一被拆都会让实体自动消失
 
 ## 3. 每日补货
 
@@ -29,8 +30,12 @@
   → 剩余现钞清零，现金每种面额补到 64 张（总额 11904）
   → 商品随机 8 种补到 64 件（seed = 实体 UUID ^ 游戏日）
   → 补货动作 5 秒（`clerk.restock_ticks`，默认 100 tick；期间不交易）
+  → 换班：旧实体在工作方块旁冒烟消失，当场生成“新一天”的实体（NBT 模板继承库存/现金/绑定，Phase 重置为走向柜台）
   → 走向柜台 → AT_COUNTER（营业）
 ```
+
+- 换班可用 `clerk.rotate_after_restock=false` 关掉，关掉后旧实体直接走去柜台、整日不重建。
+  换班是纯实体层的替换，不是“店关门”：新实体立刻接班，玩家不会遇到柜台空着的情况。
 
 - 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”；种类数与每件数量由 `clerk.item_kinds` / `clerk.stock_per_item` 决定
 - 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`。
@@ -89,6 +94,7 @@
 | `clerk.restock_ticks` | 100 | 补货动作持续 tick |
 | `clerk.dawn_tick` | 23000 | 判定「清晨」的 tick（补货触发点） |
 | `clerk.move_timeout_ticks` | 600 | 走向工位/柜台超时 tick，超时传送 |
+| `clerk.rotate_after_restock` | true | 补货清算完是否换班（旧实体消失、当场重建“新一天”的实体，库存/现金沿用） |
 | `grant.first_join.enabled` | true | 首次进入是否发启动资金 |
 | `grant.note_value` | 100 | 启动资金单张面额 |
 | `grant.note_count` | 50 | 启动资金张数 |
