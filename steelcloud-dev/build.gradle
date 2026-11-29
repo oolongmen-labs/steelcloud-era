@@ -1,0 +1,43 @@
+// 开发运行聚合模块：不产出正式模组，只用来把全部子模组塞进同一个
+// runServer / runClient 的运行时 classpath，方便一次性联调。
+plugins {
+    id 'fabric-loom' version '1.7-SNAPSHOT'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base { archivesName = 'steelcloud-dev' }
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    implementation project(path: ':steelcloud-core',      configuration: 'namedElements')
+    implementation project(path: ':steelcloud-survival',  configuration: 'namedElements')
+    implementation project(path: ':steelcloud-industry',  configuration: 'namedElements')
+    implementation project(path: ':steelcloud-society',   configuration: 'namedElements')
+    implementation project(path: ':steelcloud-transport', configuration: 'namedElements')
+}
+
+// Loom 不会自动串其它模块的编译任务，这里显式声明
+compileJava.dependsOn(
+        tasks.getByPath(':steelcloud-core:classes'),
+        tasks.getByPath(':steelcloud-survival:classes'),
+        tasks.getByPath(':steelcloud-industry:classes'),
+        tasks.getByPath(':steelcloud-society:classes'),
+        tasks.getByPath(':steelcloud-transport:classes')
+)
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
