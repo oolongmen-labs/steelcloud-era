@@ -4,7 +4,9 @@ import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.CurrencySpec;
 import com.steelcloud.core.api.economy.EconomyService;
+import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.MarketPriceService;
+import com.steelcloud.core.api.market.SalePolicyService;
 import com.steelcloud.core.api.society.CompanyService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
@@ -122,8 +124,8 @@ public final class ClerkSchedule {
 
     private static void restockStock(SalespersonEntity e, SocietyConfig cfg) {
         MarketPriceService prices = SteelCloudServices.get(MarketPriceService.class);
-        SalePolicyServiceImpl policy = (SalePolicyServiceImpl) SteelCloudServices.get(
-                com.steelcloud.core.api.market.SalePolicyService.class);
+        SalePolicyService policy = SteelCloudServices.get(SalePolicyService.class);
+        ItemKnowledgeService knowledge = SteelCloudServices.get(ItemKnowledgeService.class);
 
         List<Item> candidates = new ArrayList<>();
         for (Item item : Registries.ITEM) {
@@ -131,6 +133,9 @@ public final class ClerkSchedule {
                 continue;
             }
             if (!policy.isSellable(new ItemStack(item))) {
+                continue;
+            }
+            if (!knowledge.isKnown(item)) {
                 continue;
             }
             if (prices.priceOf(item).isEmpty()) {
