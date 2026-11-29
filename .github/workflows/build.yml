@@ -1,0 +1,39 @@
+# 只在 pull request 和手动触发时构建。
+# 分支上的中间提交不再产生红叉，也不会再发失败邮件；
+# 需要某个分支的 jar 时，到 Actions 页面手动 Run workflow。
+#
+# 历史背景：仓库曾有一个 on: push 的一次性贴图生成工作流，
+# 每次推送都会重新跑一遍，其中三次以 exit code 2 失败，
+# 造成了成串的失败通知。那批一次性工作流已在后续提交中删除，
+# 这里补上唯一的长期工作流，并把触发条件收在 pull request。
+
+name: build
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: ./gradlew build --stacktrace
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: '**/build/libs/*.jar'
