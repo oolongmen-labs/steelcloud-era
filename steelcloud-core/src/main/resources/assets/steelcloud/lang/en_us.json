@@ -21,5 +21,11 @@
   "item.steelcloud.wallet.deposited": "Deposited %s banknote(s)",
   "item.steelcloud.wallet.withdrawn": "Withdrew %s banknote(s) of denomination %s",
   "item.steelcloud.wallet.empty": "The wallet is empty",
-  "item.caihongcity.chb": "Rainbow Coin"
+  "item.caihongcity.chb": "Rainbow Coin",
+  "item.caihongcity.chb.tooltip.denomination": "Denomination %s",
+  "item.caihongcity.chb.tooltip.unknown": "Denomination unknown",
+  "container.steelcloud.wallet": "Wallet",
+  "item.steelcloud.wallet.tooltip.entry": "%s × %s = %s CHB",
+  "item.steelcloud.wallet.tooltip.total": "Total %s CHB",
+  "item.steelcloud.wallet.tooltip.empty": "Empty wallet"
 }
