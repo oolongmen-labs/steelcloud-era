@@ -7,15 +7,15 @@
 | 模块 | id | 状态 | 职责 |
 | --- | --- | --- | --- |
 | 核心 | `steelcloud-core` | 可用 | API 契约层：注册工具、服务发现、材料、纹饰、货币/支付、公司/售货员接口 |
-| 生存 | `steelcloud-survival` | 进行中 | 竹系材料、铠甲与防护服、工具、食物 |
-| 工业 | `steelcloud-industry` | 模板 | 矿物加工、板材与机械（烧钢铞、液压机、水车、转子） |
+| 生存 | `steelcloud-survival` | 进行中 | 竹系材料、盔甲与防护服、工具、食物 |
+| 工业 | `steelcloud-industry` | 模板 | 矿物加工、板材与机械（烧钢锅、液压机、水车、转子） |
 | 社会 | `steelcloud-society` | 进行中 | 政府（启动资金/税收）与商业（售货员、市场价、公司） |
 | 交通 | `steelcloud-transport` | 模板 | 列车、线路、车站与调度 |
 
 ## 已实现功能
 
 ### 核心
-- 钢、铝合金材料与 Phase A 铠甲、4 种功能纹饰
+- 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
 - 物理货币：彩虹币 `caihongcity:chb`（NBT 面额 `Denomination`，同面额才堆叠）
 - 钱包 `steelcloud:wallet`：另一手存入 / 潜行取最大面额一叠 / 右键列出内容
 - 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏
@@ -26,7 +26,7 @@
 - 每日清晨自动补货：现金每种面额补到 64 张、商品随机 8 种补到 64 件
 - 营业额结算：补货创造的现钞与剩余现钞的差额，回流政府或公司账面
 - 市场价：近 10 笔非政府成交均价，无成交回退村民基准价（1 绿宝石 = 10 CHB）
-- 禁售策略：默认名单数据驱动（`data/steelcloud-society/sale_policy.json`），其它模组可注册高优先级规则覆盖
+- 售卖白名单：默认不售，内置名单 `data/steelcloud-society/sale_whitelist.json` + 配置文件 `config/steelcloud-society-sale-whitelist.json` + 其它模组 API 注册，三处合并；货币/钱包/附魔永远不售
 - 公司：可创建多个、名称全局唯一、起始资金 ≥ 1000（配置可改）、营业执照右键查看/设置入口
 
 ## 调试命令
@@ -36,6 +36,7 @@
 /steelcloud society clerk list | restock <uuid>
 /steelcloud society company create <名称> <起始资金>
 /steelcloud society company list | license <companyId>
+/steelcloud society policy add|remove <itemId> | list | reload
 /steelcloud society debug known
 ```
 
@@ -51,5 +52,6 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 - `docs/CORE_API.md` 核心 API（含 NBT 面额模式）
 - `docs/CORE_API_AMENDMENTS.md` 新增接口（市场/公司/售货员）
 - `docs/SOCIETY.md` 社会模块规格（售货员、补货、市场、公司）
+- `docs/SALE_WHITELIST.md` 售卖白名单：配置格式与模组接入方式
 - `docs/CURRENCY_NBT.md` 货币 NBT 面额与彩虹市協作口径
 - `docs/BUILD.md` 构建与多模块注意事项
