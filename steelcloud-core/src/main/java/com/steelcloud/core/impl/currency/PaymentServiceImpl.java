@@ -171,8 +171,10 @@ public class PaymentServiceImpl implements PaymentService {
             if (plan[i] == 0) continue;
             int idx = -1;
             for (int j = 0; j < toValues.length; j++) {
-                if (toValues巫friendly == 0) break;
+                if (toValues[j] == fromValues[i]) { idx = j; break; }
             }
+            if (idx < 0) return null;
+            result[idx] += plan[i];
         }
         return result;
     }
