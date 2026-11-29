@@ -21,14 +21,16 @@
 
 | 来源 | 位置 | 谁改 | 何时生效 |
 | --- | --- | --- | --- |
-| 内置 | jar 内 `data/steelcloud-society/sale_whitelist.json` | 模组作者 | 重启 |
-| 配置 | `config/steelcloud-society-sale-whitelist.json` | 服主 / 整合包 | 重启或 `/steelcloud society policy reload` |
+| 内置 | jar 内 `data/steelcloud-society/sale_whitelist.json` | 模组作者 | `/steelcloud society reload` |
+| 配置 | `config/steelcloud-society-sale-whitelist.json` | 服主 / 整合包 | `/steelcloud society policy reload` 或 `/steelcloud society reload` |
 | API | 其它模组调用 | 模组作者 | 注册即生效 |
 
 三处是**并集**：任何一处命中就算在白名单里，没有“优先级覆盖”这一层。
 配置只会往上加，不能删内置条目 —— 想让内置条目失效，用 `/steelcloud society policy remove <itemId>`（仅本次运行）。
 
 ## 3. 配置格式
+
+文件名默认 `steelcloud-society-sale-whitelist.json`，可用 `config/steelcloud-society.properties` 的 `sale.whitelist_config_file` 改成别的名字。
 
 首次启动会自动生成模板：
 
@@ -72,8 +74,16 @@ policy.unregisterSource(new Identifier("yourmod", "tools"));
 /steelcloud society policy list                    # 列出当前白名单物品条目
 /steelcloud society policy add <itemId>            # 运行期加入
 /steelcloud society policy remove <itemId>         # 运行期移除
-/steelcloud society policy reload                  # 重读内置 + 配置
+/steelcloud society policy reload                  # 重读内置 + 配置（只影响白名单）
+/steelcloud society reload                         # 重读全部社会配置 + 白名单
+/steelcloud society config                         # 打印当前生效参数
 ```
+
+## 5.1 与之相关的可调参数
+
+白名单只决定「能不能卖」；卖多少、补多少、按什么价折算由 `config/steelcloud-society.properties` 控制：
+`clerk.item_kinds`、`clerk.stock_per_item`、`clerk.cash_per_denomination`、`clerk.restock_ticks`、`market.window`、`market.chb_per_emerald`、`market.villager_scan_radius`、`knowledge.sample_period_ticks`。
+完整表格见 `docs/SOCIETY.md` 第 9 节。
 
 ## 6. 默认名单
 
