@@ -53,5 +53,5 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 - `docs/CORE_API_AMENDMENTS.md` 新增接口（市场/公司/售货员）
 - `docs/SOCIETY.md` 社会模块规格（售货员、补货、市场、公司）
 - `docs/SALE_WHITELIST.md` 售卖白名单：配置格式与模组接入方式
-- `docs/CURRENCY_NBT.md` 货币 NBT 面额与彩虹市協作口径
+- `docs/CURRENCY_NBT.md` 货币 NBT 面额与彩虹市协作口径
 - `docs/BUILD.md` 构建与多模块注意事项
