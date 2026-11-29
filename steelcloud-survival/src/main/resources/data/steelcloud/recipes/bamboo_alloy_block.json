@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "steelcloud:bamboo_alloy_ingot"
+    }
+  },
+  "result": {
+    "item": "steelcloud:bamboo_alloy_block",
+    "count": 1
+  }
+}

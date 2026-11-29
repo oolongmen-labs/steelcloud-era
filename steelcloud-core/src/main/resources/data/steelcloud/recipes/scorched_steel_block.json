@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SSS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "steelcloud:scorched_steel_ingot"
+    }
+  },
+  "result": {
+    "item": "steelcloud:scorched_steel_block",
+    "count": 1
+  }
+}

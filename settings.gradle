@@ -9,4 +9,5 @@ pluginManagement {
 rootProject.name = 'steelcloud-era'
 
 include 'steelcloud-core'
+include 'steelcloud-survival'
 // 其他模组...
