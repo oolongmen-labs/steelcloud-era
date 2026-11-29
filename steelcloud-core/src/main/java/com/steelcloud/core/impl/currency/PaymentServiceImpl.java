@@ -2,7 +2,6 @@ package com.steelcloud.core.impl.currency;
 
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.CurrencySpec;
-import com.steelcloud.core.api.currency.Denomination;
 import com.steelcloud.core.api.currency.PaymentResult;
 import com.steelcloud.core.api.currency.PaymentService;
 import net.minecraft.entity.ItemEntity;
@@ -60,9 +59,10 @@ public class PaymentServiceImpl implements PaymentService {
         if (plan == null) {
             return new PaymentResult.CannotMakeChange(amount, total);
         }
+        int[] values = wallet.denomValues();
         for (int i = 0; i < plan.length; i++) {
             if (plan[i] > 0) {
-                removeFromInventory(payer.getInventory(), spec.denominations().get(i).item(), plan[i]);
+                removeStacks(payer.getInventory(), spec, values[i], plan[i]);
             }
         }
         return new PaymentResult.Success(amount);
@@ -80,13 +80,12 @@ public class PaymentServiceImpl implements PaymentService {
         ServerWorld world = payee.getServerWorld();
         // 用贪心生成退款方案（系统凭空生成，无找零限制）
         long remaining = amount;
-        List<Denomination> denoms = spec.denominations();
-        for (Denomination d : denoms) {
+        for (int value : spec.denominationValues()) {
             if (remaining <= 0) break;
-            long count = remaining / d.value();
+            long count = remaining / value;
             if (count <= 0) continue;
-            insertOrDrop(payee.getInventory(), world, payee.getPos(), d.item(), (int) count);
-            remaining -= count * d.value();
+            giveStacks(payee.getInventory(), world, payee.getPos(), spec, value, (int) count);
+            remaining -= count * value;
         }
         if (remaining > 0) {
             return new PaymentResult.CannotMakeChange(amount, amount - remaining);
@@ -117,6 +116,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         Wallet payerW = Wallet.scan(payerInv, spec);
         Wallet payeeW = Wallet.scan(payeeInv, spec);
+        int[] values = payerW.denomValues();
 
         long payerTotal = payerW.totalValue();
         if (payerTotal < amount) {
@@ -124,10 +124,9 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         // 阶段 1：精确支付
-        int[] payPlan = PaymentSolver.solveExact((int) amount, payerW.denomValues(), payerW.stocks());
+        int[] payPlan = PaymentSolver.solveExact((int) amount, values, payerW.stocks());
         if (payPlan != null) {
-            int[] changePlan = new int[spec.denominations().size()];
-            execute(payerInv, payeeInv, spec, payPlan, changePlan,
+            execute(payerInv, payeeInv, spec, values, payPlan, new int[values.length],
                     payerWorld, payeeWorld, payerDrop, payeeDrop);
             return new PaymentResult.Success(amount);
         }
@@ -139,42 +138,59 @@ public class PaymentServiceImpl implements PaymentService {
             return new PaymentResult.CannotMakeChange(amount, payerTotal);
         }
         List<Integer> candidates = PaymentSolver.reachableAmounts(
-                (int) amount + 1, (int) upper, payerW.denomValues(), payerW.stocks());
-        int[] payeeDenoms = payeeW.denomValues();
+                (int) amount + 1, (int) upper, values, payerW.stocks());
+        int[] payeeValues = payeeW.denomValues();
         int[] payeeStocks = payeeW.stocks();
         for (int v : candidates) {
-            int change = v - (int) amount;
-            int[] changePlan = PaymentSolver.solveExact(change, payeeDenoms, payeeStocks);
-            if (changePlan != null) {
-                int[] payPlan2 = PaymentSolver.solveExact(v, payerW.denomValues(), payerW.stocks());
-                if (payPlan2 == null) continue;
-                execute(payerInv, payeeInv, spec, payPlan2, changePlan,
-                        payerWorld, payeeWorld, payerDrop, payeeDrop);
-                return new PaymentResult.Success(amount);
-            }
+            int[] changePlan = PaymentSolver.solveExact(v - (int) amount, payeeValues, payeeStocks);
+            if (changePlan == null) continue;
+            int[] payPlan2 = PaymentSolver.solveExact(v, values, payerW.stocks());
+            if (payPlan2 == null) continue;
+            int[] alignedChange = alignPlan(changePlan, payeeValues, values);
+            if (alignedChange == null) continue;
+            execute(payerInv, payeeInv, spec, values, payPlan2, alignedChange,
+                    payerWorld, payeeWorld, payerDrop, payeeDrop);
+            return new PaymentResult.Success(amount);
         }
 
         return new PaymentResult.CannotMakeChange(amount, payerTotal);
     }
 
-    private void execute(Inventory payerInv, Inventory payeeInv, CurrencySpec spec,
+    /** 把按 fromValues 排列的张数计划，转成按 toValues 排列；缺面额则无法对齐。 */
+    private static int[] alignPlan(int[] plan, int[] fromValues, int[] toValues) {
+        int[] result = new int[toValues.length];
+        for (int i = 0; i < fromValues.length; i++) {
+            if (plan[i] == 0) continue;
+            int idx = -1;
+            for (int j = 0; j < toValues.length; j++) {
+                if (toValues[j] == fromValues[i]) { idx = j; break; }
+            }
+            if (idx < 0) return null;
+            result[idx] += plan[i];
+        }
+        return result;
+    }
+
+    private void execute(Inventory payerInv, Inventory payeeInv, CurrencySpec spec, int[] values,
                          int[] payPlan, int[] changePlan,
                          ServerWorld payerWorld, ServerWorld payeeWorld,
                          Vec3d payerDrop, Vec3d payeeDrop) {
         // 顺序：先扣买家，再扣卖家，再给卖家，再给买家
-        for (int i = 0; i < spec.denominations().size(); i++) {
-            Denomination d = spec.denominations().get(i);
-            if (payPlan[i] > 0) removeFromInventory(payerInv, d.item(), payPlan[i]);
-            if (changePlan[i] > 0) removeFromInventory(payeeInv, d.item(), changePlan[i]);
-            if (payPlan[i] > 0) insertOrDrop(payeeInv, payeeWorld, payeeDrop, d.item(), payPlan[i]);
-            if (changePlan[i] > 0) insertOrDrop(payerInv, payerWorld, payerDrop, d.item(), changePlan[i]);
+        for (int i = 0; i < values.length; i++) {
+            int value = values[i];
+            if (payPlan[i] > 0) removeStacks(payerInv, spec, value, payPlan[i]);
+            if (changePlan[i] > 0) removeStacks(payeeInv, spec, value, changePlan[i]);
+            if (payPlan[i] > 0) giveStacks(payeeInv, payeeWorld, payeeDrop, spec, value, payPlan[i]);
+            if (changePlan[i] > 0) giveStacks(payerInv, payerWorld, payerDrop, spec, value, changePlan[i]);
         }
     }
 
-    private static void removeFromInventory(Inventory inv, Item item, int count) {
+    /** 按“物品 + 实际面额”从物品栏扣除，兼容一物品多面额。 */
+    private static void removeStacks(Inventory inv, CurrencySpec spec, int value, int count) {
         for (int slot = 0; slot < inv.size() && count > 0; slot++) {
             ItemStack stack = inv.getStack(slot);
-            if (stack.isEmpty() || !stack.isOf(item)) continue;
+            if (stack.isEmpty()) continue;
+            if (spec.denominationValueOf(stack) != value) continue;
             int take = Math.min(count, stack.getCount());
             stack.decrement(take);
             if (stack.isEmpty()) inv.setStack(slot, ItemStack.EMPTY);
@@ -182,20 +198,21 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    private static void insertOrDrop(Inventory inv, ServerWorld world, Vec3d dropPos,
-                                     Item item, int count) {
-        int maxStack = item.getMaxCount();
+    /** 按面额凭空造物品并塞入物品栏，塞不下就掉在接收方位置。 */
+    private static void giveStacks(Inventory inv, ServerWorld world, Vec3d dropPos,
+                                   CurrencySpec spec, int value, int count) {
+        Item item = spec.itemOf(value);
+        int maxStack = item == null ? 64 : item.getMaxCount();
         while (count > 0) {
             int chunk = Math.min(count, maxStack);
-            ItemStack stack = new ItemStack(item, chunk);
-            insertToInventory(inv, world, dropPos, stack);
+            insertToInventory(inv, world, dropPos, spec.createStack(value, chunk));
             count -= chunk;
         }
     }
 
     private static void insertToInventory(Inventory inv, ServerWorld world,
                                           Vec3d dropPos, ItemStack stack) {
-        // 先试合并到已有非满堆
+        // 先试合并到已有非满堆（areEqual 含 NBT，所以不同面额不会合并）
         for (int slot = 0; slot < inv.size() && !stack.isEmpty(); slot++) {
             ItemStack existing = inv.getStack(slot);
             if (existing.isEmpty()) continue;

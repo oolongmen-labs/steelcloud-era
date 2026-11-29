@@ -5,6 +5,7 @@ import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.PaymentService;
 import com.steelcloud.core.api.trim.TrimService;
 import com.steelcloud.core.impl.command.SteelCloudCommand;
+import com.steelcloud.core.impl.content.currency.RainbowCurrency;
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
 import com.steelcloud.core.impl.content.worldgen.SteelCloudWorldGen;
 import com.steelcloud.core.impl.currency.CurrencyServiceImpl;
@@ -32,6 +33,7 @@ public class SteelCloudCore implements ModInitializer {
         TrimEffects.register();
 
         SteelCloudMaterials.register();
+        RainbowCurrency.register();
         SteelCloudWorldGen.register();
         SteelCloudCommand.register();
         String version = FabricLoader.getInstance().getModContainer(MOD_ID)
