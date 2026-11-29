@@ -677,15 +677,153 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
 • 所有方法必须在服务端线程调用，实现层入口应调用 ServerThreadAssert.check。
 • 原子性：要么全部成功，要么双方物品栏不变。实现层需在扣除前完成全部求解。 
  
+2.31 ItemKnowledgeService
+
+定位：记录「这个存档里玩家见过/解锁过什么」，用于售货员选品过滤。
+由谁实现：society 模块。
+由谁调用：售货员补货逻辑、调试命令。
+
+    public interface ItemKnowledgeService {
+    boolean isKnown(Item item);
+    void markKnown(Item item);      // 单调只增
+    int knownCount();
+    }
+
+来源：玩家已解锁配方的产物、玩家背包出现过的物品（采样周期由配置 knowledge.sample_period_ticks 决定）。
+ 
+2.32 MarketPriceService
+
+定位：给政府售货员提供售价参考。
+由谁实现：society 模块。
+由谁调用：售货员补货、交易结算、命令。
+
+    public interface MarketPriceService {
+    int window();                                   // 均价窗口（配置 market.window，默认 10）
+    void recordTrade(Item item, long unitPrice);
+    void recordTrade(Identifier itemId, long unitPrice);
+    OptionalLong averagePrice(Item item);
+    OptionalLong priceOf(ItemStack stack);
+    OptionalLong priceOf(Item item);
+    int tradeCount(Item item);
+    }
+
+定价链路：近期非政府成交均价 → 村民基准价（1 绿宝石 = 配置 market.chb_per_emerald，默认 10 CHB）→ 无价。
+约定：只记录非政府交易，政府售价不进样本。
+ 
+2.33 SalePolicyService
+
+定位：售卖白名单策略，默认不售。
+由谁实现：society 模块。
+由谁调用：售货员补货、其它模组的兼容性登记、命令。
+
+    public interface SalePolicyService {
+    boolean isWhitelisted(ItemStack stack);
+    boolean isSellable(ItemStack stack);                 // 白名单 && !硬性拒绝
+    void registerSource(Identifier key, int priority, Predicate<ItemStack> test);
+    boolean unregisterSource(Identifier key);
+    void addItem(Identifier itemId);                     // 运行期，不持久化
+    boolean removeItem(Identifier itemId);
+    Set<Identifier> whitelistedItems();
+    int reload();                                        // 重读内置名单 + 配置文件
+    }
+
+白名单三来源（并集，无优先级覆盖）：
+1. 内置数据 data/steelcloud-society/sale_whitelist.json
+2. 配置 config/steelcloud-society-sale-whitelist.json
+3. 其它模组 registerSource / addItem
+
+硬性拒绝（任何来源都放不过）：已注册货币物品、路径以 wallet 结尾、附魔物品/附魔书、空气。
+详见 docs/SALE_WHITELIST.md。
+ 
+2.34 CompanyRecord
+
+    public record CompanyRecord(UUID id, String name, String description, UUID owner,
+                                long createdAt, long assets) {}
+
+assets 是账面数字，实体现钞在 CompanyWallet 里，两者不重复计。
+ 
+2.35 CompanyService
+
+定位：公司档案与账面资产。
+由谁实现：society 模块。
+由谁调用：营业执照、公司设置面板、售货员（公司部门）、命令。
+
+    public interface CompanyService {
+    UUID create(UUID owner, String name, String description, long initialAssets);
+    Optional<CompanyRecord> get(UUID companyId);
+    Collection<CompanyRecord> getAll();
+    List<CompanyRecord> getByOwner(UUID owner);
+    boolean isOwner(UUID companyId, UUID player);
+    boolean nameTaken(String name);
+    long assets(UUID companyId);
+    boolean depositAssets(UUID companyId, long amount);
+    boolean withdrawAssets(UUID companyId, long amount);
+    int stockOf(UUID companyId, Item item);
+    boolean addStock(UUID companyId, Item item, int count);
+    boolean removeStock(UUID companyId, Item item, int count);
+    OptionalLong priceOf(UUID companyId, Item item);
+    void setPrice(UUID companyId, Item item, long price);
+    CompanyWallet walletOf(UUID companyId);
+    }
+
+约束：一名玩家可拥有多个公司；名称长度与起始资金下限由配置决定（company.name_min_length / company.name_max_length / company.min_capital）；名称全局唯一（忽略大小写），非法参数抛 IllegalArgumentException。
+ 
+2.36 CompanyWallet
+
+    public interface CompanyWallet {
+    Inventory inventory();     // 公司现钞箱，交给 PaymentService.payToInventory 使用
+    Vec3d dropPos();
+    }
+ 
+2.37 VirtualAccountService
+
+定位：一次性/常驻虚拟收款方。所有「模拟网络支付」都走这里。
+由谁实现：society 模块。
+由谁调用：创建公司、政府收费、其它模组的一次性业务。
+
+    public interface VirtualAccountService {
+    UUID create(UUID owner);
+    Optional<UUID> ownerOf(UUID accountId);
+    boolean pay(ServerPlayerEntity payer, UUID accountId, Identifier currencyId, long amount);
+    long balance(UUID accountId);
+    long settle(UUID accountId);       // 余额 → 归属者账户，然后销毁
+    void discard(UUID accountId);
+    }
+
+流程：现场创建 → 玩家付款 → settle 进归属者账户 → 销毁。长期业务（公司）按公司 id 建常驻账户。
+ 
+2.38 SalespersonService / SalespersonSnapshot
+
+    public interface SalespersonService {
+    UUID spawn(ServerWorld world, BlockPos workstation, BlockPos counter,
+               String department, UUID companyId);
+    boolean remove(UUID salespersonId);
+    Optional<SalespersonSnapshot> find(UUID salespersonId);
+    List<SalespersonSnapshot> list();
+    boolean restockNow(UUID salespersonId);
+    }
+
+    public record SalespersonSnapshot(UUID id, String department, UUID companyId,
+                                      BlockPos workstation, BlockPos counter,
+                                      boolean restocking, long cashValue, int stockKinds) {}
+
+department 取 treasury / company；实体实现属于 society 模块，其它模块（结构生成）只依赖该接口。
+
 3. 非接口但属于核心的共享内容
  
 3.1 共享材料注册
  
-只放真正跨三个以上模块、且无明确玩法归属的基础材料：
-• steel_ingot（钢锭）：钢刀、钢盾、液压机、水车、转子都依赖。
-• steel_plate（钢板）：液压机、风桨、防护服依赖。
-• steel_bearing（钢制轴承）：水车、转子依赖。 
-其余材料归各自模块：铜缆归 power，焦煤电池归 power，云合金归 gameplay，烧钢归 industry。具体 Item 子类、模型、材质由内容模块提供，核心只声明注册位。
+判据：该物品是否会被两个不同模块的配方/机制同时消费。满足的由核心 SteelCloudMaterials 直接注册（含 Item/Block 实现、模型、贴图、语言、配方、标签）；只有单一模块消费的留在该模块。
+
+核心实际注册（命名空间 steelcloud）：
+• 钢系：steel_ingot（钢锭）、steel_plate（钢板）、steel_bearing（钢制轴承）
+• 烧钢系：scorched_steel_ingot、scorched_steel_plate、scorched_steel_block
+• 板材系：copper_plate、iron_plate、hardened_copper_mesh
+
+归各模块：铜缆、变压器、线圈、焦煤电池归 power；云合金归 gameplay；竹纤维、竹合金归 survival。
+
+核心另提供创造模式物品栏 steelcloud:materials（SteelCloudMaterials.MATERIALS_GROUP_KEY），其它模块通过 ItemGroupEvents.modifyEntriesEvent(...) 追加物品。
+三个旧静态字段（STEEL_INGOT / STEEL_PLATE / STEEL_BEARING）保留原名，新增字段为增量添加，不破坏既有引用。
  
 3.2 共享数据组件 / NBT 键
  
@@ -701,7 +839,7 @@ public final class NbtKeys {
 3.3 共享标签
 #steelcloud:steel_ingots
 #steelcloud:train_rails
-#steelcloud:government_blacklist
+#steelcloud:government_blacklist   （历史遗留：售卖已改为白名单制，不再读取该标签）
  
 3.4 注册辅助
  
@@ -747,6 +885,12 @@ getId() 建议与 PersistentStateManager.getOrCreate(...) 的 name 参数保持�
 /steelcloud debug currency <player> <currencyId>
 /steelcloud reload tables
 /steelcloud compat
+ 
+/steelcloud society config                     （打印社会模块当前生效配置）
+/steelcloud society reload                     （重读社会配置 + 白名单）
+/steelcloud society policy add|remove <itemId> | list | reload
+/steelcloud society clerk spawn|list|restock
+/steelcloud society company create|list|license
  
 3.8 测试工具
 • GameTest 入口：com.steelcloud.core.impl.test.SteelCloudGameTest，在 fabric.mod.json 中以 fabric-gametest entrypoint 注册（需独立 source set 与 fabric-gametest-api-v1 依赖）。
@@ -857,4 +1001,7 @@ core_api_version=0.1.0
 • 支付算法使用动态规划（精确 → 超额找零 → 失败三阶段），不使用贪心。
 • 货币面额不强制规范，支持 1/5/20/50/100 共存。
 • PaymentService 采用净转移模型，一次性完成双方物品栏变更。
+• 售卖策略改为白名单制（默认不售），三来源并集；黑名单 / registerRule / verdict 已移除。
+• 社会模块的可调参数全部走配置（company.* / clerk.* / market.* / knowledge.* / grant.* / society.day_length_ticks），实现类不再写死数值。
+• MarketPriceService 不再暴露 WINDOW 常量，改由 window() 返回实现层配置值。
 • MAX_AMOUNT 默认 100,000，配置文件可改。
