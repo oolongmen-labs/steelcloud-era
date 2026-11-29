@@ -23,11 +23,12 @@
 ### 社会
 - 首次进入存档/服务器发放启动资金：1 个钱包 + 50 张 100 面额（= 5000 CHB），幂等
 - 售货员 `steelcloud-society:salesperson`：玩家外观、无血量、`/kill` 或拆工作方块即移除
-- 每日清晨自动补货：现金每种面额补到 64 张、商品随机 8 种补到 64 件
+- 每日清晨自动补货：现金每种面额补到 64 张、商品随机 8 种补到 64 件（数量可在配置里改）
 - 营业额结算：补货创造的现钞与剩余现钞的差额，回流政府或公司账面
-- 市场价：近 10 笔非政府成交均价，无成交回退村民基准价（1 绿宝石 = 10 CHB）
+- 市场价：近期非政府成交均价，无成交回退村民基准价（1 绿宝石 = 10 CHB）
 - 售卖白名单：默认不售，内置名单 `data/steelcloud-society/sale_whitelist.json` + 配置文件 `config/steelcloud-society-sale-whitelist.json` + 其它模组 API 注册，三处合并；货币/钱包/附魔永远不售
 - 公司：可创建多个、名称全局唯一、起始资金 ≥ 1000（配置可改）、营业执照右键查看/设置入口
+- 全部数值参数走 `config/steelcloud-society.properties`，`/steelcloud society reload` 热重载
 
 ## 调试命令
 
@@ -37,6 +38,7 @@
 /steelcloud society company create <名称> <起始资金>
 /steelcloud society company list | license <companyId>
 /steelcloud society policy add|remove <itemId> | list | reload
+/steelcloud society config | reload
 /steelcloud society debug known
 ```
 
@@ -49,9 +51,8 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 ## 文档
 
 - `docs/MODULES.md` 模块地图与新增模块步骤
-- `docs/CORE_API.md` 核心 API（含 NBT 面额模式）
-- `docs/CORE_API_AMENDMENTS.md` 新增接口（市场/公司/售货员）
-- `docs/SOCIETY.md` 社会模块规格（售货员、补货、市场、公司）
+- `docs/CORE_API.md` 核心 API（含 NBT 面额模式与社会/市场接口）
+- `docs/SOCIETY.md` 社会模块规格（售货员、补货、市场、公司、配置项）
 - `docs/SALE_WHITELIST.md` 售卖白名单：配置格式与模组接入方式
 - `docs/CURRENCY_NBT.md` 货币 NBT 面额与彩虹市对接口径
 - `docs/BUILD.md` 构建与多模块注意事项
