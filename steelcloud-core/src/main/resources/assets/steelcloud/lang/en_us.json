@@ -1,5 +1,6 @@
 {
   "itemGroup.steelcloud.materials": "Steelcloud Era: Materials",
+  "itemGroup.steelcloud.currency": "Steelcloud Era: Currency",
   "item.steelcloud.steel_ingot": "Steel Ingot",
   "item.steelcloud.steel_plate": "Steel Plate",
   "item.steelcloud.steel_bearing": "Steel Bearing",
@@ -14,5 +15,11 @@
   "block.steelcloud.aluminum_block": "Block of Aluminum",
   "block.steelcloud.aluminum_alloy_block": "Block of Aluminum Alloy",
   "item.steelcloud.aluminum_ingot": "Aluminum Ingot",
-  "item.steelcloud.aluminum_alloy_ingot": "Aluminum Alloy Ingot"
+  "item.steelcloud.aluminum_alloy_ingot": "Aluminum Alloy Ingot",
+  "item.steelcloud.wallet": "Wallet",
+  "item.steelcloud.wallet.hint": "Wallet balance: %s CHB",
+  "item.steelcloud.wallet.deposited": "Deposited %s banknote(s)",
+  "item.steelcloud.wallet.withdrawn": "Withdrew %s banknote(s) of denomination %s",
+  "item.steelcloud.wallet.empty": "The wallet is empty",
+  "item.caihongcity.chb": "Rainbow Coin"
 }
