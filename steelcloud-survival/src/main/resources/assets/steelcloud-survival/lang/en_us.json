@@ -1,5 +1,23 @@
 {
   "item.steelcloud.bamboo_fiber": "Bamboo Fiber",
   "item.steelcloud.bamboo_alloy_ingot": "Bamboo Alloy Ingot",
-  "block.steelcloud.bamboo_alloy_block": "Block of Bamboo Alloy"
+  "block.steelcloud.bamboo_alloy_block": "Block of Bamboo Alloy",
+  "item.steelcloud-survival.bamboo_fiber_helmet": "Bamboo Fiber Helmet",
+  "item.steelcloud-survival.bamboo_fiber_chestplate": "Bamboo Fiber Chestplate",
+  "item.steelcloud-survival.bamboo_fiber_leggings": "Bamboo Fiber Leggings",
+  "item.steelcloud-survival.bamboo_fiber_boots": "Bamboo Fiber Boots",
+  "item.steelcloud-survival.bamboo_alloy_helmet": "Bamboo Alloy Helmet",
+  "item.steelcloud-survival.bamboo_alloy_chestplate": "Bamboo Alloy Chestplate",
+  "item.steelcloud-survival.bamboo_alloy_leggings": "Bamboo Alloy Leggings",
+  "item.steelcloud-survival.bamboo_alloy_boots": "Bamboo Alloy Boots",
+  "item.steelcloud-survival.aluminum_alloy_helmet": "Aluminum Alloy Helmet",
+  "item.steelcloud-survival.aluminum_alloy_chestplate": "Aluminum Alloy Chestplate",
+  "item.steelcloud-survival.aluminum_alloy_leggings": "Aluminum Alloy Leggings",
+  "item.steelcloud-survival.aluminum_alloy_boots": "Aluminum Alloy Boots",
+  "item.steelcloud-survival.quartz_helmet": "Quartz Helmet",
+  "item.steelcloud-survival.quartz_chestplate": "Quartz Chestplate",
+  "item.steelcloud-survival.quartz_leggings": "Quartz Leggings",
+  "item.steelcloud-survival.quartz_boots": "Quartz Boots",
+  "item.steelcloud-survival.protection_suit": "Protection Suit",
+  "item.steelcloud-survival.scorched_suit": "Scorched Steel Suit"
 }

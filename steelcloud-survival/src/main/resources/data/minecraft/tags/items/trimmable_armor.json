@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud-survival:bamboo_fiber_helmet",
+    "steelcloud-survival:bamboo_fiber_chestplate",
+    "steelcloud-survival:bamboo_fiber_leggings",
+    "steelcloud-survival:bamboo_fiber_boots",
+    "steelcloud-survival:bamboo_alloy_helmet",
+    "steelcloud-survival:bamboo_alloy_chestplate",
+    "steelcloud-survival:bamboo_alloy_leggings",
+    "steelcloud-survival:bamboo_alloy_boots",
+    "steelcloud-survival:aluminum_alloy_helmet",
+    "steelcloud-survival:aluminum_alloy_chestplate",
+    "steelcloud-survival:aluminum_alloy_leggings",
+    "steelcloud-survival:aluminum_alloy_boots",
+    "steelcloud-survival:quartz_helmet",
+    "steelcloud-survival:quartz_chestplate",
+    "steelcloud-survival:quartz_leggings",
+    "steelcloud-survival:quartz_boots"
+  ]
+}

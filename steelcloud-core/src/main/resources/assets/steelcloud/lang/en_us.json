@@ -8,5 +8,11 @@
   "item.steelcloud.hardened_copper_mesh": "Hardened Copper Mesh",
   "item.steelcloud.scorched_steel_ingot": "Scorched Steel Ingot",
   "item.steelcloud.scorched_steel_plate": "Scorched Steel Plate",
-  "block.steelcloud.scorched_steel_block": "Block of Scorched Steel"
+  "block.steelcloud.scorched_steel_block": "Block of Scorched Steel",
+  "block.steelcloud.aluminum_ore": "Aluminum Ore",
+  "block.steelcloud.deepslate_aluminum_ore": "Deepslate Aluminum Ore",
+  "block.steelcloud.aluminum_block": "Block of Aluminum",
+  "block.steelcloud.aluminum_alloy_block": "Block of Aluminum Alloy",
+  "item.steelcloud.aluminum_ingot": "Aluminum Ingot",
+  "item.steelcloud.aluminum_alloy_ingot": "Aluminum Alloy Ingot"
 }

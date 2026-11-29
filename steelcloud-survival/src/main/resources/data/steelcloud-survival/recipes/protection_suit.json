@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BMB",
+    "MSM",
+    "BMB"
+  ],
+  "key": {
+    "B": {
+      "item": "steelcloud-survival:bamboo_fiber"
+    },
+    "M": {
+      "item": "steelcloud:hardened_copper_mesh"
+    },
+    "S": {
+      "item": "minecraft:leather_chestplate"
+    }
+  },
+  "result": {
+    "item": "steelcloud-survival:protection_suit"
+  }
+}

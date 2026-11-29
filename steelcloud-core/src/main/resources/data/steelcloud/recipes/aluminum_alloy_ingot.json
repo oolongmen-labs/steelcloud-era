@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AA",
+    "AA"
+  ],
+  "key": {
+    "A": {
+      "item": "steelcloud:aluminum_ingot"
+    }
+  },
+  "result": {
+    "item": "steelcloud:aluminum_alloy_ingot"
+  }
+}

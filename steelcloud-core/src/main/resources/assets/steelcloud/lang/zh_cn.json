@@ -8,5 +8,11 @@
   "item.steelcloud.hardened_copper_mesh": "硬化铜网板",
   "item.steelcloud.scorched_steel_ingot": "烧钢锭",
   "item.steelcloud.scorched_steel_plate": "烧钢板",
-  "block.steelcloud.scorched_steel_block": "烧钢块"
+  "block.steelcloud.scorched_steel_block": "烧钢块",
+  "block.steelcloud.aluminum_ore": "铝矿石",
+  "block.steelcloud.deepslate_aluminum_ore": "深板岩铝矿石",
+  "block.steelcloud.aluminum_block": "铝块",
+  "block.steelcloud.aluminum_alloy_block": "铝合金块",
+  "item.steelcloud.aluminum_ingot": "铝锭",
+  "item.steelcloud.aluminum_alloy_ingot": "铝合金锭"
 }

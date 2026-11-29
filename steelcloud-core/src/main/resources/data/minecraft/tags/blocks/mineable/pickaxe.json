@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud:aluminum_ore",
+    "steelcloud:deepslate_aluminum_ore",
+    "steelcloud:aluminum_block",
+    "steelcloud:aluminum_alloy_block"
+  ]
+}
