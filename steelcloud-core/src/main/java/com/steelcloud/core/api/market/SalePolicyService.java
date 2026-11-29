@@ -35,7 +35,7 @@ public interface SalePolicyService {
     /** 运行期从白名单移除某个物品；只影响运行期加进来的条目。 */
     boolean removeItem(Identifier itemId);
 
-    /** 当当前物品类白名单（内置 + 配置 + 运行期）。 */
+    /** 当前物品类白名单（内置 + 配置 + 运行期）。 */
     Set<Identifier> whitelistedItems();
 
     /** 重新读取内置名单与配置文件，返回可见的物品条目数量。 */
