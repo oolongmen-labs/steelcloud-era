@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.market.SalePolicyService;
+import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SteelCloudSociety;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.item.Item;
@@ -38,8 +39,6 @@ import java.util.function.Predicate;
 public class SalePolicyServiceImpl implements SalePolicyService {
     /** 模组内置名单（在 jar 内，玩家改不了，但可被配置或 API 追加）。 */
     private static final String BUILTIN_RESOURCE = "/data/steelcloud-society/sale_whitelist.json";
-    /** 玩家可改的追加名单。 */
-    private static final String CONFIG_FILE = "steelcloud-society-sale-whitelist.json";
 
     private record Source(Identifier key, int priority, Predicate<ItemStack> test) {}
 
@@ -83,11 +82,12 @@ public class SalePolicyServiceImpl implements SalePolicyService {
     }
 
     private void loadConfig() {
-        Path path = FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE);
+        String fileName = SocietyConfig.get().saleWhitelistConfigFile;
+        Path path = FabricLoader.getInstance().getConfigDir().resolve(fileName);
         try {
             if (!Files.exists(path)) {
                 writeTemplate(path);
-                SteelCloudSociety.logInfo("已生成白名单模板 " + CONFIG_FILE + "，填好后执行 /steelcloud society policy reload");
+                SteelCloudSociety.logInfo("已生成白名单模板 " + fileName + "，填好后执行 /steelcloud society policy reload");
                 return;
             }
             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
