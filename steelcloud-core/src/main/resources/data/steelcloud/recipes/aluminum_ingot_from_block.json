@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "steelcloud:aluminum_block"
+    }
+  ],
+  "result": {
+    "item": "steelcloud:aluminum_ingot",
+    "count": 9
+  }
+}

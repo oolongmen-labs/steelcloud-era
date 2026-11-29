@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DAD",
+    "ABA",
+    "DAD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "A": {
+      "item": "steelcloud-survival:bamboo_alloy_ingot"
+    },
+    "B": {
+      "item": "steelcloud-survival:bamboo_fiber_boots"
+    }
+  },
+  "result": {
+    "item": "steelcloud-survival:bamboo_alloy_boots"
+  }
+}

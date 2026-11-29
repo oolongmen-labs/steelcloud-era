@@ -1,5 +1,23 @@
 {
   "item.steelcloud.bamboo_fiber": "竹纤维",
   "item.steelcloud.bamboo_alloy_ingot": "竹合金锭",
-  "block.steelcloud.bamboo_alloy_block": "竹合金块"
+  "block.steelcloud.bamboo_alloy_block": "竹合金块",
+  "item.steelcloud-survival.bamboo_fiber_helmet": "竹纤维头盔",
+  "item.steelcloud-survival.bamboo_fiber_chestplate": "竹纤维胸甲",
+  "item.steelcloud-survival.bamboo_fiber_leggings": "竹纤维护腿",
+  "item.steelcloud-survival.bamboo_fiber_boots": "竹纤维靴子",
+  "item.steelcloud-survival.bamboo_alloy_helmet": "竹合金头盔",
+  "item.steelcloud-survival.bamboo_alloy_chestplate": "竹合金胸甲",
+  "item.steelcloud-survival.bamboo_alloy_leggings": "竹合金护腿",
+  "item.steelcloud-survival.bamboo_alloy_boots": "竹合金靴子",
+  "item.steelcloud-survival.aluminum_alloy_helmet": "铝合金头盔",
+  "item.steelcloud-survival.aluminum_alloy_chestplate": "铝合金胸甲",
+  "item.steelcloud-survival.aluminum_alloy_leggings": "铝合金护腿",
+  "item.steelcloud-survival.aluminum_alloy_boots": "铝合金靴子",
+  "item.steelcloud-survival.quartz_helmet": "石英头盔",
+  "item.steelcloud-survival.quartz_chestplate": "石英胸甲",
+  "item.steelcloud-survival.quartz_leggings": "石英护腿",
+  "item.steelcloud-survival.quartz_boots": "石英靴子",
+  "item.steelcloud-survival.protection_suit": "普通防护服",
+  "item.steelcloud-survival.scorched_suit": "烧钢防护服"
 }

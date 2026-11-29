@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    },
+    {
+      "item": "steelcloud:aluminum_ingot"
+    }
+  ],
+  "result": {
+    "item": "steelcloud:aluminum_block",
+    "count": 1
+  }
+}

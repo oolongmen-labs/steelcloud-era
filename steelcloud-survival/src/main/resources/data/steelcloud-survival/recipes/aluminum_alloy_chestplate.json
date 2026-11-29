@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X X",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "steelcloud:aluminum_alloy_ingot"
+    }
+  },
+  "result": {
+    "item": "steelcloud-survival:aluminum_alloy_chestplate"
+  }
+}

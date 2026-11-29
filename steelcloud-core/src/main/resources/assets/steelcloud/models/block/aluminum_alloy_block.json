@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "steelcloud:block/aluminum_alloy_block"
+  }
+}
