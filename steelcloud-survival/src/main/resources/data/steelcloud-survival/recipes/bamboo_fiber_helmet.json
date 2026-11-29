@@ -6,10 +6,10 @@
   ],
   "key": {
     "X": {
-      "item": "steelcloud-survival:bamboo_fiber"
+      "item": "steelcloud:bamboo_fiber"
     }
   },
   "result": {
-    "item": "steelcloud-survival:bamboo_fiber_helmet"
+    "item": "steelcloud:bamboo_fiber_helmet"
   }
 }

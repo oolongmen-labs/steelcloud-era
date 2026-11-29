@@ -10,13 +10,13 @@
       "item": "minecraft:diamond"
     },
     "A": {
-      "item": "steelcloud-survival:bamboo_alloy_ingot"
+      "item": "steelcloud:bamboo_alloy_ingot"
     },
     "B": {
-      "item": "steelcloud-survival:bamboo_fiber_leggings"
+      "item": "steelcloud:bamboo_fiber_leggings"
     }
   },
   "result": {
-    "item": "steelcloud-survival:bamboo_alloy_leggings"
+    "item": "steelcloud:bamboo_alloy_leggings"
   }
 }

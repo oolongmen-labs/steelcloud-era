@@ -7,7 +7,7 @@
   ],
   "key": {
     "B": {
-      "item": "steelcloud-survival:bamboo_fiber"
+      "item": "steelcloud:bamboo_fiber"
     },
     "M": {
       "item": "steelcloud:hardened_copper_mesh"
@@ -17,6 +17,6 @@
     }
   },
   "result": {
-    "item": "steelcloud-survival:protection_suit"
+    "item": "steelcloud:protection_suit"
   }
 }
