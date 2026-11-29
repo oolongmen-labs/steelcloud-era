@@ -29,6 +29,9 @@ public record CurrencySpec(
         List<Denomination> denominations,
         /* nullable */ String nbtDenominationKey) {
 
+    /** 物品栈上用于选择模型的 NBT 键（原版约定的键名，别改）。 */
+    public static final String CUSTOM_MODEL_DATA_KEY = "CustomModelData";
+
     public CurrencySpec {
         if (id == null) throw new IllegalArgumentException("id must not be null");
         if (displayName == null) throw new IllegalArgumentException("displayName must not be null");
@@ -119,6 +122,10 @@ public record CurrencySpec(
         if (isNbtBased()) {
             NbtCompound nbt = new NbtCompound();
             nbt.putInt(nbtDenominationKey, value);
+            // 同一种物品要按面额换贴图，只能靠 CustomModelData 选模型：
+            // assets/<namespace>/models/item/<path>.json 里按 custom_model_data 写 overrides。
+            // 面额越高纹理越深，映射写在模型文件里，这里只负责把面额标上去。
+            nbt.putInt(CUSTOM_MODEL_DATA_KEY, value);
             stack.setNbt(nbt);
         }
         return stack;
