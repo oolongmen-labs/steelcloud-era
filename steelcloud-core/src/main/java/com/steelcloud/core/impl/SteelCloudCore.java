@@ -2,9 +2,11 @@ package com.steelcloud.core.impl;
 
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.CurrencyService;
+import com.steelcloud.core.api.compat.ModCompatService;
 import com.steelcloud.core.api.currency.PaymentService;
 import com.steelcloud.core.api.trim.TrimService;
 import com.steelcloud.core.impl.command.SteelCloudCommand;
+import com.steelcloud.core.impl.compat.ModCompatServiceImpl;
 import com.steelcloud.core.impl.content.currency.RainbowCurrency;
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
 import com.steelcloud.core.impl.content.worldgen.SteelCloudWorldGen;
@@ -29,6 +31,7 @@ public class SteelCloudCore implements ModInitializer {
         SteelCloudServices.register(PaymentService.class, new PaymentServiceImpl(currencyService));
 
         // 纹饰：材料查询服务 + 4 种功能纹饰的结算
+        SteelCloudServices.register(ModCompatService.class, new ModCompatServiceImpl());
         SteelCloudServices.register(TrimService.class, new TrimServiceImpl());
         TrimEffects.register();
 

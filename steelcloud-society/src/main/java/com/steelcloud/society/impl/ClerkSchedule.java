@@ -34,12 +34,22 @@ public final class ClerkSchedule {
 
     private static void onWorldTick(ServerWorld world) {
         long now = world.getTimeOfDay();
-        if (lastTimeOfDay != Long.MIN_VALUE && lastTimeOfDay >= SocietyConfig.get().clerkDawnTick
-                && now < SocietyConfig.get().clerkDawnTick) {
-            for (Entity e : world.iterateEntities()) {
-                if (e instanceof SalespersonEntity s) {
-                    s.beginPhase(SalespersonEntity.Phase.TO_WORKSTATION, world.getTime());
-                    s.startMovingTo(s.workstation(), 0.5);
+        // 注意：1.20.1 的 World#getTimeOfDay() 不做 0..23999 归一化，会一直累加，
+        // 所以不能用「上一次 >= dawn 且这一次 < dawn」来判跨日（那样永远不成立）。
+        // 正确做法是在时间轴上按 mod 游戏日取当天时刻，检测「本次跨过 dawn 时刻」。
+        long dayLength = Math.max(1L, SocietyConfig.get().dayLengthTicks);
+        long dawn = SocietyConfig.get().clerkDawnTick % dayLength;
+        long tod = Math.floorMod(now, dayLength);
+        boolean dawnNow = tod >= dawn;
+        if (lastTimeOfDay != Long.MIN_VALUE) {
+            long prevTod = Math.floorMod(lastTimeOfDay, dayLength);
+            boolean dawnBefore = prevTod >= dawn;
+            if (!dawnBefore && dawnNow) {
+                for (Entity e : world.iterateEntities()) {
+                    if (e instanceof SalespersonEntity s) {
+                        s.beginPhase(SalespersonEntity.Phase.TO_WORKSTATION, world.getTime());
+                        s.startMovingTo(s.workstation(), 0.5);
+                    }
                 }
             }
         }
@@ -80,14 +90,19 @@ public final class ClerkSchedule {
         long created = fillCash(e, cfg);
         long revenue = Math.max(0L, created - leftover);
 
-        if (SocietyIds.DEPT_TREASURY.equals(e.department())) {
-            if (revenue > 0) {
-                SteelCloudServices.get(EconomyService.class)
-                        .deposit(SocietyIds.GOVERNMENT, revenue, "clerk-revenue");
-            }
-        } else if (e.companyId().isPresent()) {
-            if (revenue > 0) {
-                SteelCloudServices.get(CompanyService.class).depositAssets(e.companyId().get(), revenue);
+        if (revenue > 0) {
+            if (SocietyIds.DEPT_TREASURY.equals(e.department())) {
+                // 经济服务未必被安装（可选依赖）：缺失时只记 WARN，绝不让实体 tick 抛异常
+                var economy = SteelCloudServices.find(EconomyService.class);
+                if (economy.isPresent()) {
+                    economy.get().deposit(SocietyIds.GOVERNMENT, revenue, "clerk-revenue");
+                } else {
+                    com.steelcloud.society.SteelCloudSociety.logWarn(
+                            "EconomyService 未注册，政府营业额 " + revenue + " 未入账（售货员补货继续）");
+                }
+            } else if (e.companyId().isPresent()) {
+                SteelCloudServices.find(CompanyService.class)
+                        .ifPresent(company -> company.depositAssets(e.companyId().get(), revenue));
             }
         }
 
@@ -147,7 +162,8 @@ public final class ClerkSchedule {
         long seed = e.getUuid().getMostSignificantBits() ^ e.getUuid().getLeastSignificantBits()
                 ^ e.getWorld().getTimeOfDay() / SocietyConfig.get().dayLengthTicks;
         Random random = new Random(seed);
-        for (Item item : e.stock().keySet()) {
+        // 必须遍历副本：setStock(0) 会从 stock 里移除该键，直接遍历 keySet 会抛 ConcurrentModificationException
+        for (Item item : new ArrayList<>(e.stock().keySet())) {
             e.setStock(item, 0);
         }
         int kinds = Math.min(cfg.clerkItemKinds, candidates.size());

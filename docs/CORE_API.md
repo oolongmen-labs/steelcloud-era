@@ -142,7 +142,7 @@ Fabric 1.20.1 提示：StoredTrain 建议用 NbtCompound 实现 writeNbt/readNbt
  
 定位：玩家账户余额与转账的统一入口。这是数字余额系统，与物理货币（2.28–2.30）是两套独立系统，桥接由业务模块（银行）完成。
 解决什么问题：政府账户结算、转账税、限额查询、成就奖励都可能改余额，必须走同一套服务端权威逻辑。
-由谁实现：economy 模块。
+由谁实现：economy 模块（当前仓库尚无实现；调用方请用 `SteelCloudServices.find()` 并容忍缺失，tick 内直接 `get()` 会崩服）。
 由谁调用：政府 NPC、转账命令、成就系统、调试命令。
 
     public interface EconomyService {

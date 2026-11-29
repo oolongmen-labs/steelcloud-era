@@ -15,6 +15,7 @@ import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -96,28 +97,18 @@ public final class SocietyCommand {
     private static LiteralArgumentBuilder<ServerCommandSource> policy() {
         return CommandManager.literal("policy")
                 .then(CommandManager.literal("add")
-                        .then(CommandManager.argument("itemId", StringArgumentType.word())
+                        .then(CommandManager.argument("itemId", IdentifierArgumentType.identifier())
                                 .executes(ctx -> {
-                                    Identifier id = Identifier.tryParse(
-                                            StringArgumentType.getString(ctx, "itemId"));
-                                    if (id == null) {
-                                        ctx.getSource().sendError(Text.literal("物品 id 非法"));
-                                        return 0;
-                                    }
+                                    Identifier id = IdentifierArgumentType.getIdentifier(ctx, "itemId");
                                     SteelCloudServices.get(SalePolicyService.class).addItem(id);
                                     ctx.getSource().sendFeedback(() -> Text.literal(
                                             "已加入白名单（仅本次运行）：" + id), false);
                                     return 1;
                                 })))
                 .then(CommandManager.literal("remove")
-                        .then(CommandManager.argument("itemId", StringArgumentType.word())
+                        .then(CommandManager.argument("itemId", IdentifierArgumentType.identifier())
                                 .executes(ctx -> {
-                                    Identifier id = Identifier.tryParse(
-                                            StringArgumentType.getString(ctx, "itemId"));
-                                    if (id == null) {
-                                        ctx.getSource().sendError(Text.literal("物品 id 非法"));
-                                        return 0;
-                                    }
+                                    Identifier id = IdentifierArgumentType.getIdentifier(ctx, "itemId");
                                     boolean ok = SteelCloudServices.get(SalePolicyService.class).removeItem(id);
                                     ctx.getSource().sendFeedback(() -> Text.literal(
                                             ok ? "已从白名单移除：" + id : "该 id 不在白名单里：" + id), false);
