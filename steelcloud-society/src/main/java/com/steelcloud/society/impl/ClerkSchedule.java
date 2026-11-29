@@ -11,6 +11,9 @@ import com.steelcloud.core.api.society.CompanyService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.entity.SalespersonEntity;
+import com.steelcloud.society.entity.SalespersonRegistry;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.particle.ParticleTypes;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
@@ -69,8 +72,12 @@ public final class ClerkSchedule {
             }
             case RESTOCKING -> {
                 if (now >= e.restockEndTick()) {
-                    e.beginPhase(SalespersonEntity.Phase.TO_COUNTER, now);
-                    e.startMovingTo(e.counter(), 0.5);
+                    if (SocietyConfig.get().clerkRotateAfterRestock) {
+                        rotate(e);
+                    } else {
+                        e.beginPhase(SalespersonEntity.Phase.TO_COUNTER, now);
+                        e.startMovingTo(e.counter(), 0.5);
+                    }
                 }
             }
             case TO_COUNTER -> {
@@ -82,6 +89,48 @@ public final class ClerkSchedule {
             }
             default -> { }
         }
+    }
+
+    /**
+     * 换班：旧的售货员在工作方块旁结算完、消失，当场换成“新一天”的实体。
+     *
+     * <p>做法是把旧实体整份 NBT（库存、现金、工位/柜台绑定、部门、公司）当模板，
+     * 去掉 UUID 与坐标后创建新实体——这样库存与现金不会丢，Phase 被重置为走向柜台。
+     * 新实体就是玩家看到的那一个，视觉上等于“昨天的人走了，今天的人来接柜”。
+     */
+    public static void rotate(SalespersonEntity e) {
+        if (!(e.getWorld() instanceof net.minecraft.server.world.ServerWorld world)) {
+            return;
+        }
+        NbtCompound template = new NbtCompound();
+        e.writeNbt(template);
+        // 新实体必须有自己的 UUID，否则会与旧实体冲突
+        template.remove("UUID");
+        // 坐标由下面统一设置，避免沿用旧实体的落地位置
+        template.remove("Pos");
+        template.remove("Motion");
+        template.remove("Rotation");
+
+        SalespersonEntity fresh = SalespersonRegistry.TYPE.create(world);
+        if (fresh == null) {
+            // 造不出来就退回原流程，至少别把店门关掉
+            e.beginPhase(SalespersonEntity.Phase.TO_COUNTER, world.getTime());
+            e.startMovingTo(e.counter(), 0.5);
+            return;
+        }
+        fresh.readNbt(template);
+        // readNbt 会照抄模板里的 UUID（已删则拿到全零），所以显式换一个新的
+        fresh.setUuid(java.util.UUID.randomUUID());
+        var workstation = e.workstation();
+        fresh.refreshPositionAndAngles(workstation.getX() + 0.5, workstation.getY() + 1.0,
+                workstation.getZ() + 0.5, e.getYaw(), 0f);
+        fresh.beginPhase(SalespersonEntity.Phase.TO_COUNTER, world.getTime());
+        fresh.startMovingTo(fresh.counter(), 0.5);
+        world.spawnEntity(fresh);
+
+        world.spawnParticles(ParticleTypes.POOF, e.getX(), e.getBodyY(0.5), e.getZ(),
+                12, 0.3, 0.3, 0.3, 0.01);
+        e.discard();
     }
 
     public static void restock(SalespersonEntity e) {
