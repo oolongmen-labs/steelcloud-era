@@ -87,7 +87,13 @@ public class SalespersonEntity extends PathAwareEntity {
         if (this.age % 20 == 0) {
             validateBindings();
         }
-        com.steelcloud.society.impl.ClerkSchedule.tickEntity(this);
+        // 单个售货员的异常不能拖垮整个服务器（实体会在 ServerWorld.tick 里被调用，异常会直接崩溃）
+        try {
+            com.steelcloud.society.impl.ClerkSchedule.tickEntity(this);
+        } catch (Throwable t) {
+            com.steelcloud.society.SteelCloudSociety.LOGGER.error(
+                    "售货员 " + this.getUuid() + " 的排班 tick 失败，已跳过本 tick", t);
+        }
     }
 
     public void validateBindings() {
