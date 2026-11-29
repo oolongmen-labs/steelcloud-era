@@ -4,7 +4,9 @@ import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.CurrencySpec;
 import com.steelcloud.core.api.economy.EconomyService;
+import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.MarketPriceService;
+import com.steelcloud.core.api.market.SalePolicyService;
 import com.steelcloud.core.api.society.CompanyService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
@@ -22,9 +24,6 @@ import java.util.Random;
 
 /** 补货调度：清晨走向工作方块 → 结算营业额、补现金与商品 → 几秒后走向柜台 → 营业。 */
 public final class ClerkSchedule {
-    private static final long DAWN_TICK = 23000L;
-    private static final long MOVE_TIMEOUT = 600L;
-
     private static long lastTimeOfDay = Long.MIN_VALUE;
 
     private ClerkSchedule() {}
@@ -35,7 +34,8 @@ public final class ClerkSchedule {
 
     private static void onWorldTick(ServerWorld world) {
         long now = world.getTimeOfDay();
-        if (lastTimeOfDay != Long.MIN_VALUE && lastTimeOfDay >= DAWN_TICK && now < DAWN_TICK) {
+        if (lastTimeOfDay != Long.MIN_VALUE && lastTimeOfDay >= SocietyConfig.get().clerkDawnTick
+                && now < SocietyConfig.get().clerkDawnTick) {
             for (Entity e : world.iterateEntities()) {
                 if (e instanceof SalespersonEntity s) {
                     s.beginPhase(SalespersonEntity.Phase.TO_WORKSTATION, world.getTime());
@@ -53,7 +53,7 @@ public final class ClerkSchedule {
                 if (e.isNear(e.workstation())) {
                     restock(e);
                     e.beginRestocking(now + SocietyConfig.get().restockTicks);
-                } else if (now - e.phaseStartTick() > MOVE_TIMEOUT) {
+                } else if (now - e.phaseStartTick() > SocietyConfig.get().clerkMoveTimeoutTicks) {
                     e.teleportNear(e.workstation());
                 }
             }
@@ -66,7 +66,7 @@ public final class ClerkSchedule {
             case TO_COUNTER -> {
                 if (e.isNear(e.counter())) {
                     e.beginPhase(SalespersonEntity.Phase.AT_COUNTER, now);
-                } else if (now - e.phaseStartTick() > MOVE_TIMEOUT) {
+                } else if (now - e.phaseStartTick() > SocietyConfig.get().clerkMoveTimeoutTicks) {
                     e.teleportNear(e.counter());
                 }
             }
@@ -91,7 +91,7 @@ public final class ClerkSchedule {
             }
         }
 
-        e.setLastRestockDay(e.getWorld().getTimeOfDay() / 24000L);
+        e.setLastRestockDay(e.getWorld().getTimeOfDay() / SocietyConfig.get().dayLengthTicks);
         restockStock(e, cfg);
     }
 
@@ -122,8 +122,8 @@ public final class ClerkSchedule {
 
     private static void restockStock(SalespersonEntity e, SocietyConfig cfg) {
         MarketPriceService prices = SteelCloudServices.get(MarketPriceService.class);
-        SalePolicyServiceImpl policy = (SalePolicyServiceImpl) SteelCloudServices.get(
-                com.steelcloud.core.api.market.SalePolicyService.class);
+        SalePolicyService policy = SteelCloudServices.get(SalePolicyService.class);
+        ItemKnowledgeService knowledge = SteelCloudServices.get(ItemKnowledgeService.class);
 
         List<Item> candidates = new ArrayList<>();
         for (Item item : Registries.ITEM) {
@@ -131,6 +131,9 @@ public final class ClerkSchedule {
                 continue;
             }
             if (!policy.isSellable(new ItemStack(item))) {
+                continue;
+            }
+            if (!knowledge.isKnown(item)) {
                 continue;
             }
             if (prices.priceOf(item).isEmpty()) {
@@ -142,7 +145,7 @@ public final class ClerkSchedule {
             return;
         }
         long seed = e.getUuid().getMostSignificantBits() ^ e.getUuid().getLeastSignificantBits()
-                ^ e.getWorld().getTimeOfDay() / 24000L;
+                ^ e.getWorld().getTimeOfDay() / SocietyConfig.get().dayLengthTicks;
         Random random = new Random(seed);
         for (Item item : e.stock().keySet()) {
             e.setStock(item, 0);

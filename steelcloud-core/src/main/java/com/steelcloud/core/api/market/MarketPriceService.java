@@ -6,9 +6,14 @@ import net.minecraft.util.Identifier;
 
 import java.util.OptionalLong;
 
-/** 市场价：近 10 笔非政府成交均价 → 村民基准价 → 无价。 */
+/**
+ * 市场价：近期非政府成交均价 → 村民基准价 → 无价。
+ *
+ * 均价窗口大小、绿宝石兑换率等参数由实现层按配置提供，核心不写死。
+ */
 public interface MarketPriceService {
-    int WINDOW = 10;
+    /** 均价窗口大小（最近多少笔成交参与平均）。 */
+    int window();
 
     void recordTrade(Item item, long unitPrice);
 

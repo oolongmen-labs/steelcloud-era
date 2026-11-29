@@ -28,39 +28,43 @@
   → 结算昨日营业额 = 补货创造现钞总额 − 剩余现钞总额
   → 剩余现钞清零，现金每种面额补到 64 张（总额 11904）
   → 商品随机 8 种补到 64 件（seed = 实体 UUID ^ 游戏日）
-  → 补货动作 5 秒（RESTOCKING，期间不交易）
+  → 补货动作 5 秒（`clerk.restock_ticks`，默认 100 tick；期间不交易）
   → 走向柜台 → AT_COUNTER（营业）
 ```
 
-- 选品：`已知物品 ∩ 禁售策略放行 ∩ 有价`
+- 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”；种类数与每件数量由 `clerk.item_kinds` / `clerk.stock_per_item` 决定
 - 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`
-- 配置：`clerk.item_kinds` / `clerk.stock_per_item` / `clerk.cash_per_denomination` / `clerk.restock_ticks`
+- 全部时间/数量参数见第 9 节（`clerk.dawn_tick` / `clerk.move_timeout_ticks` / `clerk.item_kinds` / `clerk.stock_per_item` / `clerk.cash_per_denomination` / `clerk.restock_ticks` / `society.day_length_ticks`）
 
 ## 4. 探索知识（决定能卖什么）
 
 - `ItemKnowledgeService` 单调只增
-- 来源：配方书已解锁配方的产物；玩家背包出现过的物品（每 5 秒采样）
+- 来源：配方书已解锁配方的产物；玩家背包出现过的物品（采样周期 `knowledge.sample_period_ticks`，默认 5 秒）
 - 用途：售货员选品过滤
 
 ## 5. 市场价
 
-- 每个物品保留最近 10 笔**非政府成交**单价（`MarketPriceService.recordTrade`）
-- 定价：成交均价 → 村民基准价（最低绿宝石报价 × 10 CHB）→ 无价不售
+- 每个物品保留最近 `market.window` 笔**非政府成交**单价（`MarketPriceService.recordTrade`，默认 10 笔）
+- 定价：成交均价 → 村民基准价（最低绿宝石报价 × `market.chb_per_emerald`，默认 10 CHB）→ 无价不售
+- 找村民报价的扫描半径由 `market.villager_scan_radius` 控制（默认 128 方块）
 
-## 6. 禁售策略
+## 6. 售卖白名单（默认不售）
 
-- `SalePolicyService`：优先级规则，`veto`（禁售）/ `allow`（放行）
-- 默认规则（数据驱动 `data/steelcloud-society/sale_policy.json`）：
-  - 所有已注册货币物品、钱包类（按 `*wallet*` 路径）
-  - 附魔物品 / 附魔书
-  - 名单内物品（鞘翅、模板、不死图腾、命令方块等）
-  - 关键词（gun / ammo / template / blueprint）
-- 其它模组：注册更高优先级规则即可覆盖；默认名单本身也能直接改
+- 判定顺序：**先硬性拒绝，再白名单**。硬性拒绝项无论谁加都卖不了；不在白名单里的也不售。
+- 硬性拒绝（任何来源都覆盖不了）：所有已注册货币物品、钱包类（路径以 `wallet` 结尾）、附魔物品 / 附魔书、空气。
+- 白名单三个来源，运行期合并，任一命中即通过：
+  1. 内置数据 `data/steelcloud-society/sale_whitelist.json`（模组自带，装了什么模组就有什么）
+  2. 配置文件 `config/steelcloud-society-sale-whitelist.json`（首次启动自动生成模板，服主/整合包追加；文件名可用 `sale.whitelist_config_file` 改）
+  3. 其它模组调用 API：`registerSource(key, priority, Predicate<ItemStack>)` 或 `addItem(itemId)`
+- 每类来源支持三种写法：`items`（物品 id 精确匹配）、`tags`（物品标签，如 `minecraft:logs`）、`keywords`（物品路径关键词，如 `plank`）。
+- 内置默认名单只放基础物资：石类/土/沙/沙砾/黏土、玻璃、火把、梯子、箱子/木桶/工作台/熔炉/切石机、原木与木板、羊毛、煤炭与木炭、铜锭与铁锭、面包/苹果/胡萝卜/马铃薯/小麦等易获取食物。
+- 不设黑名单：想让某个物品不卖，就别把它放进白名单；需要临时撤下已加的条目用 `/steelcloud society policy remove <itemId>`。
+- 刷新：改完配置文件执行 `/steelcloud society policy reload`（只重读白名单）或 `/steelcloud society reload`（连配置一起重读），无需重启。
 
 ## 7. 公司
 
 - 数据：统一存档 `Companies` —— 名称、简介、所有者、创建时间、账面资产、仓库、自定价格、现钞
-- 规则：一名玩家可拥有多个公司；名称 2-20 字符且全局唯一（忽略大小写）；起始资金 ≥ 1000（`company.min_capital`）
+- 规则：一名玩家可拥有多个公司；名称长度与全局唯一（忽略大小写，长度取 `company.name_min_length` / `company.name_max_length`，默认 2-20）；起始资金 ≥ `company.min_capital`（默认 1000）
 - 营业执照：`steelcloud-society:business_license`，NBT `CompanyId`，`maxCount=1`；右键所有者看设置、非所有者只读
 - 资产模型：账面 `assets` 与实体现钞分离；起始资金属于公司资产（等于把钱存进公司账户）
 
@@ -71,4 +75,31 @@
 
 ## 9. 配置项
 
-`config/steelcloud-society.properties`：见第 1、3、7 节的键。
+`config/steelcloud-society.properties`（首次启动自动生成模板）。实现类不写死任何数值，全部从下面这些键读；改完执行 `/steelcloud society reload` 生效，无需重启。
+
+| 键 | 默认值 | 作用 |
+| --- | --- | --- |
+| `company.min_capital` | 1000 | 公司起始资金下限 |
+| `company.name_min_length` | 2 | 公司名称最短字符数 |
+| `company.name_max_length` | 20 | 公司名称最长字符数 |
+| `clerk.item_kinds` | 8 | 每日补货的商品种类数 |
+| `clerk.stock_per_item` | 64 | 每种商品补到多少件 |
+| `clerk.cash_per_denomination` | 64 | 现金每种面额补到多少张 |
+| `clerk.restock_ticks` | 100 | 补货动作持续 tick |
+| `clerk.dawn_tick` | 23000 | 判定「清晨」的 tick（补货触发点） |
+| `clerk.move_timeout_ticks` | 600 | 走向工位/柜台超时 tick，超时传送 |
+| `grant.first_join.enabled` | true | 首次进入是否发启动资金 |
+| `grant.note_value` | 100 | 启动资金单张面额 |
+| `grant.note_count` | 50 | 启动资金张数 |
+| `market.window` | 10 | 均价窗口（保留最近多少笔成交） |
+| `market.chb_per_emerald` | 10 | 村民基准价：1 绿宝石 = 多少 CHB |
+| `market.villager_scan_radius` | 128 | 找村民报价的扫描半径（方块） |
+| `knowledge.sample_period_ticks` | 100 | 背包采样周期（tick） |
+| `society.day_length_ticks` | 24000 | 游戏日长度，用于「补货日」与报价缓存按天失效 |
+| `sale.whitelist_config_file` | `steelcloud-society-sale-whitelist.json` | 白名单追加配置文件的名字（位于 `config/`） |
+
+命令：
+- `/steelcloud society config` 打印当前生效值
+- `/steelcloud society reload` 重读配置 + 白名单
+
+售货员白名单另有一份独立配置 `config/steelcloud-society-sale-whitelist.json`，见 `docs/SALE_WHITELIST.md`。

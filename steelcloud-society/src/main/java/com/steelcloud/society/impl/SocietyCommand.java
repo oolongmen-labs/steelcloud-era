@@ -7,8 +7,10 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
+import com.steelcloud.core.api.market.SalePolicyService;
 import com.steelcloud.core.api.society.CompanyService;
 import com.steelcloud.core.api.society.SalespersonService;
+import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
 import java.util.UUID;
@@ -17,6 +19,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /** 社会模块调试命令：/steelcloud society ... */
@@ -34,6 +37,20 @@ public final class SocietyCommand {
 
         society.then(clerk());
         society.then(company());
+        society.then(policy());
+        society.then(CommandManager.literal("reload").executes(ctx -> {
+            SocietyConfig cfg = SocietyConfig.reload();
+            int n = SteelCloudServices.get(SalePolicyService.class).reload();
+            ctx.getSource().sendFeedback(() -> Text.literal(
+                    "配置已重载；白名单物品 " + n + " 项（market.window=" + cfg.marketWindow + "）"), false);
+            return n;
+        }));
+        society.then(CommandManager.literal("config").executes(ctx -> {
+            for (String line : SocietyConfig.get().describe()) {
+                ctx.getSource().sendFeedback(() -> Text.literal(line), false);
+            }
+            return 1;
+        }));
         society.then(CommandManager.literal("debug")
                 .then(CommandManager.literal("known").executes(ctx -> {
                     int n = SteelCloudServices.get(ItemKnowledgeService.class).knownCount();
@@ -73,6 +90,54 @@ public final class SocietyCommand {
                 .then(CommandManager.literal("license")
                         .then(CommandManager.argument("companyId", StringArgumentType.word())
                                 .executes(SocietyCommand::giveLicense)));
+    }
+
+    /** 白名单：add / remove / list / reload。 */
+    private static LiteralArgumentBuilder<ServerCommandSource> policy() {
+        return CommandManager.literal("policy")
+                .then(CommandManager.literal("add")
+                        .then(CommandManager.argument("itemId", StringArgumentType.word())
+                                .executes(ctx -> {
+                                    Identifier id = Identifier.tryParse(
+                                            StringArgumentType.getString(ctx, "itemId"));
+                                    if (id == null) {
+                                        ctx.getSource().sendError(Text.literal("物品 id 非法"));
+                                        return 0;
+                                    }
+                                    SteelCloudServices.get(SalePolicyService.class).addItem(id);
+                                    ctx.getSource().sendFeedback(() -> Text.literal(
+                                            "已加入白名单（仅本次运行）：" + id), false);
+                                    return 1;
+                                })))
+                .then(CommandManager.literal("remove")
+                        .then(CommandManager.argument("itemId", StringArgumentType.word())
+                                .executes(ctx -> {
+                                    Identifier id = Identifier.tryParse(
+                                            StringArgumentType.getString(ctx, "itemId"));
+                                    if (id == null) {
+                                        ctx.getSource().sendError(Text.literal("物品 id 非法"));
+                                        return 0;
+                                    }
+                                    boolean ok = SteelCloudServices.get(SalePolicyService.class).removeItem(id);
+                                    ctx.getSource().sendFeedback(() -> Text.literal(
+                                            ok ? "已从白名单移除：" + id : "该 id 不在白名单里：" + id), false);
+                                    return ok ? 1 : 0;
+                                })))
+                .then(CommandManager.literal("list").executes(ctx -> {
+                    var items = SteelCloudServices.get(SalePolicyService.class).whitelistedItems();
+                    ctx.getSource().sendFeedback(() -> Text.literal(
+                            "白名单物品共 " + items.size() + " 项"), false);
+                    for (Identifier id : items) {
+                        ctx.getSource().sendFeedback(() -> Text.literal("  " + id), false);
+                    }
+                    return items.size();
+                }))
+                .then(CommandManager.literal("reload").executes(ctx -> {
+                    int n = SteelCloudServices.get(SalePolicyService.class).reload();
+                    ctx.getSource().sendFeedback(() -> Text.literal(
+                            "白名单已重载，物品条目 " + n + " 项"), false);
+                    return n;
+                }));
     }
 
     private static int spawnClerk(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {

@@ -1,6 +1,7 @@
 package com.steelcloud.society.impl;
 
 import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -11,7 +12,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 /** 探索进度采样：每 5 秒扫在线玩家背包，进入时扫一次配方书。 */
 public final class KnowledgeSampler {
-    private static final int PERIOD = 100;
     private static int counter;
 
     private KnowledgeSampler() {}
@@ -22,7 +22,7 @@ public final class KnowledgeSampler {
     }
 
     private static void onTick(MinecraftServer server) {
-        if (++counter % PERIOD != 0) {
+        if (++counter % SocietyConfig.get().knowledgeSamplePeriod != 0) {
             return;
         }
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {

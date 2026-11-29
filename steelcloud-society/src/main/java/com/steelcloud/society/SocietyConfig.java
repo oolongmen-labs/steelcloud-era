@@ -7,30 +7,87 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
-/** 社会模块配置（config/steelcloud-society.properties）。 */
+/**
+ * 社会模块配置（config/steelcloud-society.properties）。
+ *
+ * 所有可调参数都集中在这里，不散落在实现类里；改完执行
+ * {@code /steelcloud society reload} 即可生效，不需要重启。
+ */
 public final class SocietyConfig {
     private static final String FILE_NAME = "steelcloud-society.properties";
 
+    /** 公司起始资金下限。 */
     public final long companyMinCapital;
+    /** 公司名称长度下限 / 上限。 */
+    public final int companyNameMinLength;
+    public final int companyNameMaxLength;
+
+    /** 每天补货的商品种类数。 */
     public final int clerkItemKinds;
+    /** 每种商品补到多少件。 */
     public final int clerkStockPerItem;
+    /** 现金每种面额补到多少张。 */
     public final int clerkCashPerDenom;
+    /** 补货动作持续 tick 数。 */
     public final int restockTicks;
+    /** 一天的“清晨”判定 tick（原版 23000 = 天亮前）。 */
+    public final long clerkDawnTick;
+    /** 走向工作方块 / 柜台的无响应超时 tick，超时则传送。 */
+    public final long clerkMoveTimeoutTicks;
+
+    /** 首次进入是否发放启动资金。 */
     public final boolean grantOnFirstJoin;
+    /** 单张启动资金的面额。 */
     public final int grantNoteValue;
+    /** 启动资金发放张数。 */
     public final int grantNoteCount;
+
+    /** 市场均价窗口（保留最近多少笔成交）。 */
+    public final int marketWindow;
+    /** 村民基准价换算：1 绿宝石 = 多少 CHB。 */
+    public final int chbPerEmerald;
+    /** 找村民报价的扫描半径（方块）。 */
+    public final int villagerScanRadius;
+
+    /** 背包采样周期（tick）。 */
+    public final int knowledgeSamplePeriod;
+
+    /** 游戏日长度（tick），用于“补货日”和村民报价缓存按天失效。 */
+    public final long dayLengthTicks;
+
+    /** 白名单追加配置的文件名（位于 config/ 下）。 */
+    public final String saleWhitelistConfigFile;
 
     private SocietyConfig(Properties p) {
         this.companyMinCapital = readLong(p, "company.min_capital", 1000L);
+        this.companyNameMinLength = (int) readLong(p, "company.name_min_length", 2L);
+        this.companyNameMaxLength = (int) readLong(p, "company.name_max_length", 20L);
+
         this.clerkItemKinds = (int) readLong(p, "clerk.item_kinds", 8L);
         this.clerkStockPerItem = (int) readLong(p, "clerk.stock_per_item", 64L);
         this.clerkCashPerDenom = (int) readLong(p, "clerk.cash_per_denomination", 64L);
         this.restockTicks = (int) readLong(p, "clerk.restock_ticks", 100L);
+        this.clerkDawnTick = readLong(p, "clerk.dawn_tick", 23000L);
+        this.clerkMoveTimeoutTicks = readLong(p, "clerk.move_timeout_ticks", 600L);
+
         this.grantOnFirstJoin = Boolean.parseBoolean(p.getProperty("grant.first_join.enabled", "true"));
         this.grantNoteValue = (int) readLong(p, "grant.note_value", 100L);
         this.grantNoteCount = (int) readLong(p, "grant.note_count", 50L);
+
+        this.marketWindow = (int) readLong(p, "market.window", 10L);
+        this.chbPerEmerald = (int) readLong(p, "market.chb_per_emerald", 10L);
+        this.villagerScanRadius = (int) readLong(p, "market.villager_scan_radius", 128L);
+
+        this.knowledgeSamplePeriod = (int) readLong(p, "knowledge.sample_period_ticks", 100L);
+
+        this.dayLengthTicks = readLong(p, "society.day_length_ticks", 24000L);
+
+        this.saleWhitelistConfigFile = p.getProperty("sale.whitelist_config_file",
+                "steelcloud-society-sale-whitelist.json").trim();
     }
 
     private static long readLong(Properties p, String key, long def) {
@@ -41,13 +98,46 @@ public final class SocietyConfig {
         }
     }
 
-    private static SocietyConfig instance;
+    private static volatile SocietyConfig instance;
 
     public static SocietyConfig get() {
-        if (instance == null) {
-            instance = load();
+        SocietyConfig local = instance;
+        if (local == null) {
+            local = load();
+            instance = local;
         }
-        return instance;
+        return local;
+    }
+
+    /** 重新读取配置文件，返回新配置；缺失的键仍按默认值补足，不会覆盖玩家已有设置。 */
+    public static SocietyConfig reload() {
+        SocietyConfig fresh = load();
+        instance = fresh;
+        return fresh;
+    }
+
+    /** 当前生效的参数，供 `/steelcloud society config` 打印。 */
+    public List<String> describe() {
+        List<String> out = new ArrayList<>();
+        out.add("company.min_capital=" + companyMinCapital);
+        out.add("company.name_min_length=" + companyNameMinLength);
+        out.add("company.name_max_length=" + companyNameMaxLength);
+        out.add("clerk.item_kinds=" + clerkItemKinds);
+        out.add("clerk.stock_per_item=" + clerkStockPerItem);
+        out.add("clerk.cash_per_denomination=" + clerkCashPerDenom);
+        out.add("clerk.restock_ticks=" + restockTicks);
+        out.add("clerk.dawn_tick=" + clerkDawnTick);
+        out.add("clerk.move_timeout_ticks=" + clerkMoveTimeoutTicks);
+        out.add("grant.first_join.enabled=" + grantOnFirstJoin);
+        out.add("grant.note_value=" + grantNoteValue);
+        out.add("grant.note_count=" + grantNoteCount);
+        out.add("market.window=" + marketWindow);
+        out.add("market.chb_per_emerald=" + chbPerEmerald);
+        out.add("market.villager_scan_radius=" + villagerScanRadius);
+        out.add("knowledge.sample_period_ticks=" + knowledgeSamplePeriod);
+        out.add("society.day_length_ticks=" + dayLengthTicks);
+        out.add("sale.whitelist_config_file=" + saleWhitelistConfigFile);
+        return out;
     }
 
     private static SocietyConfig load() {
@@ -75,12 +165,22 @@ public final class SocietyConfig {
 
     private static void putDefault(Properties p) {
         p.setProperty("company.min_capital", "1000");
+        p.setProperty("company.name_min_length", "2");
+        p.setProperty("company.name_max_length", "20");
         p.setProperty("clerk.item_kinds", "8");
         p.setProperty("clerk.stock_per_item", "64");
         p.setProperty("clerk.cash_per_denomination", "64");
         p.setProperty("clerk.restock_ticks", "100");
+        p.setProperty("clerk.dawn_tick", "23000");
+        p.setProperty("clerk.move_timeout_ticks", "600");
         p.setProperty("grant.first_join.enabled", "true");
         p.setProperty("grant.note_value", "100");
         p.setProperty("grant.note_count", "50");
+        p.setProperty("market.window", "10");
+        p.setProperty("market.chb_per_emerald", "10");
+        p.setProperty("market.villager_scan_radius", "128");
+        p.setProperty("knowledge.sample_period_ticks", "100");
+        p.setProperty("society.day_length_ticks", "24000");
+        p.setProperty("sale.whitelist_config_file", "steelcloud-society-sale-whitelist.json");
     }
 }

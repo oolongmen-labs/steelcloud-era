@@ -3,6 +3,7 @@ package com.steelcloud.society.impl;
 import com.steelcloud.core.api.society.CompanyRecord;
 import com.steelcloud.core.api.society.CompanyService;
 import com.steelcloud.core.api.society.CompanyWallet;
+import com.steelcloud.society.SocietyConfig;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -31,8 +32,10 @@ public class CompanyServiceImpl implements CompanyService {
 
     @Override
     public UUID create(UUID owner, String name, String description, long initialAssets) {
-        if (name == null || name.trim().length() < 2 || name.trim().length() > 20) {
-            throw new IllegalArgumentException("公司名称需 2-20 个字符");
+        int minLen = SocietyConfig.get().companyNameMinLength;
+        int maxLen = SocietyConfig.get().companyNameMaxLength;
+        if (name == null || name.trim().length() < minLen || name.trim().length() > maxLen) {
+            throw new IllegalArgumentException("公司名称需 " + minLen + "-" + maxLen + " 个字符");
         }
         if (initialAssets < 0) {
             throw new IllegalArgumentException("起始资金不能为负");

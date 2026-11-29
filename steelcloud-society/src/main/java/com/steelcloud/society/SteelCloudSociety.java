@@ -37,8 +37,10 @@ public class SteelCloudSociety implements ModInitializer {
         SteelCloudServices.register(SalespersonService.class, new SalespersonServiceImpl());
         SteelCloudServices.register(ItemKnowledgeService.class, new ItemKnowledgeServiceImpl());
         SteelCloudServices.register(MarketPriceService.class, new MarketPriceServiceImpl());
-        SteelCloudServices.register(SalePolicyService.class, new SalePolicyServiceImpl());
+        SalePolicyServiceImpl policy = new SalePolicyServiceImpl();
+        SteelCloudServices.register(SalePolicyService.class, policy);
 
+        policy.init();
         SocietyContent.register();
         SocietyCommand.register();
         ClerkSchedule.register();
@@ -48,7 +50,7 @@ public class SteelCloudSociety implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             SocietyRuntime.setServer(server);
             companies.attach(server.getOverworld());
-            ((SalePolicyServiceImpl) SteelCloudServices.get(SalePolicyService.class)).loadDefaults();
+            policy.reload();
             logInfo("society ready (companies="
                     + SteelCloudServices.get(CompanyService.class).getAll().size() + ")");
         });
