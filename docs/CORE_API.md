@@ -558,7 +558,8 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
         Identifier id,
         Text displayName,
         String symbol,
-        List<Denomination> denominations) {
+        List<Denomination> denominations,
+        /* nullable */ String nbtDenominationKey) {
 
     public CurrencySpec {
         // 构造时按 value 降序排序、校验唯一性
@@ -572,6 +573,18 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
 • 至少包含一个面额。
 • 面额值不强制规范，但实现层应在注册时记录 WARN，提示"非规范面额可能增加找零复杂度"。 
  
+2.27.1 NBT 面额模式（v3.39 追加）
+
+定位：让“同一种物品承载多种面额”，面额由物品栈 NBT 决定，而不是“一物品一面额”。
+
+规则：
+• nbtDenominationKey == null：固定面额模式，行为与旧版完全一致；同一 Item 不得对应多个面额（构造器校验）。
+• nbtDenominationKey != null：NBT 面额模式，denominations 里的 value 变成“允许的面额阶梯”（仍要求 value 唯一），item 字段只用来标记该货币使用的物品，同一 Item 可以出现多次。
+• 读数统一走 CurrencySpec#denominationValueOf(ItemStack)：不属于该货币返回 0；NBT 模式下缺键视为未知面额（返回 0），不猜默认值。
+• 造栈统一走 CurrencySpec#createStack(int value, int count)：NBT 模式自动写入面额键。
+• 堆叠：Minecraft 的 ItemStack.canCombine 用 Objects.equals 比较 NBT，不同面额的纸币天然不会合并，无需 mixin。
+• 与彩虹市对齐：caihongcity:chb 使用键 "Denomination"（NbtKeys.DENOMINATION），两个模组能互相读懂对方造出来的纸币。
+
 2.28 CurrencyService
  
 定位：货币注册与查询入口。
@@ -588,6 +601,12 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
 
     // 按物品查找其所属货币及面额；非货币物品返回 empty
     Optional<Denomination> getDenomination(Identifier currencyId, Item item);
+
+    // 读取物品栈的面额（NBT 面额模式的入口）；不属于该货币返回 0
+    int getDenominationValue(Identifier currencyId, ItemStack stack);
+
+    // 该货币的面额阶梯（降序）；未注册返回空列表
+    List<Integer> getDenominationValues(Identifier currencyId);
 
     // 扫描物品栏求和；只读操作，客户端调用返回客户端侧观测值
     long getBalance(PlayerEntity player, Identifier currencyId);
@@ -676,6 +695,7 @@ public final class NbtKeys {
     public static final String TRAIN_LINK = "steelcloud:train_link"; // 收缩球内列车快照
     public static final String HEALTH     = "steelcloud:health";     // 玩家健康值（若不用 Cardinal Components）
     public static final String SLOTS      = "steelcloud:slots";      // 扩展槽位数据
+    public static final String DENOMINATION = "Denomination";   // 货币面额（int），与彩虹市共用
 }
  
 3.3 共享标签
