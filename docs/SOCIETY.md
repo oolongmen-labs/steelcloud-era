@@ -33,7 +33,8 @@
 ```
 
 - 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”；种类数与每件数量由 `clerk.item_kinds` / `clerk.stock_per_item` 决定
-- 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`
+- 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`。
+  若经济服务未注册（只装了 core+society），营业额只记一条 WARN 不入账，补货与营业继续，**不会让实体 tick 抛异常**
 - 全部时间/数量参数见第 9 节（`clerk.dawn_tick` / `clerk.move_timeout_ticks` / `clerk.item_kinds` / `clerk.stock_per_item` / `clerk.cash_per_denomination` / `clerk.restock_ticks` / `society.day_length_ticks`）
 
 ## 4. 探索知识（决定能卖什么）
