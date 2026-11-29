@@ -10,10 +10,10 @@
       "item": "steelcloud:scorched_steel_plate"
     },
     "P": {
-      "item": "steelcloud-survival:protection_suit"
+      "item": "steelcloud:protection_suit"
     }
   },
   "result": {
-    "item": "steelcloud-survival:scorched_suit"
+    "item": "steelcloud:scorched_suit"
   }
 }

@@ -32,19 +32,17 @@ import net.minecraft.util.Identifier;
 public final class ArmorItems {
     public static final String VANILLA_BACKPORT_ID = "vanillabackport";
 
-    public static final ArmorMaterial BAMBOO_FIBER = material("bamboo_fiber", 2, 4, 3, 1, 11.0f * 0.9f, 8,
-            SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0f, Ingredient.ofItems(BambooMaterials.BAMBOO_FIBER));
-    public static final ArmorMaterial BAMBOO_ALLOY = material("bamboo_alloy", 3, 8, 6, 3, 33.0f * 1.15f, 10,
-            SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 12.0f, Ingredient.ofItems(BambooMaterials.BAMBOO_ALLOY_INGOT));
-    public static final ArmorMaterial ALUMINUM_ALLOY = material("aluminum_alloy", 3, 8, 6, 3, 33.0f, 10,
-            SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 0.0f, Ingredient.ofItems(com.steelcloud.core.impl.content.materials.AluminumMaterials.ALUMINUM_ALLOY_INGOT));
-    public static final ArmorMaterial QUARTZ = quartzMaterial();
-    public static final ArmorMaterial COPPER = material("copper", 2, 4, 3, 1, 11.0f, 8,
-            SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0f, Ingredient.ofItems(Items.COPPER_INGOT));
-    public static final ArmorMaterial PROTECTION_SUIT = material("protection_suit", 0, 8, 0, 0, 15.0f, 8,
-            SoundEvents.ITEM_ARMOR_EQUIP_LEATHER, 1.0f, Ingredient.ofItems(com.steelcloud.core.impl.content.materials.SteelCloudMaterials.HARDENED_COPPER_MESH));
-    public static final ArmorMaterial SCORCHED_SUIT = material("scorched_suit", 0, 6, 0, 0, 15.0f, 8,
-            SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE, 0.0f, Ingredient.EMPTY);
+    // 这些材料不能写成 static final：它们依赖 BambooMaterials 与 core 的材料物品，
+    // 而模组入口的执行顺序在客户端和服务端并不一致（客户端上出现过 survival 先于 core 初始化）。
+    // 在类初始化阶段构造 Ingredient 会拿到 null 物品并直接抛 NPE，
+    // 因此统一推迟到 register() 里、依赖物品就绪之后再构造。
+    public static ArmorMaterial BAMBOO_FIBER;
+    public static ArmorMaterial BAMBOO_ALLOY;
+    public static ArmorMaterial ALUMINUM_ALLOY;
+    public static ArmorMaterial QUARTZ;
+    public static ArmorMaterial COPPER;
+    public static ArmorMaterial PROTECTION_SUIT;
+    public static ArmorMaterial SCORCHED_SUIT;
 
     private static ArmorMaterial quartzMaterial() {
         // 石英盔甲耐久按文档给死的绝对值：头盔 180 / 胸甲 250 / 护腿 240 / 靴子 210
@@ -57,6 +55,8 @@ public final class ArmorItems {
                 SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0f, Ingredient.ofItems(Items.QUARTZ), exact);
     }
 
+    private static boolean registered;
+
     private static final List<Item> REGISTERED = new ArrayList<>();
 
     private ArmorItems() {}
@@ -66,10 +66,36 @@ public final class ArmorItems {
     }
 
     public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+
+        // 入口顺序不可依赖：先确保 core 的共享材料与本地竹系材料已注册。
+        // 两边的 register() 都有幂等保护，重复调用是安全的。
+        com.steelcloud.core.impl.content.materials.SteelCloudMaterials.register();
+        BambooMaterials.register();
+
+        BAMBOO_FIBER = material("bamboo_fiber", 2, 4, 3, 1, 11.0f * 0.9f, 8,
+                SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0f, Ingredient.ofItems(BambooMaterials.BAMBOO_FIBER));
+        BAMBOO_ALLOY = material("bamboo_alloy", 3, 8, 6, 3, 33.0f * 1.15f, 10,
+                SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 12.0f, Ingredient.ofItems(BambooMaterials.BAMBOO_ALLOY_INGOT));
+        ALUMINUM_ALLOY = material("aluminum_alloy", 3, 8, 6, 3, 33.0f, 10,
+                SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 0.0f,
+                Ingredient.ofItems(com.steelcloud.core.impl.content.materials.AluminumMaterials.ALUMINUM_ALLOY_INGOT));
+        QUARTZ = quartzMaterial();
+        COPPER = material("copper", 2, 4, 3, 1, 11.0f, 8,
+                SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.0f, Ingredient.ofItems(Items.COPPER_INGOT));
+        PROTECTION_SUIT = material("protection_suit", 0, 8, 0, 0, 15.0f, 8,
+                SoundEvents.ITEM_ARMOR_EQUIP_LEATHER, 1.0f,
+                Ingredient.ofItems(com.steelcloud.core.impl.content.materials.SteelCloudMaterials.HARDENED_COPPER_MESH));
+        SCORCHED_SUIT = material("scorched_suit", 0, 6, 0, 0, 15.0f, 8,
+                SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE, 0.0f, Ingredient.EMPTY);
+
         set("bamboo_fiber_helmet", "bamboo_fiber_chestplate", "bamboo_fiber_leggings", "bamboo_fiber_boots", BAMBOO_FIBER, false);
         set("bamboo_alloy_helmet", "bamboo_alloy_chestplate", "bamboo_alloy_leggings", "bamboo_alloy_boots", BAMBOO_ALLOY, false);
         set("aluminum_alloy_helmet", "aluminum_alloy_chestplate", "aluminum_alloy_leggings", "aluminum_alloy_boots", ALUMINUM_ALLOY, false);
-        set("quartz_helmet", "quartz_chestplate", "quartz_leggings", "quartz_boots", QUARTZ, false);
+        set("quartz_helmet", "quartz_chestplate", "quartz_leggings", null, QUARTZ, false);
         // 石英靴子自带灵魂疾行 II（可移除、可正常附魔）
         registerArmor("quartz_boots", ArmorItem.Type.BOOTS, QUARTZ, Map.of(Enchantments.SOUL_SPEED, 2));
 
@@ -119,7 +145,9 @@ public final class ArmorItems {
         registerArmor(helmet, ArmorItem.Type.HELMET, material, Map.of());
         registerArmor(chestplate, ArmorItem.Type.CHESTPLATE, material, Map.of());
         registerArmor(leggings, ArmorItem.Type.LEGGINGS, material, Map.of());
-        registerArmor(boots, ArmorItem.Type.BOOTS, material, Map.of());
+        if (boots != null) {
+            registerArmor(boots, ArmorItem.Type.BOOTS, material, Map.of());
+        }
     }
 
     private static void registerArmor(String path, ArmorItem.Type type, ArmorMaterial material, Map<net.minecraft.enchantment.Enchantment, Integer> defaults) {

@@ -24,6 +24,20 @@
 
 模块列表与职责见 `docs/MODULES.md`。
 
+## 全模块联调（开发运行）
+
+默认每个模块的 `runServer` / `runClient` 只带自己 + `steelcloud-core`。要把全部模组放进同一个进程调试，用聚合模块 `steelcloud-dev`：
+
+```bash
+./gradlew :steelcloud-dev:runServer --console=plain
+./gradlew :steelcloud-dev:runClient --console=plain
+```
+
+- `steelcloud-dev` 不产出可分发模组，只把各模块的 `namedElements` 串进同一运行时 classpath；
+- 首次起服务端要先建 `steelcloud-dev/run/eula.txt`（内容 `eula=true`）；
+- 服务端与客户端共用 `steelcloud-dev/run/`，不能同时跑；切换前先 `./gradlew --stop`；
+- 日志在 `steelcloud-dev/run/logs/latest.log`，启动成功标志是 `Done (x.xxx)!`。
+
 ## 多模块约定
 
 附属模组引用核心必须用 `namedElements`：

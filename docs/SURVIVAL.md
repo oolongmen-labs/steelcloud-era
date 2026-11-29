@@ -77,9 +77,11 @@ implementation project(path: ':steelcloud-core', configuration: 'namedElements')
 - Loom 的项目依赖不会自动串起编译任务，必要时加 `compileJava.dependsOn tasks.getByPath(':steelcloud-core:classes')`；
 - 把核心当 `modImplementation` 又带传递依赖时，会把未重映射的 fabric-api 二次带进运行时，触发
   `AccessWidenerFormatException: Namespace (intermediary) does not match current runtime namespace (named)`。
+- **入口执行顺序不可依赖**：客户端的入口顺序可能和服务端不同（实测客户端出现过 `steelcloud-survival` 先于 `steelcloud-core` 初始化）。任何在**类初始化阶段**（`static final` 字段）就构造、并依赖别的模块静态物品字段的写法，都会拿到 `null` 并抛 `ExceptionInInitializerError`。护甲材料因此改成在 `ArmorItems.register()` 里延迟构造，并在里面显式调用一次 `SteelCloudMaterials.register()`（幂等）兜底。
 
 ## 6. 资源放置约定
 
-- 模型/贴图必须放在物品 id 的命名空间下：`assets/steelcloud/...`；
+- 物品 id 统一在 `steelcloud` 命名空间，因此**数据包**（配方、标签、战利品表）里引用物品时必须写 `steelcloud:xxx`，不能写 `steelcloud-survival:xxx`（后者会让配方加载失败、物品变成 `Unknown item`）；
+- 模型与贴图放在本模块自己的命名空间：`assets/steelcloud-survival/models/item/...`、`assets/steelcloud-survival/textures/item/...`，模型的 `layer0` 写 `steelcloud-survival:item/xxx`。贴图命名空间与物品 id 命名空间相互独立，不要一起去改；
 - 语言文件放在各模块自己的命名空间下：本模块用 `assets/steelcloud-survival/lang/zh_cn.json`。
   Minecraft 的语言加载按命名空间逐个合并，若两个模块都放 `assets/steelcloud/lang/zh_cn.json`，后加载的会覆盖前者。
