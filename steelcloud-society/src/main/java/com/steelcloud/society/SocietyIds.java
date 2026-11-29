@@ -1,0 +1,35 @@
+package com.steelcloud.society;
+
+import net.minecraft.util.Identifier;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+/** 社会模块共享常量。 */
+public final class SocietyIds {
+    private SocietyIds() {}
+
+    public static final String MOD_ID = "steelcloud-society";
+
+    public static final Identifier CURRENCY = new Identifier("caihongcity", "chb");
+
+    public static final UUID GOVERNMENT =
+            UUID.nameUUIDFromBytes("steelcloud:society:government".getBytes(StandardCharsets.UTF_8));
+
+    public static final String DEPT_TREASURY = "treasury";
+    public static final String DEPT_COMPANY = "company";
+
+    public static final String NBT_DEPARTMENT = "Department";
+    public static final String NBT_COMPANY = "Company";
+    public static final String NBT_WORKSTATION = "Workstation";
+    public static final String NBT_COUNTER = "Counter";
+    public static final String NBT_STOCK = "Stock";
+    public static final String NBT_CASH = "Cash";
+    public static final String NBT_RESTOCK_DAY = "RestockDay";
+    public static final String NBT_PHASE = "Phase";
+    public static final String NBT_RESTOCK_END = "RestockEnd";
+
+    public static final String NBT_POS = "Pos";
+    public static final String NBT_BLOCK = "Block";
+    public static final String NBT_STATE = "State";
+}

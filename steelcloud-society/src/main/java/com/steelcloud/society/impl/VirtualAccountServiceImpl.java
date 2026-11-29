@@ -1,0 +1,86 @@
+package com.steelcloud.society.impl;
+
+import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.currency.PaymentService;
+import com.steelcloud.core.api.society.VirtualAccountService;
+import com.steelcloud.society.SocietyIds;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/** 虚拟账户：付款走 payToVoid 并记账，结算时进归属者账户。 */
+public class VirtualAccountServiceImpl implements VirtualAccountService {
+    @Override
+    public UUID create(UUID owner) {
+        UUID id = UUID.randomUUID();
+        NbtCompound c = SocietyRuntime.ledger().virtualAccounts().getCompound(id.toString());
+        c.putUuid("Owner", owner);
+        c.putLong("Balance", 0L);
+        SocietyRuntime.ledger().virtualAccounts().put(id.toString(), c);
+        SocietyRuntime.ledger().markDirty();
+        return id;
+    }
+
+    @Override
+    public Optional<UUID> ownerOf(UUID accountId) {
+        NbtCompound all = SocietyRuntime.ledger().virtualAccounts();
+        if (!all.contains(accountId.toString())) {
+            return Optional.empty();
+        }
+        return Optional.of(all.getCompound(accountId.toString()).getUuid("Owner"));
+    }
+
+    @Override
+    public boolean pay(ServerPlayerEntity payer, UUID accountId, Identifier currencyId, long amount) {
+        NbtCompound all = SocietyRuntime.ledger().virtualAccounts();
+        if (!all.contains(accountId.toString()) || amount <= 0) {
+            return false;
+        }
+        var result = SteelCloudServices.get(PaymentService.class)
+                .payToVoid(payer, currencyId, amount, "virtual-account:" + accountId);
+        if (!(result instanceof com.steelcloud.core.api.currency.PaymentResult.Success)) {
+            return false;
+        }
+        NbtCompound c = all.getCompound(accountId.toString());
+        c.putLong("Balance", c.getLong("Balance") + amount);
+        SocietyRuntime.ledger().markDirty();
+        return true;
+    }
+
+    @Override
+    public long balance(UUID accountId) {
+        NbtCompound all = SocietyRuntime.ledger().virtualAccounts();
+        return all.contains(accountId.toString()) ? all.getCompound(accountId.toString()).getLong("Balance") : 0L;
+    }
+
+    @Override
+    public long settle(UUID accountId) {
+        NbtCompound all = SocietyRuntime.ledger().virtualAccounts();
+        if (!all.contains(accountId.toString())) {
+            return 0L;
+        }
+        NbtCompound c = all.getCompound(accountId.toString());
+        long amount = c.getLong("Balance");
+        UUID owner = c.getUuid("Owner");
+        all.remove(accountId.toString());
+        if (amount > 0) {
+            SteelCloudServices.get(com.steelcloud.core.api.economy.EconomyService.class)
+                    .deposit(owner, amount, "virtual-account-settle");
+        }
+        SocietyRuntime.ledger().markDirty();
+        return amount;
+    }
+
+    @Override
+    public void discard(UUID accountId) {
+        SocietyRuntime.ledger().virtualAccounts().remove(accountId.toString());
+        SocietyRuntime.ledger().markDirty();
+    }
+
+    public static UUID government() {
+        return SocietyIds.GOVERNMENT;
+    }
+}

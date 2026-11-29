@@ -22,6 +22,102 @@
 >
 > 核心另提供创造模式物品栏 `steelcloud:materials`（`SteelCloudMaterials.MATERIALS_GROUP_KEY`），其他模块通过 `ItemGroupEvents.modifyEntriesEvent(...)` 追加物品。
 
-理由：烧钢同时被生存（烧钢防护服）与工业（烧钢锭、烧钢液压机）消费，放在任一模块都会让另一个模块反向依赖内容模块。核心只注册「哑物品」，不带玩法逻辑，仍符合第 0 节原则 1。
+理由：烧钢同时被生存（烧钢防护服）与工业（烧钢铞、烧钢液压机）消费，放在任一模块都会让另一个模块反向依赖内容模块。核心只注册「哑物品」，不带玩法逻辑，仍符合第 0 节原则 1。
 
 影响面：本节不是接口签名变更，`SteelCloudMaterials` 的三个旧静态字段（`STEEL_INGOT` / `STEEL_PLATE` / `STEEL_BEARING`）保留原名，新增字段为增量添加，不破坏既有引用。
+
+---
+
+## 8. 社会与市场接口（society 第一批）
+
+### 8.1 PaymentService 新增重载
+
+```java
+PaymentResult payToInventory(ServerPlayerEntity payer, Inventory payeeInv,
+                             Vec3d payeeDropPos, Identifier currencyId, long amount);
+```
+
+原 `PlayerInventory` 版本保留不变（内部委托给新方法）。用途：售货员现金盒、公司现钞箱这类非玩家持有者。
+语义完全一致：净转移 + 两阶段 DP，找零由收款方库存出，溢出掉落带 `pickupDelay=10`。
+
+### 8.2 市场与禁售
+
+```java
+// api/market/ItemKnowledgeService
+boolean isKnown(Item item); void markKnown(Item item); int knownCount();
+
+// api/market/MarketPriceService
+int WINDOW = 10;
+void recordTrade(Item item, long unitPrice);
+OptionalLong averagePrice(Item item);   // 无成交 → empty
+OptionalLong priceOf(ItemStack stack);  // 均价 → 村民基准价 → empty
+int tradeCount(Item item);
+
+// api/market/SalePolicyService
+void registerRule(Identifier key, int priority, boolean veto, Predicate<ItemStack> rule);
+boolean unregisterRule(Identifier key);
+Verdict verdict(ItemStack stack);  // VETO / ALLOW / PASS
+```
+
+约定：
+- 成交记录只记**非政府交易**；政府售价不进入均价样本，避免自己影响自己。
+- 优先级数值大者先判；`veto` 命中即禁售，`allow` 命中即放行，都没命中才交基础判定。
+- 默认禁售名单属于数据（`data/steelcloud-society/sale_policy.json`），核心不含具体物品。
+
+### 8.3 公司
+
+```java
+// api/society/CompanyRecord
+record CompanyRecord(UUID id, String name, String description, UUID owner, long createdAt, long assets)
+
+// api/society/CompanyService
+UUID create(UUID owner, String name, String description, long initialAssets);
+Optional<CompanyRecord> get(UUID companyId);
+Collection<CompanyRecord> getAll();
+List<CompanyRecord> getByOwner(UUID owner);
+boolean isOwner(UUID companyId, UUID player);
+boolean nameTaken(String name);
+long assets(UUID companyId);
+boolean depositAssets(UUID companyId, long amount);
+boolean withdrawAssets(UUID companyId, long amount);
+int stockOf(UUID companyId, Item item);
+boolean addStock(UUID companyId, Item item, int count);
+boolean removeStock(UUID companyId, Item item, int count);
+OptionalLong priceOf(UUID companyId, Item item);
+void setPrice(UUID companyId, Item item, long price);
+CompanyWallet walletOf(UUID companyId);
+```
+
+约束：一名玩家可建多个公司；名称 2-20 字符、全局唯一（忽略大小写）；`create` 参数非法抛 `IllegalArgumentException`。
+`assets` 是账面数字，现钞在 `CompanyWallet` 里，两者不重复计。
+
+### 8.4 虚拟账户
+
+```java
+// api/society/VirtualAccountService
+UUID create(UUID owner);
+Optional<UUID> ownerOf(UUID accountId);
+boolean pay(ServerPlayerEntity payer, UUID accountId, Identifier currencyId, long amount);
+long balance(UUID accountId);
+long settle(UUID accountId);   // 余额 → 归属者账户，然后销毁
+void discard(UUID accountId);  // 直接销毁（失败回滚）
+```
+
+所有“模拟网络支付”的收款方都应当用虚拟账户：一次性业务创建即销毁，长期业务（公司）按公司 id 建常驻账户。
+
+### 8.5 售货员
+
+```java
+// api/society/SalespersonService
+UUID spawn(ServerWorld world, BlockPos workstation, BlockPos counter, String department, UUID companyId);
+boolean remove(UUID salespersonId);
+Optional<SalespersonSnapshot> find(UUID salespersonId);
+List<SalespersonSnapshot> list();
+boolean restockNow(UUID salespersonId);
+
+// api/society/SalespersonSnapshot
+record SalespersonSnapshot(UUID id, String department, UUID companyId, BlockPos workstation,
+                           BlockPos counter, boolean restocking, long cashValue, int stockKinds)
+```
+
+实体实现属于社会模块，其它模块（结构生成）只依赖这个接口；`department` 取 `treasury` 或 `company`。

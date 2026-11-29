@@ -1,0 +1,142 @@
+package com.steelcloud.society.impl;
+
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.market.ItemKnowledgeService;
+import com.steelcloud.core.api.society.CompanyService;
+import com.steelcloud.core.api.society.SalespersonService;
+import com.steelcloud.society.SocietyIds;
+import com.steelcloud.society.content.BusinessLicenseItem;
+import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+
+/** 社会模块调试命令：/steelcloud society ... */
+public final class SocietyCommand {
+    private SocietyCommand() {}
+
+    public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                dispatcher.register(root()));
+    }
+
+    private static LiteralArgumentBuilder<ServerCommandSource> root() {
+        LiteralArgumentBuilder<ServerCommandSource> society = CommandManager.literal("society")
+                .requires(src -> src.hasPermissionLevel(2));
+
+        society.then(clerk());
+        society.then(company());
+        society.then(CommandManager.literal("debug")
+                .then(CommandManager.literal("known").executes(ctx -> {
+                    int n = SteelCloudServices.get(ItemKnowledgeService.class).knownCount();
+                    ctx.getSource().sendFeedback(() -> Text.literal("已知物品：" + n), false);
+                    return n;
+                })));
+
+        return CommandManager.literal("steelcloud").then(society);
+    }
+
+    private static LiteralArgumentBuilder<ServerCommandSource> clerk() {
+        return CommandManager.literal("clerk")
+                .then(CommandManager.literal("spawn")
+                        .then(CommandManager.argument("department", StringArgumentType.word())
+                                .executes(SocietyCommand::spawnClerk)))
+                .then(CommandManager.literal("list").executes(SocietyCommand::listClerks))
+                .then(CommandManager.literal("restock")
+                        .then(CommandManager.argument("id", StringArgumentType.word())
+                                .executes(SocietyCommand::restockClerk)));
+    }
+
+    private static LiteralArgumentBuilder<ServerCommandSource> company() {
+        return CommandManager.literal("company")
+                .then(CommandManager.literal("create")
+                        .then(CommandManager.argument("name", StringArgumentType.word())
+                                .then(CommandManager.argument("capital", LongArgumentType.longArg(0))
+                                        .executes(SocietyCommand::createCompany))))
+                .then(CommandManager.literal("list").executes(ctx -> {
+                    var all = SteelCloudServices.get(CompanyService.class).getAll();
+                    for (var c : all) {
+                        ctx.getSource().sendFeedback(() -> Text.literal(
+                                c.id() + " | " + c.name() + " | 资产 " + c.assets() + " | 所有者 " + c.owner()),
+                                false);
+                    }
+                    return all.size();
+                }))
+                .then(CommandManager.literal("license")
+                        .then(CommandManager.argument("companyId", StringArgumentType.word())
+                                .executes(SocietyCommand::giveLicense)));
+    }
+
+    private static int spawnClerk(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        String department = StringArgumentType.getString(ctx, "department");
+        BlockPos workstation = player.getBlockPos().down();
+        BlockPos counter = workstation.east(2);
+        UUID companyId = SocietyIds.DEPT_COMPANY.equals(department) ? UUID.randomUUID() : null;
+        UUID id = SteelCloudServices.get(SalespersonService.class)
+                .spawn(player.getServerWorld(), workstation, counter, department, companyId);
+        if (id == null) {
+            ctx.getSource().sendError(Text.literal("生成失败"));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal("已生成售货员 " + id), false);
+        return 1;
+    }
+
+    private static int listClerks(CommandContext<ServerCommandSource> ctx) {
+        var list = SteelCloudServices.get(SalespersonService.class).list();
+        ctx.getSource().sendFeedback(() -> Text.literal("售货员共 " + list.size() + " 个"), false);
+        for (var s : list) {
+            ctx.getSource().sendFeedback(() -> Text.literal(s.id() + " | " + s.department()
+                    + " | 工位 " + s.workstation().toShortString()
+                    + " | 柜台 " + s.counter().toShortString()
+                    + " | 现金 " + s.cashValue()), false);
+        }
+        return list.size();
+    }
+
+    private static int restockClerk(CommandContext<ServerCommandSource> ctx) {
+        UUID id;
+        try {
+            id = UUID.fromString(StringArgumentType.getString(ctx, "id"));
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal("UUID 格式不对"));
+            return 0;
+        }
+        boolean ok = SteelCloudServices.get(SalespersonService.class).restockNow(id);
+        ctx.getSource().sendFeedback(() -> Text.literal(ok ? "已补货" : "未找到该售货员"), false);
+        return ok ? 1 : 0;
+    }
+
+    private static int giveLicense(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        UUID id = UUID.fromString(StringArgumentType.getString(ctx, "companyId"));
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(id));
+        ctx.getSource().sendFeedback(() -> Text.literal("已发放营业执照"), false);
+        return 1;
+    }
+
+    private static int createCompany(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        String name = StringArgumentType.getString(ctx, "name");
+        long capital = LongArgumentType.getLong(ctx, "capital");
+        try {
+            UUID id = SteelCloudServices.get(CompanyService.class)
+                    .create(player.getUuid(), name, "", capital);
+            player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(id));
+            ctx.getSource().sendFeedback(() -> Text.literal("公司已创建：" + id), false);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+    }
+}

@@ -6,9 +6,9 @@
 | 模块 | id | 职责 |
 | --- | --- | --- |
 | 核心 | `steelcloud-core` | API 契约层：注册工具、服务发现、共享材料、纹饰、死亡/血量/槽位/经济等接口 |
-| 生存 | `steelcloud-survival` | 竹系材料、盔甲与防护服、工具、食物 |
-| 工业 | `steelcloud-industry` | 矿物加工、板材与机械（烧钢锅、液压机、水车、转子） |
-| 社会 | `steelcloud-society` | 政府（公告/法令/税收）与商业（货币/交易/店铺） |
+| 生存 | `steelcloud-survival` | 竹系材料、铠甲与防护服、工具、食物 |
+| 工业 | `steelcloud-industry` | 矿物加工、板材与机械（烧钢铞、液压机、水车、转子） |
+| 社会 | `steelcloud-society` | 进行中：启动资金、售货员与补货、市场价/禁售、公司档案与执照 |
 | 交通 | `steelcloud-transport` | 列车、线路、车站与调度 |
 
 ## 新增一个模块的步骤
