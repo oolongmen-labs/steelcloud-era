@@ -3,6 +3,9 @@ package com.steelcloud.society.entity;
 import com.steelcloud.society.SocietyIds;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.inventory.SimpleInventory;
@@ -40,6 +43,12 @@ public class SalespersonEntity extends PathAwareEntity {
     private String counterBlock = "";
     private String counterState = "";
 
+    /** 客户端要读绑定位置（调试高亮），所以额外同步一份；服务端仍以字段为准。 */
+    private static final TrackedData<BlockPos> TRACKED_WORKSTATION =
+            DataTracker.registerData(SalespersonEntity.class, TrackedDataHandlerRegistry.BLOCK_POS);
+    private static final TrackedData<BlockPos> TRACKED_COUNTER =
+            DataTracker.registerData(SalespersonEntity.class, TrackedDataHandlerRegistry.BLOCK_POS);
+
     private final Map<Item, Integer> stock = new LinkedHashMap<>();
     private final SimpleInventory cash = new SimpleInventory(6);
 
@@ -51,6 +60,13 @@ public class SalespersonEntity extends PathAwareEntity {
     public SalespersonEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
         this.setPersistent();
+    }
+
+    @Override
+    protected void initDataTracker() {
+        super.initDataTracker();
+        this.dataTracker.startTracking(TRACKED_WORKSTATION, BlockPos.ORIGIN);
+        this.dataTracker.startTracking(TRACKED_COUNTER, BlockPos.ORIGIN);
     }
 
     @Override
@@ -260,6 +276,7 @@ public class SalespersonEntity extends PathAwareEntity {
         } catch (IllegalArgumentException e) {
             phase = Phase.IDLE;
         }
+        syncBindings();
     }
 
     private static NbtCompound writeBinding(BlockPos pos, String block, String state) {
@@ -288,20 +305,35 @@ public class SalespersonEntity extends PathAwareEntity {
 
     public void setCompanyId(UUID companyId) { this.companyId = companyId; }
 
-    public BlockPos workstation() { return workstation; }
+    public BlockPos workstation() {
+        return this.getWorld().isClient ? this.dataTracker.get(TRACKED_WORKSTATION) : workstation;
+    }
 
-    public BlockPos counter() { return counter; }
+    public BlockPos counter() {
+        return this.getWorld().isClient ? this.dataTracker.get(TRACKED_COUNTER) : counter;
+    }
 
     public void bindWorkstation(BlockPos pos) {
         this.workstation = pos;
         this.workstationBlock = blockIdAt(pos);
         this.workstationState = blockStateAt(pos);
+        syncBindings();
     }
 
     public void bindCounter(BlockPos pos) {
         this.counter = pos;
         this.counterBlock = blockIdAt(pos);
         this.counterState = blockStateAt(pos);
+        syncBindings();
+    }
+
+    /** 把绑定位置同步给客户端（只在服务端调用有意义）。 */
+    private void syncBindings() {
+        if (this.getWorld() == null || this.getWorld().isClient) {
+            return;
+        }
+        this.dataTracker.set(TRACKED_WORKSTATION, workstation == null ? BlockPos.ORIGIN : workstation);
+        this.dataTracker.set(TRACKED_COUNTER, counter == null ? BlockPos.ORIGIN : counter);
     }
 
     private String blockIdAt(BlockPos pos) {
