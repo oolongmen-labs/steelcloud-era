@@ -13,6 +13,7 @@ import com.steelcloud.core.api.society.SalespersonService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
+import com.steelcloud.society.net.SocietyNet;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.argument.IdentifierArgumentType;
@@ -41,6 +42,7 @@ public final class SocietyCommand {
         society.then(policy());
         society.then(CommandManager.literal("reload").executes(ctx -> {
             SocietyConfig cfg = SocietyConfig.reload();
+            DebugFlags.syncFromConfig();
             int n = SteelCloudServices.get(SalePolicyService.class).reload();
             ctx.getSource().sendFeedback(() -> Text.literal(
                     "配置已重载；白名单物品 " + n + " 项（market.window=" + cfg.marketWindow + "）"), false);
@@ -57,9 +59,44 @@ public final class SocietyCommand {
                     int n = SteelCloudServices.get(ItemKnowledgeService.class).knownCount();
                     ctx.getSource().sendFeedback(() -> Text.literal("已知物品：" + n), false);
                     return n;
-                })));
+                }))
+                .then(CommandManager.literal("sell")
+                        .executes(ctx -> {
+                            ctx.getSource().sendFeedback(() -> Text.literal(
+                                    "售卖列表调试：" + (DebugFlags.sellList() ? "开" : "关")
+                                            + "（/steelcloud society debug sell on|off）"), false);
+                            return 1;
+                        })
+                        .then(CommandManager.literal("on").executes(ctx -> setSellDebug(ctx, true)))
+                        .then(CommandManager.literal("off").executes(ctx -> setSellDebug(ctx, false))))
+                .then(CommandManager.literal("highlight")
+                        .executes(ctx -> {
+                            ctx.getSource().sendFeedback(() -> Text.literal(
+                                    "方块高亮：/steelcloud society debug highlight on|off（仅对自己生效）"), false);
+                            return 1;
+                        })
+                        .then(CommandManager.literal("on").executes(ctx -> setHighlight(ctx, true)))
+                        .then(CommandManager.literal("off").executes(ctx -> setHighlight(ctx, false)))));
 
         return CommandManager.literal("steelcloud").then(society);
+    }
+
+    private static int setSellDebug(CommandContext<ServerCommandSource> ctx, boolean on) {
+        DebugFlags.setSellList(on);
+        ctx.getSource().sendFeedback(() -> Text.literal(
+                "售卖列表调试已" + (on ? "开启" : "关闭")
+                        + "（日志前缀 [sell-debug]，不影响玩法；/reload 会回到配置 debug.sell_list）"), true);
+        return 1;
+    }
+
+    private static int setHighlight(CommandContext<ServerCommandSource> ctx, boolean on)
+            throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        DebugFlags.setHighlighted(player.getUuid(), on);
+        SocietyNet.sendHighlight(player, on);
+        ctx.getSource().sendFeedback(() -> Text.literal(
+                on ? "已在该玩家视角中高亮售货员的工作方块与柜台（附魔纹理）" : "已关闭方块高亮"), false);
+        return 1;
     }
 
     private static LiteralArgumentBuilder<ServerCommandSource> clerk() {

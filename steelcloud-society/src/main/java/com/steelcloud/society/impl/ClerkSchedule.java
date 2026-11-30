@@ -190,21 +190,29 @@ public final class ClerkSchedule {
         ItemKnowledgeService knowledge = SteelCloudServices.get(ItemKnowledgeService.class);
 
         List<Item> candidates = new ArrayList<>();
+        int rejectedPolicy = 0;
+        int rejectedUnknown = 0;
+        int rejectedPrice = 0;
         for (Item item : Registries.ITEM) {
             if (item == net.minecraft.item.Items.AIR) {
                 continue;
             }
             if (!policy.isSellable(new ItemStack(item))) {
+                rejectedPolicy++;
                 continue;
             }
             if (!knowledge.isKnown(item)) {
+                rejectedUnknown++;
                 continue;
             }
             if (prices.priceOf(item).isEmpty()) {
+                rejectedPrice++;
                 continue;
             }
             candidates.add(item);
         }
+        DebugFlags.logSell("补货候选 {} 项；拒绝：白名单 {} / 未解锁 {} / 无价 {}",
+                candidates.size(), rejectedPolicy, rejectedUnknown, rejectedPrice);
         if (candidates.isEmpty()) {
             return;
         }
@@ -220,6 +228,8 @@ public final class ClerkSchedule {
             int index = random.nextInt(candidates.size());
             Item item = candidates.remove(index);
             e.setStock(item, cfg.clerkStockPerItem);
+            DebugFlags.logSell("上架 {} ×{}（售货员 {}）",
+                    Registries.ITEM.getId(item), cfg.clerkStockPerItem, e.getUuid());
         }
     }
 }
