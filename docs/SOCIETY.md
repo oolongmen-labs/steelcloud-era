@@ -1,5 +1,13 @@
 # 社会模块规格（售货员 / 市场 / 公司）
 
+## 0. 政府账户与经济
+
+- `EconomyService` 由社会模块实现（`impl/economy/EconomyLedgerService`），账户表落在统一存档 `Accounts`，UUID 主键；`deposit` 遇到陌生 UUID 会建号，`getBalance/withdraw/transfer` 对陌生 UUID 抛 `NoSuchAccountException`
+- 转账税固定 5%（向下取整），税金进入政府账户；每日购进/售出限额默认 0 = 不限
+- 政府账户 UUID 固定（`SocietyIds.GOVERNMENT`），**每个新存档首次启动**建号并存入 1000 CHB；判定用存档根上的 `Initialized` 标记，因此删档重来会重新发放，老存档不会重复发放
+- 同时建内置测试企业 `TEST`：固定 UUID、账面 1000、所有者记政府，但**任何 OP 都按创建者对待**（`CompanyAccess`），用于在“新建企业”按钮不可用时仍能测公司与售货员
+- 副产物：虚拟账户结算（`VirtualAccountServiceImpl.settle`）不再因为缺经济服务而抛异常；缺服务时保留账户不动，避免把钱删掉
+
 ## 1. 启动资金
 
 - 触发：`ServerPlayConnectionEvents.JOIN`，首发一次、幂等（标记落在统一存档 `Granted.<uuid>`）
@@ -72,7 +80,12 @@
 
 - 数据：统一存档 `Companies` —— 名称、简介、所有者、创建时间、账面资产、仓库、自定价格、现钞
 - 规则：一名玩家可拥有多个公司；名称长度与全局唯一（忽略大小写，长度取 `company.name_min_length` / `company.name_max_length`，默认 2-20）；起始资金 ≥ `company.min_capital`（默认 1000）
-- 营业执照：`steelcloud-society:business_license`，NBT `CompanyId`，`maxCount=1`；右键所有者看设置、非所有者只读
+- 营业执照：`steelcloud-society:business_license`，NBT `CompanyId` + `CompanyName`（冗余存名字，客户端才能画提示框），`maxCount=1`；提示框显示归属企业与**企业 ID**，右键打开操作面板（当前为空白面板）
+  - 执照不再有“纸复制”配方：一律由物品栏“领取执照”按钮或 `/steelcloud society company license` 发放；重复领取会得到多张，使用时都指向同一企业
+  - `CompanyName` 在打开面板时按账本刷新，企业改名后旧执照会自动跟上
+- 物品栏两个按钮（客户端 `ScreenEvents` 挂原版 `InventoryScreen`，不改原版界面类）：
+  - **创建企业**：输入企业名与起始资金，客户端只发包，服务端校验名称/重名/下限，并从玩家身上现金扣走起始资金后建号
+  - **领取执照**：向服务端要“自己可操作的企业列表”，选中一个后由服务端发放执照
 - 资产模型：账面 `assets` 与实体现钞分离；起始资金属于公司资产（等于把钱存进公司账户）
 
 ## 8. 虚拟账户
@@ -104,9 +117,14 @@
 | `market.villager_scan_radius` | 128 | 找村民报价的扫描半径（方块） |
 | `debug.sell_list` | false | 打印「物品进入售卖列表」的判定过程到日志（前缀 `[sell-debug]`），也可用命令临时开关 |
 | `society.day_length_ticks` | 24000 | 游戏日长度，用于「补货日」与报价缓存按天失效 |
+| `economy.daily_purchase_limit` | 0 | 每日购进限额（账面口径），0 = 不限 |
+| `economy.daily_sale_limit` | 0 | 每日售出限额（账面口径），0 = 不限 |
 | `sale.whitelist_config_file` | `steelcloud-society-sale-whitelist.json` | 白名单追加配置文件的名字（位于 `config/`） |
 
-命令：
+命令（整棵 `/steelcloud` 命令树都要求 OP / 权限等级 2）：
+- `/steelcloud society clerk spawn treasury`｜`clerk spawn company <企业名|UUID>`｜`clerk list`｜`clerk restock <uuid>`｜`clerk remove <uuid>`
+- `/steelcloud society company create <名称> <起始资金>`｜`list`｜`license <企业>`｜`info <企业>`｜`assets <企业> add|remove <数量>`｜`stock <企业> <itemId> add|remove <数量>`｜`price <企业> <itemId> <价格>`
+- 企业参数统一支持「UUID 或企业名（忽略大小写）」，并带名称补全
 - `/steelcloud society config` 打印当前生效值
 - `/steelcloud society reload` 重读配置 + 白名单（同时把 `debug.sell_list` 的**运行时**开关重置回配置值）
 
