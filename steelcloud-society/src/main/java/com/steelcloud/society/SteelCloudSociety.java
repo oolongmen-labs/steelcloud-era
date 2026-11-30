@@ -1,6 +1,7 @@
 package com.steelcloud.society;
 
 import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.economy.EconomyService;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.MarketPriceService;
 import com.steelcloud.core.api.market.SalePolicyService;
@@ -17,9 +18,11 @@ import com.steelcloud.society.impl.KnowledgeSampler;
 import com.steelcloud.society.impl.MarketPriceServiceImpl;
 import com.steelcloud.society.impl.SalePolicyServiceImpl;
 import com.steelcloud.society.impl.SalespersonServiceImpl;
+import com.steelcloud.society.impl.SocietyBootstrap;
 import com.steelcloud.society.impl.SocietyCommand;
 import com.steelcloud.society.impl.SocietyRuntime;
 import com.steelcloud.society.impl.VirtualAccountServiceImpl;
+import com.steelcloud.society.impl.economy.EconomyLedgerService;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;
@@ -32,6 +35,7 @@ public class SteelCloudSociety implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        SteelCloudServices.register(EconomyService.class, new EconomyLedgerService());
         CompanyServiceImpl companies = new CompanyServiceImpl();
         SteelCloudServices.register(CompanyService.class, companies);
         SteelCloudServices.register(VirtualAccountService.class, new VirtualAccountServiceImpl());
@@ -44,6 +48,7 @@ public class SteelCloudSociety implements ModInitializer {
         policy.init();
         SocietyContent.register();
         SocietyCommand.register();
+        com.steelcloud.society.net.SocietyServerNet.register();
         ClerkSchedule.register();
         FirstJoinGrant.register();
         KnowledgeSampler.register();
@@ -52,6 +57,7 @@ public class SteelCloudSociety implements ModInitializer {
             SocietyRuntime.setServer(server);
             DebugFlags.syncFromConfig();
             companies.attach(server.getOverworld());
+            SocietyBootstrap.ensure(server);
             policy.reload();
             logInfo("society ready (companies="
                     + SteelCloudServices.get(CompanyService.class).getAll().size() + ")");

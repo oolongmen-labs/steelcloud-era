@@ -65,6 +65,10 @@ public final class SocietyConfig {
     /** 白名单追加配置的文件名（位于 config/ 下）。 */
     public final String saleWhitelistConfigFile;
 
+    /** 每日购进/售出限额（账面口径），0 表示不限。 */
+    public final long economyDailyPurchaseLimit;
+    public final long economyDailySaleLimit;
+
     private SocietyConfig(Properties p) {
         this.companyMinCapital = readLong(p, "company.min_capital", 1000L);
         this.companyNameMinLength = (int) readLong(p, "company.name_min_length", 2L);
@@ -93,6 +97,9 @@ public final class SocietyConfig {
 
         this.saleWhitelistConfigFile = p.getProperty("sale.whitelist_config_file",
                 "steelcloud-society-sale-whitelist.json").trim();
+
+        this.economyDailyPurchaseLimit = readLong(p, "economy.daily_purchase_limit", 0L);
+        this.economyDailySaleLimit = readLong(p, "economy.daily_sale_limit", 0L);
     }
 
     private static long readLong(Properties p, String key, long def) {
@@ -143,6 +150,8 @@ public final class SocietyConfig {
         out.add("debug.sell_list=" + debugSellList);
         out.add("society.day_length_ticks=" + dayLengthTicks);
         out.add("sale.whitelist_config_file=" + saleWhitelistConfigFile);
+        out.add("economy.daily_purchase_limit=" + economyDailyPurchaseLimit);
+        out.add("economy.daily_sale_limit=" + economyDailySaleLimit);
         return out;
     }
 
@@ -189,5 +198,7 @@ public final class SocietyConfig {
         p.setProperty("debug.sell_list", "false");
         p.setProperty("society.day_length_ticks", "24000");
         p.setProperty("sale.whitelist_config_file", "steelcloud-society-sale-whitelist.json");
+        p.setProperty("economy.daily_purchase_limit", "0");
+        p.setProperty("economy.daily_sale_limit", "0");
     }
 }
