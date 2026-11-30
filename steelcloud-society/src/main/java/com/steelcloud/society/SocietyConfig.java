@@ -56,8 +56,8 @@ public final class SocietyConfig {
     /** 找村民报价的扫描半径（方块）。 */
     public final int villagerScanRadius;
 
-    /** 背包采样周期（tick）。 */
-    public final int knowledgeSamplePeriod;
+    /** 调试：把「物品进入售卖列表」的过程打到日志（/steelcloud society debug sell 可运行时切换）。 */
+    public final boolean debugSellList;
 
     /** 游戏日长度（tick），用于“补货日”和村民报价缓存按天失效。 */
     public final long dayLengthTicks;
@@ -87,7 +87,7 @@ public final class SocietyConfig {
         this.chbPerEmerald = (int) readLong(p, "market.chb_per_emerald", 10L);
         this.villagerScanRadius = (int) readLong(p, "market.villager_scan_radius", 128L);
 
-        this.knowledgeSamplePeriod = (int) readLong(p, "knowledge.sample_period_ticks", 100L);
+        this.debugSellList = Boolean.parseBoolean(p.getProperty("debug.sell_list", "false"));
 
         this.dayLengthTicks = readLong(p, "society.day_length_ticks", 24000L);
 
@@ -140,7 +140,7 @@ public final class SocietyConfig {
         out.add("market.window=" + marketWindow);
         out.add("market.chb_per_emerald=" + chbPerEmerald);
         out.add("market.villager_scan_radius=" + villagerScanRadius);
-        out.add("knowledge.sample_period_ticks=" + knowledgeSamplePeriod);
+        out.add("debug.sell_list=" + debugSellList);
         out.add("society.day_length_ticks=" + dayLengthTicks);
         out.add("sale.whitelist_config_file=" + saleWhitelistConfigFile);
         return out;
@@ -186,7 +186,7 @@ public final class SocietyConfig {
         p.setProperty("market.window", "10");
         p.setProperty("market.chb_per_emerald", "10");
         p.setProperty("market.villager_scan_radius", "128");
-        p.setProperty("knowledge.sample_period_ticks", "100");
+        p.setProperty("debug.sell_list", "false");
         p.setProperty("society.day_length_ticks", "24000");
         p.setProperty("sale.whitelist_config_file", "steelcloud-society-sale-whitelist.json");
     }
