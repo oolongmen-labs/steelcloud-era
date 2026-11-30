@@ -65,11 +65,19 @@ public class VirtualAccountServiceImpl implements VirtualAccountService {
         NbtCompound c = all.getCompound(accountId.toString());
         long amount = c.getLong("Balance");
         UUID owner = c.getUuid("Owner");
-        all.remove(accountId.toString());
-        if (amount > 0) {
-            SteelCloudServices.get(com.steelcloud.core.api.economy.EconomyService.class)
-                    .deposit(owner, amount, "virtual-account-settle");
+
+        var economy = SteelCloudServices.find(com.steelcloud.core.api.economy.EconomyService.class);
+        if (economy.isEmpty()) {
+            // 没有经济服务时宁可留着这笔钱也不要删号：删了钱就彻底消失了
+            com.steelcloud.society.SteelCloudSociety.logWarn(
+                    "EconomyService 未注册，虚拟账户 " + accountId + " 的 " + amount
+                            + " 暂不能入账，账户保留待后续结算");
+            return 0L;
         }
+        if (amount > 0) {
+            economy.get().deposit(owner, amount, "virtual-account-settle");
+        }
+        all.remove(accountId.toString());
         SocietyRuntime.ledger().markDirty();
         return amount;
     }
