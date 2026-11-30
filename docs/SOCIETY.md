@@ -18,7 +18,8 @@
   - `Cash`：6 条 `{Item, Count, Denom}`
   - `RestockDay` / `Phase` / `RestockEnd`
 - 生成：`SalespersonService.spawn(world, workstation, counter, department, companyId)`，实体生成在工作方块正上方
-- 绑定方式：结构生成代码调 API；或调试命令 `/steelcloud society clerk spawn`
+- 绑定方式：结构生成代码调 API；或调试命令 `/steelcloud society clerk spawn`（**工作方块 = 玩家脚下那格方块，柜台 = 该方块往东 2 格**，两个绑定同时建立，不对任何方块做修改，只记录坐标）
+- 两个绑定各管一段：**工作方块**是每天清算营业额、补货、换班的地方；**柜台**是营业时站的位置。任一被拆都会让实体自动消失
 
 ## 3. 每日补货
 
@@ -29,8 +30,12 @@
   → 剩余现钞清零，现金每种面额补到 64 张（总额 11904）
   → 商品随机 8 种补到 64 件（seed = 实体 UUID ^ 游戏日）
   → 补货动作 5 秒（`clerk.restock_ticks`，默认 100 tick；期间不交易）
+  → 换班：旧实体在工作方块旁冒烟消失，当场生成“新一天”的实体（NBT 模板继承库存/现金/绑定，Phase 重置为走向柜台）
   → 走向柜台 → AT_COUNTER（营业）
 ```
+
+- 换班可用 `clerk.rotate_after_restock=false` 关掉，关掉后旧实体直接走去柜台、整日不重建。
+  换班是纯实体层的替换，不是“店关门”：新实体立刻接班，玩家不会遇到柜台空着的情况。
 
 - 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”；种类数与每件数量由 `clerk.item_kinds` / `clerk.stock_per_item` 决定
 - 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`。
@@ -40,7 +45,8 @@
 ## 4. 探索知识（决定能卖什么）
 
 - `ItemKnowledgeService` 单调只增
-- 来源：配方书已解锁配方的产物；玩家背包出现过的物品（采样周期 `knowledge.sample_period_ticks`，默认 5 秒）
+- 来源：配方书已解锁配方的产物；玩家背包出现过的物品
+- 采样时机：**事件驱动**，不再有周期性轮询。`PlayerInventory` 的 `insertStack` / `setStack` / `removeStack` / `clear` 四个写入方法（mixin）只把一个 UUID 记进脏集合，真正扫描合并在同 tick 末尾；脏集合为空时零开销。覆盖拾取、容器取放、Shift 转移、合成产物、`/give` `/clear` 等全部写入路径；登录（含配方书）与重生各自扫一次
 - 用途：售货员选品过滤
 
 ## 5. 市场价
@@ -89,18 +95,26 @@
 | `clerk.restock_ticks` | 100 | 补货动作持续 tick |
 | `clerk.dawn_tick` | 23000 | 判定「清晨」的 tick（补货触发点） |
 | `clerk.move_timeout_ticks` | 600 | 走向工位/柜台超时 tick，超时传送 |
+| `clerk.rotate_after_restock` | true | 补货清算完是否换班（旧实体消失、当场重建“新一天”的实体，库存/现金沿用） |
 | `grant.first_join.enabled` | true | 首次进入是否发启动资金 |
 | `grant.note_value` | 100 | 启动资金单张面额 |
 | `grant.note_count` | 50 | 启动资金张数 |
 | `market.window` | 10 | 均价窗口（保留最近多少笔成交） |
 | `market.chb_per_emerald` | 10 | 村民基准价：1 绿宝石 = 多少 CHB |
 | `market.villager_scan_radius` | 128 | 找村民报价的扫描半径（方块） |
-| `knowledge.sample_period_ticks` | 100 | 背包采样周期（tick） |
+| `debug.sell_list` | false | 打印「物品进入售卖列表」的判定过程到日志（前缀 `[sell-debug]`），也可用命令临时开关 |
 | `society.day_length_ticks` | 24000 | 游戏日长度，用于「补货日」与报价缓存按天失效 |
 | `sale.whitelist_config_file` | `steelcloud-society-sale-whitelist.json` | 白名单追加配置文件的名字（位于 `config/`） |
 
 命令：
 - `/steelcloud society config` 打印当前生效值
-- `/steelcloud society reload` 重读配置 + 白名单
+- `/steelcloud society reload` 重读配置 + 白名单（同时把 `debug.sell_list` 的**运行时**开关重置回配置值）
+
+> `knowledge.sample_period_ticks` 已废弃：老配置文件里留着那行会被忽略。
+
+### 调试开关
+
+- `/steelcloud society debug sell [on|off]`：开启后补货会打两类日志——`已知物品 +<item>（玩家 …）`（物品第一次进入售卖池）和 `补货候选 N 项；拒绝：白名单 a / 未解锁 b / 无价 c` + 逐条 `上架 <item> ×<n>`。运行时开关，不写回配置文件。
+- `/steelcloud society debug highlight [on|off]`：只对执行命令的玩家自己生效，在其视角里给该玩家附近售货员的工作方块与柜台罩一层附魔光泽（原版附魔贴图 + 流动 UV），并补一圈淡紫色描边，便于确认绑定位置。状态存在内存，退出服务器或重启即清除；绑定位置通过实体的 tracked data 同步，换班重建后自动跟到新实体。
 
 售货员白名单另有一份独立配置 `config/steelcloud-society-sale-whitelist.json`，见 `docs/SALE_WHITELIST.md`。

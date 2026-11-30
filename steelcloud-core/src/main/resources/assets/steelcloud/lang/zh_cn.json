@@ -21,5 +21,11 @@
   "item.steelcloud.wallet.deposited": "已存入 %s 张货币",
   "item.steelcloud.wallet.withdrawn": "取出 %s 张面额 %s 的彩虹币",
   "item.steelcloud.wallet.empty": "钱包是空的",
-  "item.caihongcity.chb": "彩虹币"
+  "item.caihongcity.chb": "彩虹币",
+  "item.caihongcity.chb.tooltip.denomination": "面额 %s",
+  "item.caihongcity.chb.tooltip.unknown": "面额未知（这叠没有面额标记）",
+  "container.steelcloud.wallet": "钱包",
+  "item.steelcloud.wallet.tooltip.entry": "%s 面额 × %s 张 = %s CHB",
+  "item.steelcloud.wallet.tooltip.total": "合计 %s CHB",
+  "item.steelcloud.wallet.tooltip.empty": "空钱包"
 }

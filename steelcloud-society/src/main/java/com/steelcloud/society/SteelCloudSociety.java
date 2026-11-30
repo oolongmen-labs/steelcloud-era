@@ -9,6 +9,7 @@ import com.steelcloud.core.api.society.SalespersonService;
 import com.steelcloud.core.api.society.VirtualAccountService;
 import com.steelcloud.society.content.SocietyContent;
 import com.steelcloud.society.impl.ClerkSchedule;
+import com.steelcloud.society.impl.DebugFlags;
 import com.steelcloud.society.impl.CompanyServiceImpl;
 import com.steelcloud.society.impl.FirstJoinGrant;
 import com.steelcloud.society.impl.ItemKnowledgeServiceImpl;
@@ -49,11 +50,19 @@ public class SteelCloudSociety implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             SocietyRuntime.setServer(server);
+            DebugFlags.syncFromConfig();
             companies.attach(server.getOverworld());
             policy.reload();
             logInfo("society ready (companies="
                     + SteelCloudServices.get(CompanyService.class).getAll().size() + ")");
         });
+
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
+                (handler, sender, server) -> {
+                    if (DebugFlags.isHighlighted(handler.getPlayer().getUuid())) {
+                        com.steelcloud.society.net.SocietyNet.sendHighlight(handler.getPlayer(), true);
+                    }
+                });
 
         logInfo("steelcloud-society initialized");
     }

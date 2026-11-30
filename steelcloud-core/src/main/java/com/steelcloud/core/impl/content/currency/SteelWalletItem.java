@@ -30,10 +30,11 @@ import java.util.List;
  * <p>交互：
  * <ul>
  *   <li>另一只手拿着货币 → 全部存入。</li>
- *   <li>潜行 + 右键（另一只手空着）→ 取出面额最大的一叠（最多 64 张）。</li>
- *   <li>普通右键（另一只手空着）→ 聊天栏列出钱包内容与总余额。</li>
+ *   <li>普通右键（另一只手空着）→ 打开箱格界面（9×3），每格是一叠纸币，最多 64 张；</li>
+ *   <li>潜行 + 右键 → 快捷取出面额最大的一叠（最多 64 张），不开界面。</li>
  * </ul>
- * 三栏 GUI（存入 / 余额 / 按面额取出）留到界面批次。
+ * 箱格界面走原版 {@code minecraft:generic_9x3}，格子背后是 {@link WalletInventory}，
+ * 每次改动立刻写回钱包 NBT，所以中途退出不会丢东西。
  */
 public class SteelWalletItem extends net.minecraft.item.Item {
     public static final String CONTENTS = "Contents";
@@ -75,16 +76,16 @@ public class SteelWalletItem extends net.minecraft.item.Item {
             return TypedActionResult.success(wallet);
         }
 
-        user.sendMessage(Text.translatable("item.steelcloud.wallet.hint", totalValue(wallet)), false);
-        List<String> contents = describeContents(wallet);
-        if (contents.isEmpty()) {
-            user.sendMessage(Text.translatable("item.steelcloud.wallet.empty"), false);
-        } else {
-            for (String line : contents) {
-                user.sendMessage(Text.literal(line), false);
-            }
-        }
+        openWalletScreen(user, wallet);
         return TypedActionResult.success(wallet);
+    }
+
+    /** 打开箱格界面：服务端建一个 9×3 通用箱子 handler，格子背后是钱包 NBT。 */
+    private static void openWalletScreen(PlayerEntity user, ItemStack wallet) {
+        user.openHandledScreen(new net.minecraft.screen.SimpleNamedScreenHandlerFactory(
+                (syncId, playerInventory, player) -> net.minecraft.screen.GenericContainerScreenHandler
+                        .createGeneric9x3(syncId, playerInventory, new WalletInventory(wallet)),
+                Text.translatable("container.steelcloud.wallet")));
     }
 
     /** 把整叠货币存进钱包，返回实际存入张数；不是货币返回 0。 */
@@ -138,34 +139,23 @@ public class SteelWalletItem extends net.minecraft.item.Item {
 
         int bestIndex = -1;
         int bestDenom = 0;
-        CurrencySpec bestSpec = null;
         for (int i = 0; i < list.size(); i++) {
-            NbtCompound candidate = list.getCompound(i);
-            int denom = candidate.getInt(DENOMINATION);
-            if (denom <= bestDenom) continue;
-
-            // 旧数据可能没有 currency 字段：此时用 id 反查货币（彩虹币的货币 id 与物品 id 相同），
-            // 绝不能拿 null 去查 CurrencyService（ConcurrentHashMap 会直接抛 NPE）。
-            Identifier currencyId = Identifier.tryParse(candidate.getString(CURRENCY));
-            if (currencyId == null) {
-                currencyId = Identifier.tryParse(candidate.getString(ID));
+            int denom = list.getCompound(i).getInt(DENOMINATION);
+            if (denom > bestDenom) {
+                bestDenom = denom;
+                bestIndex = i;
             }
-            if (currencyId == null) continue;
-
-            CurrencySpec spec = currencyService.getCurrency(currencyId).orElse(null);
-            // 未注册的货币、或不在该货币阶梯内的面额一律跳过：createStack 对未知面额会抛异常
-            if (spec == null || spec.itemOf(denom) == null) continue;
-
-            bestDenom = denom;
-            bestIndex = i;
-            bestSpec = spec;
         }
-        if (bestIndex < 0 || bestSpec == null) return null;
+        if (bestIndex < 0) return null;
 
         NbtCompound entry = list.getCompound(bestIndex);
+        CurrencySpec spec = currencyService.getCurrency(Identifier.tryParse(
+                entry.getString(CURRENCY))).orElse(null);
+        if (spec == null) return null;
 
         int available = entry.getInt(COUNT);
-        int take = Math.min(available, Math.max(1, bestSpec.itemOf(bestDenom).getMaxCount()));
+        int take = Math.min(available, Math.max(1, spec.itemOf(bestDenom) == null
+                ? 64 : spec.itemOf(bestDenom).getMaxCount()));
         if (available == take) {
             list.remove(bestIndex);
         } else {
@@ -173,7 +163,7 @@ public class SteelWalletItem extends net.minecraft.item.Item {
         }
         nbt.put(CONTENTS, list);
 
-        ItemStack stack = bestSpec.createStack(bestDenom, take);
+        ItemStack stack = spec.createStack(bestDenom, take);
         ItemStack handStack = user.getStackInHand(targetHand);
         if (handStack.isEmpty()) {
             user.setStackInHand(targetHand, stack);
