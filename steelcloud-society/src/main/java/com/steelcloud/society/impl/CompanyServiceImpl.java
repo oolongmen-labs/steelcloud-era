@@ -54,6 +54,35 @@ public class CompanyServiceImpl implements CompanyService {
         return id;
     }
 
+    /**
+     * 内部用：按固定 UUID 建档（给“新存档自动建 TEST 企业”这类引导流程用）。
+     *
+     * <p>与 {@link #create} 的区别：UUID 由调用方给、不做起始资金下限校验、名称重名时自动加
+     * {@code -2/-3} 后缀而不是抛异常——引导流程绝不能因为玩家恰好占用了同名企业就开不了服。
+     *
+     * @return 是否真的新建了（已存在返回 false，不覆盖）
+     */
+    public boolean ensureCompany(UUID id, UUID owner, String name, String description, long assets) {
+        NbtCompound all = ledger().companies();
+        if (all.contains(id.toString())) {
+            return false;
+        }
+        String base = name == null || name.trim().isEmpty() ? "COMPANY" : name.trim();
+        String finalName = base;
+        int suffix = 2;
+        while (nameTaken(finalName)) {
+            finalName = base + "-" + suffix++;
+        }
+        NbtCompound c = ledger().company(id.toString());
+        c.putString("Name", finalName);
+        c.putString("Desc", description == null ? "" : description.trim());
+        c.putUuid("Owner", owner);
+        c.putLong("CreatedAt", System.currentTimeMillis());
+        c.putLong("Assets", Math.max(0L, assets));
+        ledger().markDirty();
+        return true;
+    }
+
     @Override
     public Optional<CompanyRecord> get(UUID companyId) {
         NbtCompound all = ledger().companies();
@@ -63,6 +92,28 @@ public class CompanyServiceImpl implements CompanyService {
         NbtCompound c = all.getCompound(companyId.toString());
         return Optional.of(new CompanyRecord(companyId, c.getString("Name"), c.getString("Desc"),
                 c.getUuid("Owner"), c.getLong("CreatedAt"), c.getLong("Assets")));
+    }
+
+    /**
+     * 按 UUID 或企业名解析（名称忽略大小写，全局唯一）。
+     * 命令里都走这个方法，玩家不必手抄 UUID。
+     */
+    public Optional<CompanyRecord> resolve(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return Optional.empty();
+        }
+        String s = raw.trim();
+        try {
+            return get(UUID.fromString(s));
+        } catch (IllegalArgumentException ignored) {
+            // 不是 UUID，按名称找
+        }
+        for (CompanyRecord r : getAll()) {
+            if (r.name().equalsIgnoreCase(s)) {
+                return Optional.of(r);
+            }
+        }
+        return Optional.empty();
     }
 
     @Override

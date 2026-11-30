@@ -28,16 +28,26 @@
 - 市场价：近期非政府成交均价，无成交回退村民基准价（1 绿宝石 = 10 CHB）
 - 探索知识：背包内容**变化时**才采样（拾取/容器/命令等写入点统一触发），不轮询
 - 售卖白名单：默认不售，内置名单 `data/steelcloud-society/sale_whitelist.json` + 配置文件 `config/steelcloud-society-sale-whitelist.json` + 其它模组 API 注册，三处合并；货币/钱包/附魔永远不售
-- 公司：可创建多个、名称全局唯一、起始资金 ≥ 1000（配置可改）、营业执照右键查看/设置入口
+- 政府账户：每个新存档首次启动自动建立，账面初始 1000 CHB（营业额、税收的归集方）
+- 公司：可创建多个、名称全局唯一、起始资金 ≥ 1000（配置可改）；**物品栏有两个按钮**——“创建企业”（填名称与起始资金，钱从身上现金扣）与“领取执照”（从自己可操作的企业里选一个，直接发一张营业执照）
+- 内置测试企业 `TEST`：固定 UUID、账面 1000、**所有 OP 共管**，用来验证企业与售货员的各类功能
+- 营业执照：提示框显示归属企业与**企业 ID**；右键打开操作面板（当前为空白面板，功能待接入）
 - 全部数值参数走 `config/steelcloud-society.properties`，`/steelcloud society reload` 热重载
 
-## 调试命令
+## 调试命令（全部要求 OP）
+
+创建售货员时的绑定规则：工作方块 = 玩家脚下那格方块，柜台 = 它往东 2 格（两个都会绑定，任一被拆售货员消失）。
 
 ```
-/steelcloud society clerk spawn <treasury|company>   # 工作方块=脚下那格方块，柜台=它往东 2 格（两者都会绑定，任一被拆售货员消失）
-/steelcloud society clerk list | restock <uuid>
+/steelcloud society clerk spawn treasury             # 政府售货员
+/steelcloud society clerk spawn company <企业名|UUID> # 企业售货员（必须是你的企业，TEST 对所有 OP 开放）
+/steelcloud society clerk list | restock <uuid> | remove <uuid>
 /steelcloud society company create <名称> <起始资金>
-/steelcloud society company list | license <companyId>
+/steelcloud society company list | license <企业名|UUID>
+/steelcloud society company info <企业名|UUID>              # 资产 / 库存 / 所有者
+/steelcloud society company assets <企业> add|remove <数量>  # 改账面资产（测试用）
+/steelcloud society company stock <企业> <itemId> add|remove <数量>
+/steelcloud society company price <企业> <itemId> <价格>
 /steelcloud society policy add|remove <itemId> | list | reload
 /steelcloud society config | reload
 /steelcloud society debug known

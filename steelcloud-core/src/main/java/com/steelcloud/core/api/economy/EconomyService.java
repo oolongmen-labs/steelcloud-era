@@ -6,6 +6,12 @@ public interface EconomyService {
     /** 未注册 UUID 抛 NoSuchAccountException。 */
     long getBalance(UUID playerId);
 
+    /** 建号（已存在则什么都不做）；给政府、公司这些非玩家主体开户用。 */
+    void ensureAccount(UUID playerId);
+
+    /** 是否已有账户，不抛异常。 */
+    boolean hasAccount(UUID playerId);
+
     boolean withdraw(UUID playerId, long amount, String reason);
     boolean deposit(UUID playerId, long amount, String reason);
 
