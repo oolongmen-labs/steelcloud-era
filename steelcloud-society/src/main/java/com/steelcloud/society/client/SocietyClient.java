@@ -9,5 +9,7 @@ public class SocietyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EntityRendererRegistry.register(SalespersonRegistry.TYPE, SalespersonRenderer::new);
+        DebugHighlight.register();
+        BoundBlockGlintRenderer.register();
     }
 }
