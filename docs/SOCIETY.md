@@ -34,21 +34,37 @@
 ```
 清晨（timeOfDay 23000 → 0）
   → 走向工作方块（超时 30s 则传送）
-  → 结算昨日营业额 = 补货创造现钞总额 − 剩余现钞总额
-  → 剩余现钞清零，现金每种面额补到 64 张（总额 11904）
   → 商品随机 8 种补到 64 件（seed = 实体 UUID ^ 游戏日）
   → 补货动作 5 秒（`clerk.restock_ticks`，默认 100 tick；期间不交易）
-  → 换班：旧实体在工作方块旁冒烟消失，当场生成“新一天”的实体（NBT 模板继承库存/现金/绑定，Phase 重置为走向柜台）
+  → 换班：旧实体在工作方块旁冒烟消失，当场生成“新一天”的实体（NBT 模板继承库存/绑定，Phase 重置为走向柜台）
   → 走向柜台 → AT_COUNTER（营业）
 ```
+
+售货员**身上不携带任何货币**：补货只上货、不备零钱；钱在成交那一刻由交易逻辑现收现铸。
+因此拆柜台/换班/杀实体都不会涉及现金，也不存在“现金随实体消失”的问题。
 
 - 换班可用 `clerk.rotate_after_restock=false` 关掉，关掉后旧实体直接走去柜台、整日不重建。
   换班是纯实体层的替换，不是“店关门”：新实体立刻接班，玩家不会遇到柜台空着的情况。
 
 - 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”；种类数与每件数量由 `clerk.item_kinds` / `clerk.stock_per_item` 决定
-- 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`。
-  若经济服务未注册（只装了 core+society），营业额只记一条 WARN 不入账，补货与营业继续，**不会让实体 tick 抛异常**
-- 全部时间/数量参数见第 9 节（`clerk.dawn_tick` / `clerk.move_timeout_ticks` / `clerk.item_kinds` / `clerk.stock_per_item` / `clerk.cash_per_denomination` / `clerk.restock_ticks` / `society.day_length_ticks`）
+- 营业额不在这里结算：每笔成交当场记入归属方账本（政府 → `EconomyService.deposit`，企业 → `CompanyService.depositAssets`），见第 3.1 节
+- 全部时间/数量参数见第 9 节（`clerk.dawn_tick` / `clerk.move_timeout_ticks` / `clerk.item_kinds` / `clerk.stock_per_item` / `clerk.restock_ticks` / `society.day_length_ticks`）
+
+## 3.1 柜台交易
+
+玩家在柜台买货走 `TradeService.buy()`，与 GUI、调试命令共用同一条路径，五件事按顺序做：
+
+1. **校验**：库存够不够、单价是否已知、单笔金额是否超上限（10 万）
+2. **收款**：`PaymentService.payToVoidWithChange()` —— 先试精确支付；凑不出时取“身上能凑出的最小金额 v ≥ 应付”，收走 v、由系统凭空铸造 `v − 应付` 作为找零
+3. **扣货**：`entity.setStock(item, 库存 − 数量)`
+4. **入账**：政府柜台 → 政府账户；企业柜台 → 企业资产。**净额恒为“单价 × 数量”**
+5. **记录**：成交价写入 `MarketPriceService.recordTrade`，作为后续均价样本
+
+资金模型是「现收现熔」：玩家的钱被收进系统后不落到任何人手里，找零由系统铸造；营业收入以虚拟资产形式记账。所以现金消失 ≠ 资产减少，账本照常增加。
+
+- 找零求解：前缀可达性位图 + 逐面额回溯。位图一次移位覆盖 64 个金额，10 万上限下只有二十来次移位；重建时会校验每种面额实际张数，不会出现“同一张钱被算两次”。
+- 面额阶梯含 1 时任何差额都能找开；不含 1 且差额不可表示时按 `CannotMakeChange` 失败处理（宁可拒绝，不铸造错误零钱）。
+- 价格优先级：企业自定价（`company price`）→ 市场价（近期均价 → 村民基准价）→ 无价即不可售。
 
 ## 4. 探索知识（决定能卖什么）
 
@@ -104,11 +120,10 @@
 | `company.name_max_length` | 20 | 公司名称最长字符数 |
 | `clerk.item_kinds` | 8 | 每日补货的商品种类数 |
 | `clerk.stock_per_item` | 64 | 每种商品补到多少件 |
-| `clerk.cash_per_denomination` | 64 | 现金每种面额补到多少张 |
 | `clerk.restock_ticks` | 100 | 补货动作持续 tick |
 | `clerk.dawn_tick` | 23000 | 判定「清晨」的 tick（补货触发点） |
 | `clerk.move_timeout_ticks` | 600 | 走向工位/柜台超时 tick，超时传送 |
-| `clerk.rotate_after_restock` | true | 补货清算完是否换班（旧实体消失、当场重建“新一天”的实体，库存/现金沿用） |
+| `clerk.rotate_after_restock` | true | 补货完是否换班（旧实体消失、当场重建“新一天”的实体，库存沿用） |
 | `grant.first_join.enabled` | true | 首次进入是否发启动资金 |
 | `grant.note_value` | 100 | 启动资金单张面额 |
 | `grant.note_count` | 50 | 启动资金张数 |
@@ -125,6 +140,8 @@
 - `/steelcloud society clerk spawn treasury`｜`clerk spawn company <企业名|UUID>`｜`clerk list`｜`clerk restock <uuid>`｜`clerk remove <uuid>`
 - `/steelcloud society company create <名称> <起始资金>`｜`list`｜`license <企业>`｜`info <企业>`｜`assets <企业> add|remove <数量>`｜`stock <企业> <itemId> add|remove <数量>`｜`price <企业> <itemId> <价格>`
 - 企业参数统一支持「UUID 或企业名（忽略大小写）」，并带名称补全
+- `/steelcloud society trade [list]`：打印身边 8 格内售货员的货架与单价
+- `/steelcloud society trade buy <itemId> <数量>`：就近卖出，走与 GUI 相同的服务端逻辑（定价/收款/找零/扣货/入账）
 - `/steelcloud society config` 打印当前生效值
 - `/steelcloud society reload` 重读配置 + 白名单（同时把 `debug.sell_list` 的**运行时**开关重置回配置值）
 
