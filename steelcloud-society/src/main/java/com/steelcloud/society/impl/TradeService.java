@@ -120,8 +120,9 @@ public final class TradeService {
             return new Outcome(Status.PAYMENT_FAILED, item, count, total, price, describe(paid));
         }
 
-        // 付款已成功，后面必须把货交出去
+        // 付款已成功，后面必须把货交出去：一扣库存一交货，不能只做前者
         entity.setStock(item, available - count);
+        deliver(player, item, count);
 
         SteelCloudServices.find(MarketPriceService.class)
                 .ifPresent(market -> market.recordTrade(item, price));
@@ -140,6 +141,17 @@ public final class TradeService {
                 net.minecraft.registry.Registries.ITEM.getId(item), count, price, total,
                 entity.getUuid());
         return new Outcome(Status.SUCCESS, item, count, total, price, "");
+    }
+
+    /** 把商品交到买家手里；背包塞不下时由原版逻辑掉在脚下，不会凭空消失。 */
+    private static void deliver(ServerPlayerEntity player, Item item, int count) {
+        int maxStack = Math.max(1, item.getMaxCount());
+        int remaining = count;
+        while (remaining > 0) {
+            int chunk = Math.min(remaining, maxStack);
+            player.getInventory().offerOrDrop(new net.minecraft.item.ItemStack(item, chunk));
+            remaining -= chunk;
+        }
     }
 
     /** 把货架打到聊天栏：右键柜台与 {@code trade list} 共用。 */

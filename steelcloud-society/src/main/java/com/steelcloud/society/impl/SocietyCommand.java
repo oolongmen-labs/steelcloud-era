@@ -8,6 +8,11 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.currency.CurrencyService;
+import com.steelcloud.core.api.currency.CurrencySpec;
+import com.steelcloud.core.api.currency.PaymentResult;
+import com.steelcloud.core.api.currency.PaymentService;
+import com.steelcloud.core.api.economy.EconomyService;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.SalePolicyService;
 import com.steelcloud.core.api.society.CompanyRecord;
@@ -48,6 +53,7 @@ public final class SocietyCommand {
 
         society.then(clerk());
         society.then(trade());
+        society.then(money());
         society.then(company());
         society.then(policy());
         society.then(CommandManager.literal("reload").executes(ctx -> {
@@ -221,6 +227,67 @@ public final class SocietyCommand {
                             "白名单已重载，物品条目 " + n + " 项"), false);
                     return n;
                 }));
+    }
+
+    /**
+     * 钱相关的调试入口，等价于 GUI 里能看到/能做到的三件事：
+     * 看自己还有多少钱、看政府账上有多少钱、拿一笔测试用的钱。
+     */
+    private static LiteralArgumentBuilder<ServerCommandSource> money() {
+        return CommandManager.literal("money")
+                .then(CommandManager.literal("balance").executes(SocietyCommand::showBalance))
+                .then(CommandManager.literal("treasury").executes(SocietyCommand::showTreasury))
+                .then(CommandManager.literal("give")
+                        .then(CommandManager.argument("amount", LongArgumentType.longArg(1, 100_000))
+                                .executes(SocietyCommand::giveMoney)));
+    }
+
+    private static int showBalance(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        long account = 0L;
+        var economy = SteelCloudServices.find(EconomyService.class);
+        if (economy.isPresent() && economy.get().hasAccount(player.getUuid())) {
+            account = economy.get().getBalance(player.getUuid());
+        }
+        long cash = cashInHand(player);
+        final long acc = account;
+        final long hand = cash;
+        ctx.getSource().sendFeedback(() -> Text.literal(
+                "账面 " + acc + " CHB；手上现金 " + hand + " CHB；合计 " + (acc + hand)), false);
+        return 1;
+    }
+
+    private static int showTreasury(CommandContext<ServerCommandSource> ctx) {
+        var economy = SteelCloudServices.find(EconomyService.class);
+        long balance = economy.map(service -> {
+            service.ensureAccount(SocietyIds.GOVERNMENT);
+            return service.getBalance(SocietyIds.GOVERNMENT);
+        }).orElse(0L);
+        ctx.getSource().sendFeedback(() -> Text.literal("政府账户：" + balance + " CHB"), false);
+        return 1;
+    }
+
+    private static int giveMoney(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        long amount = LongArgumentType.getLong(ctx, "amount");
+        PaymentResult result = SteelCloudServices.get(PaymentService.class)
+                .refund(player, SocietyIds.CURRENCY, amount, "debug-give");
+        if (!(result instanceof PaymentResult.Success)) {
+            ctx.getSource().sendError(Text.literal("发放失败：" + TradeService.describe(result)));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal("已发放 " + amount + " CHB（现金）"), false);
+        return 1;
+    }
+
+    /** 手上现金总额，按当前货币的实物面额统计。 */
+    private static long cashInHand(ServerPlayerEntity player) {
+        CurrencySpec spec = SteelCloudServices.get(CurrencyService.class)
+                .getCurrency(SocietyIds.CURRENCY).orElse(null);
+        if (spec == null) {
+            return 0L;
+        }
+        return com.steelcloud.core.impl.currency.Wallet.scan(player.getInventory(), spec).totalValue();
     }
 
     /**
