@@ -140,6 +140,8 @@
 - `/steelcloud society clerk spawn treasury`｜`clerk spawn company <企业名|UUID>`｜`clerk list`｜`clerk restock <uuid>`｜`clerk remove <uuid>`
 - `/steelcloud society company create <名称> <起始资金>`｜`list`｜`license <企业>`｜`info <企业>`｜`assets <企业> add|remove <数量>`｜`stock <企业> <itemId> add|remove <数量>`｜`price <企业> <itemId> <价格>`
 - 企业参数统一支持「UUID 或企业名（忽略大小写）」，并带名称补全
+- `company create` 与物品栏「创建企业」按钮**完全等效**（同一份 `SocietyActions.createCompany`：同样的名称/资金校验、同样的从身上扣款、失败同样退款、执照同样带企业名）；`company create-free <名称> <起始资金>` 走同一用例但跳过扣款，供管理员造测试企业
+- `license` 与执照面板的「领取」同样共用 `SocietyActions.issueLicense`（同一套 `CompanyAccess.canOperate` 校验与执照 NBT）
 - `/steelcloud society trade [list]`：打印身边 8 格内售货员的货架与单价
 - `/steelcloud society trade buy <itemId> <数量>`：就近下单，走与 GUI 相同的服务端逻辑（定价/收款/找零/扣货/交货/入账）
 - `/steelcloud society money balance`｜`money treasury`｜`money give <数量>`：看自己账面+手上现金、看政府账户、领一笔测试现金

@@ -46,6 +46,7 @@
 /steelcloud society trade [list]                    # 身边 8 格售货员的货架与单价
 /steelcloud society trade buy <itemId> <数量>        # 就近下单，与服务端 GUI 同一条路径
 /steelcloud society company create <名称> <起始资金>
+/steelcloud society company create-free <名称> <资金>  # 同 create，但不从身上扣钱（管理员造测试企业）
 /steelcloud society company list | license <企业名|UUID>
 /steelcloud society company info <企业名|UUID>              # 资产 / 库存 / 所有者
 /steelcloud society company assets <企业> add|remove <数量>  # 改账面资产（测试用）

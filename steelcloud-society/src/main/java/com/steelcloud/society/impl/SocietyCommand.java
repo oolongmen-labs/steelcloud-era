@@ -148,6 +148,10 @@ public final class SocietyCommand {
                         .then(CommandManager.argument("name", StringArgumentType.word())
                                 .then(CommandManager.argument("capital", LongArgumentType.longArg(0))
                                         .executes(SocietyCommand::createCompany))))
+                .then(CommandManager.literal("create-free")
+                        .then(CommandManager.argument("name", StringArgumentType.word())
+                                .then(CommandManager.argument("capital", LongArgumentType.longArg(0))
+                                        .executes(SocietyCommand::createCompanyFree))))
                 .then(CommandManager.literal("list").executes(ctx -> {
                     var all = SteelCloudServices.get(CompanyService.class).getAll();
                     for (var c : all) {
@@ -545,25 +549,35 @@ public final class SocietyCommand {
     private static int giveLicense(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
         CompanyRecord c = resolveCompanyForPlayer(ctx, StringArgumentType.getString(ctx, "company"));
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-        player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(c.id(), c.name()));
-        ctx.getSource().sendFeedback(() -> Text.literal(
-                "已发放「" + c.name() + "」的营业执照"), false);
+        SocietyActions.Result result = SocietyActions.issueLicense(player, c.id());
+        if (!result.ok()) {
+            ctx.getSource().sendError(Text.literal(result.message()));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal(result.message()), false);
         return 1;
     }
 
+    /** 与 GUI「创建企业」完全等效：同样的校验、同样的扣款与退款。 */
     private static int createCompany(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        return createCompany(ctx, true);
+    }
+
+    /** 管理员造测试企业：与上面同一用例，只跳过“从玩家身上扣起始资金”这一步。 */
+    private static int createCompanyFree(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        return createCompany(ctx, false);
+    }
+
+    private static int createCompany(CommandContext<ServerCommandSource> ctx, boolean charge)
+            throws CommandSyntaxException {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-        String name = StringArgumentType.getString(ctx, "name");
-        long capital = LongArgumentType.getLong(ctx, "capital");
-        try {
-            UUID id = SteelCloudServices.get(CompanyService.class)
-                    .create(player.getUuid(), name, "", capital);
-            player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(id));
-            ctx.getSource().sendFeedback(() -> Text.literal("公司已创建：" + id), false);
-            return 1;
-        } catch (IllegalArgumentException e) {
-            ctx.getSource().sendError(Text.literal(e.getMessage()));
+        SocietyActions.Result result = SocietyActions.createCompany(player,
+                StringArgumentType.getString(ctx, "name"), LongArgumentType.getLong(ctx, "capital"), charge);
+        if (!result.ok()) {
+            ctx.getSource().sendError(Text.literal(result.message()));
             return 0;
         }
+        ctx.getSource().sendFeedback(() -> Text.literal(result.message()), false);
+        return 1;
     }
 }

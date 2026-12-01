@@ -1,14 +1,10 @@
 package com.steelcloud.society.net;
 
 import com.steelcloud.core.api.SteelCloudServices;
-import com.steelcloud.core.api.currency.PaymentResult;
-import com.steelcloud.core.api.currency.PaymentService;
 import com.steelcloud.core.api.society.CompanyRecord;
 import com.steelcloud.core.api.society.CompanyService;
-import com.steelcloud.society.SocietyConfig;
-import com.steelcloud.society.SocietyIds;
-import com.steelcloud.society.content.BusinessLicenseItem;
 import com.steelcloud.society.impl.CompanyAccess;
+import com.steelcloud.society.impl.SocietyActions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -56,65 +52,14 @@ public final class SocietyServerNet {
     }
 
     private static void createCompany(ServerPlayerEntity player, String rawName, long capital) {
-        SocietyConfig cfg = SocietyConfig.get();
-        String name = rawName == null ? "" : rawName.trim();
-        if (name.length() < cfg.companyNameMinLength || name.length() > cfg.companyNameMaxLength) {
-            SocietyNet.sendResult(player, false,
-                    "企业名需 " + cfg.companyNameMinLength + "-" + cfg.companyNameMaxLength + " 个字符");
-            return;
-        }
-        if (capital < cfg.companyMinCapital) {
-            SocietyNet.sendResult(player, false, "起始资金不能低于 " + cfg.companyMinCapital);
-            return;
-        }
-        CompanyService companies = SteelCloudServices.get(CompanyService.class);
-        if (companies.nameTaken(name)) {
-            SocietyNet.sendResult(player, false, "企业名「" + name + "」已被占用");
-            return;
-        }
-
-        PaymentService payments = SteelCloudServices.get(PaymentService.class);
-        PaymentResult paid = payments.payToVoid(player, SocietyIds.CURRENCY, capital, "company-create");
-        if (!(paid instanceof PaymentResult.Success)) {
-            SocietyNet.sendResult(player, false, describePaymentFailure(paid, capital));
-            return;
-        }
-
-        try {
-            UUID id = companies.create(player.getUuid(), name, "", capital);
-            player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(id, name));
-            SocietyNet.sendResult(player, true, "企业「" + name + "」已创建，营业执照已发放");
-        } catch (IllegalArgumentException e) {
-            // 建号失败就把钱退回去，别让玩家的钱凭空消失
-            payments.refund(player, SocietyIds.CURRENCY, capital, "company-create-refund");
-            SocietyNet.sendResult(player, false, "创建失败：" + e.getMessage() + "（资金已退还）");
-        }
+        // 与命令共用同一个用例：校验、扣款、退款、执照文案全部一致
+        SocietyActions.Result result = SocietyActions.createCompany(player, rawName, capital, true);
+        SocietyNet.sendResult(player, result.ok(), result.message());
     }
 
     private static void issueLicense(ServerPlayerEntity player, UUID companyId) {
-        CompanyRecord record = SteelCloudServices.get(CompanyService.class).get(companyId).orElse(null);
-        if (record == null) {
-            SocietyNet.sendResult(player, false, "该企业不存在");
-            return;
-        }
-        if (!CompanyAccess.canOperate(player, record)) {
-            SocietyNet.sendResult(player, false, "你不是「" + record.name() + "」的创建者");
-            return;
-        }
-        player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(record.id(), record.name()));
-        SocietyNet.sendResult(player, true, "已发放「" + record.name() + "」的营业执照");
+        SocietyActions.Result result = SocietyActions.issueLicense(player, companyId);
+        SocietyNet.sendResult(player, result.ok(), result.message());
     }
 
-    private static String describePaymentFailure(PaymentResult result, long amount) {
-        if (result instanceof PaymentResult.InsufficientFunds f) {
-            return "现金不够：需要 " + f.required() + "，身上只有 " + f.available();
-        }
-        if (result instanceof PaymentResult.CannotMakeChange c) {
-            return "找零找不开（最多能付 " + c.maxPayable() + "）";
-        }
-        if (result instanceof PaymentResult.AmountTooLarge t) {
-            return "金额超过单次上限 " + t.limit();
-        }
-        return "支付失败（" + amount + " CHB）";
-    }
 }
