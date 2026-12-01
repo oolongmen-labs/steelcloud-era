@@ -7,17 +7,19 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
-import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.World;
 
 import java.util.LinkedHashMap;
@@ -50,7 +52,6 @@ public class SalespersonEntity extends PathAwareEntity {
             DataTracker.registerData(SalespersonEntity.class, TrackedDataHandlerRegistry.BLOCK_POS);
 
     private final Map<Item, Integer> stock = new LinkedHashMap<>();
-    private final SimpleInventory cash = new SimpleInventory(6);
 
     private Phase phase = Phase.IDLE;
     private long restockEndTick;
@@ -87,6 +88,23 @@ public class SalespersonEntity extends PathAwareEntity {
     @Override
     public boolean isCollidable() {
         return false;
+    }
+
+    /**
+     * 右键柜台：把货架与单价清单打到聊天栏。
+     *
+     * <p>真实的交易界面在 GUI 批次接入；这里先保证交易、定价、入账逻辑能被命令与右键完整调试。
+     */
+    @Override
+    public ActionResult interactMob(PlayerEntity player, Hand hand) {
+        if (this.getWorld().isClient || hand != Hand.MAIN_HAND) {
+            return ActionResult.PASS;
+        }
+        if (!(player instanceof ServerPlayerEntity server)) {
+            return ActionResult.PASS;
+        }
+        com.steelcloud.society.impl.TradeService.sendShelf(server, this);
+        return ActionResult.SUCCESS;
     }
 
     @Override
@@ -172,10 +190,6 @@ public class SalespersonEntity extends PathAwareEntity {
         }
     }
 
-    public SimpleInventory cashInventory() {
-        return cash;
-    }
-
     @Override
     public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
@@ -194,20 +208,6 @@ public class SalespersonEntity extends PathAwareEntity {
             stockList.add(c);
         }
         nbt.put(SocietyIds.NBT_STOCK, stockList);
-
-        NbtList cashList = new NbtList();
-        for (int i = 0; i < cash.size(); i++) {
-            ItemStack stack = cash.getStack(i);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            NbtCompound c = new NbtCompound();
-            c.putString("Item", Registries.ITEM.getId(stack.getItem()).toString());
-            c.putInt("Count", stack.getCount());
-            c.putInt(SocietyIds.NBT_CASH + "Value", stack.getOrCreateNbt().getInt(com.steelcloud.core.api.NbtKeys.DENOMINATION));
-            cashList.add(c);
-        }
-        nbt.put(SocietyIds.NBT_CASH, cashList);
 
         nbt.putLong(SocietyIds.NBT_RESTOCK_DAY, lastRestockDay);
         nbt.putString(SocietyIds.NBT_PHASE, phase.name());
@@ -245,28 +245,6 @@ public class SalespersonEntity extends PathAwareEntity {
             if (item != Items.AIR) {
                 stock.put(item, c.getInt("Count"));
             }
-        }
-
-        for (int i = 0; i < cash.size(); i++) {
-            cash.setStack(i, ItemStack.EMPTY);
-        }
-        NbtList cashList = nbt.getList(SocietyIds.NBT_CASH, NbtElement.COMPOUND_TYPE);
-        for (int i = 0; i < cashList.size() && i < cash.size(); i++) {
-            NbtCompound c = cashList.getCompound(i);
-            Identifier id = Identifier.tryParse(c.getString("Item"));
-            if (id == null) {
-                continue;
-            }
-            Item item = Registries.ITEM.get(id);
-            if (item == Items.AIR) {
-                continue;
-            }
-            ItemStack stack = new ItemStack(item, c.getInt("Count"));
-            int denom = c.getInt(SocietyIds.NBT_CASH + "Value");
-            if (denom > 0) {
-                stack.getOrCreateNbt().putInt(com.steelcloud.core.api.NbtKeys.DENOMINATION, denom);
-            }
-            cash.setStack(i, stack);
         }
 
         lastRestockDay = nbt.getLong(SocietyIds.NBT_RESTOCK_DAY);
@@ -363,24 +341,6 @@ public class SalespersonEntity extends PathAwareEntity {
 
     public boolean isRestocking() {
         return phase == Phase.RESTOCKING;
-    }
-
-    public long cashValue() {
-        com.steelcloud.core.api.currency.CurrencySpec spec =
-                com.steelcloud.core.api.SteelCloudServices
-                        .get(com.steelcloud.core.api.currency.CurrencyService.class)
-                        .getCurrency(SocietyIds.CURRENCY).orElse(null);
-        if (spec == null) {
-            return 0L;
-        }
-        long sum = 0;
-        for (int i = 0; i < cash.size(); i++) {
-            ItemStack stack = cash.getStack(i);
-            if (!stack.isEmpty()) {
-                sum += (long) spec.denominationValueOf(stack) * stack.getCount();
-            }
-        }
-        return sum;
     }
 
     public long phaseStartTick() {
