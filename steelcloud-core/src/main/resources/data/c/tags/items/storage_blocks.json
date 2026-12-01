@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:storage_blocks/scorched_steel",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/aluminum",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/aluminum_alloy",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/bamboo_alloy",
+      "required": false
+    }
+  ]
+}
