@@ -56,7 +56,7 @@
 
 1. **校验**：库存够不够、单价是否已知、单笔金额是否超上限（10 万）
 2. **收款**：`PaymentService.payToVoidWithChange()` —— 先试精确支付；凑不出时取“身上能凑出的最小金额 v ≥ 应付”，收走 v、由系统凭空铸造 `v − 应付` 作为找零
-3. **扣货**：`entity.setStock(item, 库存 − 数量)`
+3. **扣货 + 交货**：`entity.setStock(item, 库存 − 数量)`，同时把商品塞进买家背包（塞不下由原版逻辑掉在脚下）
 4. **入账**：政府柜台 → 政府账户；企业柜台 → 企业资产。**净额恒为“单价 × 数量”**
 5. **记录**：成交价写入 `MarketPriceService.recordTrade`，作为后续均价样本
 
@@ -141,7 +141,8 @@
 - `/steelcloud society company create <名称> <起始资金>`｜`list`｜`license <企业>`｜`info <企业>`｜`assets <企业> add|remove <数量>`｜`stock <企业> <itemId> add|remove <数量>`｜`price <企业> <itemId> <价格>`
 - 企业参数统一支持「UUID 或企业名（忽略大小写）」，并带名称补全
 - `/steelcloud society trade [list]`：打印身边 8 格内售货员的货架与单价
-- `/steelcloud society trade buy <itemId> <数量>`：就近卖出，走与 GUI 相同的服务端逻辑（定价/收款/找零/扣货/入账）
+- `/steelcloud society trade buy <itemId> <数量>`：就近下单，走与 GUI 相同的服务端逻辑（定价/收款/找零/扣货/交货/入账）
+- `/steelcloud society money balance`｜`money treasury`｜`money give <数量>`：看自己账面+手上现金、看政府账户、领一笔测试现金
 - `/steelcloud society config` 打印当前生效值
 - `/steelcloud society reload` 重读配置 + 白名单（同时把 `debug.sell_list` 的**运行时**开关重置回配置值）
 
