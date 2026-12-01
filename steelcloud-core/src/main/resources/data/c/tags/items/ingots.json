@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:ingots/steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/scorched_steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/aluminum",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/aluminum_alloy",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/bamboo_alloy",
+      "required": false
+    }
+  ]
+}
