@@ -26,9 +26,22 @@ public interface PaymentService {
     PaymentResult payToInventory(ServerPlayerEntity payer, Inventory payeeInv,
                                  Vec3d payeeDropPos, Identifier currencyId, long amount);
 
-    /** 玩家 → 系统（钱消失）。 */
+    /** 玩家 → 系统（钱消失）。要求精确支付，凑不出恰好 amount 视为失败。 */
     PaymentResult payToVoid(ServerPlayerEntity payer, Identifier currencyId,
                             long amount, String reason);
+
+    /**
+     * 玩家 → 系统（钱消失），允许多付找零。
+     *
+     * <p>与 {@link #payToVoid} 的区别：玩家凑不出恰好 {@code amount} 时，取“能凑出的最小金额
+     * v ≥ amount”，收走 v、再由系统凭空铸造 (v - amount) 作为找零还给玩家。
+     * 净收恒为 {@code amount}，因此调用方不需要关心 v 与找零的中间值。
+     *
+     * <p>用于售货员这类没有实体钱箱的收款方：钱不留存在任何人手里，直接熔毁，
+     * 营业收入另行记入账本。若面额阶梯不含 1 且差额不可表示，返回 {@code CannotMakeChange}。
+     */
+    PaymentResult payToVoidWithChange(ServerPlayerEntity payer, Identifier currencyId,
+                                      long amount, String reason);
 
     /** 系统 → 玩家（凭空生成）。 */
     PaymentResult refund(ServerPlayerEntity payee, Identifier currencyId,
