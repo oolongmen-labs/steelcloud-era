@@ -85,6 +85,6 @@ public class SalespersonServiceImpl implements SalespersonService {
 
     private static SalespersonSnapshot snapshot(SalespersonEntity e) {
         return new SalespersonSnapshot(e.getUuid(), e.department(), e.companyId().orElse(null),
-                e.workstation(), e.counter(), e.isRestocking(), e.cashValue(), e.stock().size());
+                e.workstation(), e.counter(), e.isRestocking(), e.stock().size());
     }
 }

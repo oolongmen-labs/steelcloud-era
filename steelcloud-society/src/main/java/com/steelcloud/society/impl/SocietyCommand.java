@@ -1,5 +1,6 @@
 package com.steelcloud.society.impl;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -15,11 +16,16 @@ import com.steelcloud.core.api.society.SalespersonService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
+import com.steelcloud.society.entity.SalespersonEntity;
 import com.steelcloud.society.net.SocietyNet;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.entity.Entity;
+import net.minecraft.item.Item;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -41,6 +47,7 @@ public final class SocietyCommand {
                 .requires(src -> src.hasPermissionLevel(2));
 
         society.then(clerk());
+        society.then(trade());
         society.then(company());
         society.then(policy());
         society.then(CommandManager.literal("reload").executes(ctx -> {
@@ -216,6 +223,93 @@ public final class SocietyCommand {
                 }));
     }
 
+    /**
+     * 交易调试入口：{@code /steelcloud society trade [list]} 看货架，{@code trade buy <物品> <数量>} 下单。
+     *
+     * <p>服务端交易逻辑（{@link TradeService}）与 GUI 走的是同一条路径，所以这里下单能完整验证
+     * 定价、收款、找零、扣库存、入账五件事，GUI 上线后命令仍保留作回归手段。
+     */
+    private static LiteralArgumentBuilder<ServerCommandSource> trade() {
+        LiteralArgumentBuilder<ServerCommandSource> trade = CommandManager.literal("trade")
+                .executes(SocietyCommand::shelf)
+                .then(CommandManager.literal("list").executes(SocietyCommand::shelf))
+                .then(CommandManager.literal("buy")
+                        .then(CommandManager.argument("item", StringArgumentType.string())
+                                .suggests((ctx, builder) -> {
+                                    SalespersonEntity clerk = nearestClerkQuietly(ctx.getSource());
+                                    if (clerk != null) {
+                                        clerk.stock().keySet().forEach(item ->
+                                                builder.suggest(Registries.ITEM.getId(item).toString()));
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 4096))
+                                        .executes(SocietyCommand::buy))));
+        return trade;
+    }
+
+    private static int shelf(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        SalespersonEntity clerk = nearestClerk(ctx.getSource());
+        if (clerk == null) {
+            ctx.getSource().sendError(Text.literal("附近 8 格内没有售货员"));
+            return 0;
+        }
+        TradeService.sendShelf(player, clerk);
+        return 1;
+    }
+
+    private static int buy(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        SalespersonEntity clerk = nearestClerk(ctx.getSource());
+        if (clerk == null) {
+            ctx.getSource().sendError(Text.literal("附近 8 格内没有售货员"));
+            return 0;
+        }
+        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
+        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
+        if (item == net.minecraft.item.Items.AIR) {
+            ctx.getSource().sendError(Text.literal("未知物品：" + StringArgumentType.getString(ctx, "item")));
+            return 0;
+        }
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        TradeService.Outcome outcome = TradeService.buy(player, clerk, item, count);
+        if (!outcome.ok()) {
+            ctx.getSource().sendError(Text.literal("交易失败：" + outcome.detail()));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal("成交 " + outcome.count() + " 件，单价 "
+                + outcome.unitPrice() + "，合计 " + outcome.total()
+                + "（剩余库存 " + clerk.stockOf(item) + "）"), false);
+        return 1;
+    }
+
+    /** 最近 8 格内的售货员；没有返回 null。 */
+    private static SalespersonEntity nearestClerk(ServerCommandSource source) throws CommandSyntaxException {
+        ServerPlayerEntity player = source.getPlayerOrThrow();
+        return nearestClerk(player);
+    }
+
+    private static SalespersonEntity nearestClerkQuietly(ServerCommandSource source) {
+        ServerPlayerEntity player = source.getPlayer();
+        return player == null ? null : nearestClerk(player);
+    }
+
+    private static SalespersonEntity nearestClerk(ServerPlayerEntity player) {
+        SalespersonEntity best = null;
+        double bestDistance = 64.0D; // 8 格
+        for (Entity entity : player.getServerWorld().iterateEntities()) {
+            if (entity instanceof SalespersonEntity clerk) {
+                double distance = clerk.squaredDistanceTo(player);
+                if (distance <= bestDistance) {
+                    bestDistance = distance;
+                    best = clerk;
+                }
+            }
+        }
+        return best;
+    }
+
     private static int spawnClerk(CommandContext<ServerCommandSource> ctx, String department,
                                    String companyRaw) throws CommandSyntaxException {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
@@ -363,7 +457,7 @@ public final class SocietyCommand {
             ctx.getSource().sendFeedback(() -> Text.literal(s.id() + " | " + s.department()
                     + " | 工位 " + s.workstation().toShortString()
                     + " | 柜台 " + s.counter().toShortString()
-                    + " | 现金 " + s.cashValue()), false);
+                    + " | 在售 " + s.stockKinds() + " 种"), false);
         }
         return list.size();
     }
