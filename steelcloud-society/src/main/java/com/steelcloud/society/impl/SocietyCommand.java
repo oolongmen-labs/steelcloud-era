@@ -38,9 +38,25 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
-/** 社会模块调试命令：/steelcloud society ... */
+/**
+ * 社会模块调试命令：/steelcloud society ...
+ *
+ * <p>文案策略：调试命令暂时不做语言文件，直接**中英双语硬编码**（中文为主、灰色英文跟在后面），
+ * 这样任何人看日志都能读懂，也不会因为客户端语言不同而对不上。玩家玩法文案仍在
+ * {@code lang/*.json}，由 {@link SocietyActions} 统一给出。
+ */
 public final class SocietyCommand {
     private SocietyCommand() {}
+
+    /** 调试输出：一行里同时给中文与英文，英文用灰色区分。 */
+    private static Text bi(String zh, String en) {
+        return Text.literal(zh).append(Text.literal(" §8/ §7" + en));
+    }
+
+    /** 调试输出：双语前缀 + 一段可翻译明细（例如支付失败原因）。 */
+    private static Text biAppend(String zh, String en, Text detail) {
+        return bi(zh, en).copy().append(detail);
+    }
 
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
@@ -60,8 +76,9 @@ public final class SocietyCommand {
             SocietyConfig cfg = SocietyConfig.reload();
             DebugFlags.syncFromConfig();
             int n = SteelCloudServices.get(SalePolicyService.class).reload();
-            ctx.getSource().sendFeedback(() -> Text.literal(
-                    "配置已重载；白名单物品 " + n + " 项（market.window=" + cfg.marketWindow + "）"), false);
+            ctx.getSource().sendFeedback(() -> bi(
+                    "配置已重载；白名单物品 " + n + " 项（market.window=" + cfg.marketWindow + "）",
+                    "Config reloaded; whitelisted " + n + " items (market.window=" + cfg.marketWindow + ")"), false);
             return n;
         }));
         society.then(CommandManager.literal("config").executes(ctx -> {
@@ -73,22 +90,25 @@ public final class SocietyCommand {
         society.then(CommandManager.literal("debug")
                 .then(CommandManager.literal("known").executes(ctx -> {
                     int n = SteelCloudServices.get(ItemKnowledgeService.class).knownCount();
-                    ctx.getSource().sendFeedback(() -> Text.literal("已知物品：" + n), false);
+                    ctx.getSource().sendFeedback(() -> bi("已知物品：" + n, "Known items: " + n), false);
                     return n;
                 }))
                 .then(CommandManager.literal("sell")
                         .executes(ctx -> {
-                            ctx.getSource().sendFeedback(() -> Text.literal(
+                            ctx.getSource().sendFeedback(() -> bi(
                                     "售卖列表调试：" + (DebugFlags.sellList() ? "开" : "关")
-                                            + "（/steelcloud society debug sell on|off）"), false);
+                                            + "（/steelcloud society debug sell on|off）",
+                                    "Sell-list debug: " + (DebugFlags.sellList() ? "on" : "off")
+                                            + " (/steelcloud society debug sell on|off)"), false);
                             return 1;
                         })
                         .then(CommandManager.literal("on").executes(ctx -> setSellDebug(ctx, true)))
                         .then(CommandManager.literal("off").executes(ctx -> setSellDebug(ctx, false))))
                 .then(CommandManager.literal("highlight")
                         .executes(ctx -> {
-                            ctx.getSource().sendFeedback(() -> Text.literal(
-                                    "方块高亮：/steelcloud society debug highlight on|off（仅对自己生效）"), false);
+                            ctx.getSource().sendFeedback(() -> bi(
+                                    "方块高亮：/steelcloud society debug highlight on|off（仅对自己生效）",
+                                    "Block highlight: /steelcloud society debug highlight on|off (self only)"), false);
                             return 1;
                         })
                         .then(CommandManager.literal("on").executes(ctx -> setHighlight(ctx, true)))
@@ -99,9 +119,11 @@ public final class SocietyCommand {
 
     private static int setSellDebug(CommandContext<ServerCommandSource> ctx, boolean on) {
         DebugFlags.setSellList(on);
-        ctx.getSource().sendFeedback(() -> Text.literal(
+        ctx.getSource().sendFeedback(() -> bi(
                 "售卖列表调试已" + (on ? "开启" : "关闭")
-                        + "（日志前缀 [sell-debug]，不影响玩法；/reload 会回到配置 debug.sell_list）"), true);
+                        + "（日志前缀 [sell-debug]，不影响玩法；/reload 会回到配置 debug.sell_list）",
+                "Sell-list debug " + (on ? "enabled" : "disabled")
+                        + " (log prefix [sell-debug]; /reload restores debug.sell_list)"), true);
         return 1;
     }
 
@@ -110,8 +132,10 @@ public final class SocietyCommand {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
         DebugFlags.setHighlighted(player.getUuid(), on);
         SocietyNet.sendHighlight(player, on);
-        ctx.getSource().sendFeedback(() -> Text.literal(
-                on ? "已在该玩家视角中高亮售货员的工作方块与柜台（附魔纹理）" : "已关闭方块高亮"), false);
+        ctx.getSource().sendFeedback(() -> bi(
+                on ? "已在该玩家视角中高亮售货员的工作方块与柜台（附魔纹理）" : "已关闭方块高亮",
+                on ? "Highlighted clerk workstation and counter (enchanted glint)"
+                        : "Block highlight off"), false);
         return 1;
     }
 
@@ -156,8 +180,8 @@ public final class SocietyCommand {
                     var all = SteelCloudServices.get(CompanyService.class).getAll();
                     for (var c : all) {
                         ctx.getSource().sendFeedback(() -> Text.literal(
-                                c.name() + " | 资产 " + c.assets() + " | 所有者 " + c.owner()
-                                        + (CompanyAccess.isTest(c) ? " | 测试企业（OP 共管）" : "")
+                                c.name() + " | 资产/assets " + c.assets() + " | 所有者/owner " + c.owner()
+                                        + (CompanyAccess.isTest(c) ? " | 测试企业/test company（OP 共管/shared）" : "")
                                         + " | id " + c.id()),
                                 false);
                     }
@@ -203,8 +227,9 @@ public final class SocietyCommand {
                                 .executes(ctx -> {
                                     Identifier id = IdentifierArgumentType.getIdentifier(ctx, "itemId");
                                     SteelCloudServices.get(SalePolicyService.class).addItem(id);
-                                    ctx.getSource().sendFeedback(() -> Text.literal(
-                                            "已加入白名单（仅本次运行）：" + id), false);
+                                    ctx.getSource().sendFeedback(() -> bi(
+                                            "已加入白名单（仅本次运行）：" + id,
+                                            "Added to whitelist (this session only): " + id), false);
                                     return 1;
                                 })))
                 .then(CommandManager.literal("remove")
@@ -212,14 +237,17 @@ public final class SocietyCommand {
                                 .executes(ctx -> {
                                     Identifier id = IdentifierArgumentType.getIdentifier(ctx, "itemId");
                                     boolean ok = SteelCloudServices.get(SalePolicyService.class).removeItem(id);
-                                    ctx.getSource().sendFeedback(() -> Text.literal(
-                                            ok ? "已从白名单移除：" + id : "该 id 不在白名单里：" + id), false);
+                                    ctx.getSource().sendFeedback(() -> bi(
+                                            ok ? "已从白名单移除：" + id : "该 id 不在白名单里：" + id,
+                                            ok ? "Removed from whitelist: " + id
+                                                    : "Id not whitelisted: " + id), false);
                                     return ok ? 1 : 0;
                                 })))
                 .then(CommandManager.literal("list").executes(ctx -> {
                     var items = SteelCloudServices.get(SalePolicyService.class).whitelistedItems();
-                    ctx.getSource().sendFeedback(() -> Text.literal(
-                            "白名单物品共 " + items.size() + " 项"), false);
+                    ctx.getSource().sendFeedback(() -> bi(
+                            "白名单物品共 " + items.size() + " 项",
+                            "Whitelisted items: " + items.size()), false);
                     for (Identifier id : items) {
                         ctx.getSource().sendFeedback(() -> Text.literal("  " + id), false);
                     }
@@ -227,8 +255,9 @@ public final class SocietyCommand {
                 }))
                 .then(CommandManager.literal("reload").executes(ctx -> {
                     int n = SteelCloudServices.get(SalePolicyService.class).reload();
-                    ctx.getSource().sendFeedback(() -> Text.literal(
-                            "白名单已重载，物品条目 " + n + " 项"), false);
+                    ctx.getSource().sendFeedback(() -> bi(
+                            "白名单已重载，物品条目 " + n + " 项",
+                            "Whitelist reloaded: " + n + " items"), false);
                     return n;
                 }));
     }
@@ -256,8 +285,9 @@ public final class SocietyCommand {
         long cash = cashInHand(player);
         final long acc = account;
         final long hand = cash;
-        ctx.getSource().sendFeedback(() -> Text.literal(
-                "账面 " + acc + " CHB；手上现金 " + hand + " CHB；合计 " + (acc + hand)), false);
+        ctx.getSource().sendFeedback(() -> bi(
+                "账面 " + acc + " CHB；手上现金 " + hand + " CHB；合计 " + (acc + hand),
+                "Account " + acc + " CHB; cash " + hand + " CHB; total " + (acc + hand)), false);
         return 1;
     }
 
@@ -267,7 +297,8 @@ public final class SocietyCommand {
             service.ensureAccount(SocietyIds.GOVERNMENT);
             return service.getBalance(SocietyIds.GOVERNMENT);
         }).orElse(0L);
-        ctx.getSource().sendFeedback(() -> Text.literal("政府账户：" + balance + " CHB"), false);
+        ctx.getSource().sendFeedback(() -> bi("政府账户：" + balance + " CHB",
+                "Treasury: " + balance + " CHB"), false);
         return 1;
     }
 
@@ -277,10 +308,11 @@ public final class SocietyCommand {
         PaymentResult result = SteelCloudServices.get(PaymentService.class)
                 .refund(player, SocietyIds.CURRENCY, amount, "debug-give");
         if (!(result instanceof PaymentResult.Success)) {
-            ctx.getSource().sendError(Text.literal("发放失败：" + TradeService.describe(result)));
+            ctx.getSource().sendError(biAppend("发放失败：", "Grant failed: ", TradeService.describe(result)));
             return 0;
         }
-        ctx.getSource().sendFeedback(() -> Text.literal("已发放 " + amount + " CHB（现金）"), false);
+        ctx.getSource().sendFeedback(() -> bi("已发放 " + amount + " CHB（现金）",
+                "Granted " + amount + " CHB (cash)"), false);
         return 1;
     }
 
@@ -323,7 +355,7 @@ public final class SocietyCommand {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
         SalespersonEntity clerk = nearestClerk(ctx.getSource());
         if (clerk == null) {
-            ctx.getSource().sendError(Text.literal("附近 8 格内没有售货员"));
+            ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
             return 0;
         }
         TradeService.sendShelf(player, clerk);
@@ -334,24 +366,27 @@ public final class SocietyCommand {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
         SalespersonEntity clerk = nearestClerk(ctx.getSource());
         if (clerk == null) {
-            ctx.getSource().sendError(Text.literal("附近 8 格内没有售货员"));
+            ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
             return 0;
         }
         Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
         Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
         if (item == net.minecraft.item.Items.AIR) {
-            ctx.getSource().sendError(Text.literal("未知物品：" + StringArgumentType.getString(ctx, "item")));
+            ctx.getSource().sendError(bi("未知物品：" + StringArgumentType.getString(ctx, "item"),
+                    "Unknown item: " + StringArgumentType.getString(ctx, "item")));
             return 0;
         }
         int count = IntegerArgumentType.getInteger(ctx, "count");
         TradeService.Outcome outcome = TradeService.buy(player, clerk, item, count);
         if (!outcome.ok()) {
-            ctx.getSource().sendError(Text.literal("交易失败：" + outcome.detail()));
+            ctx.getSource().sendError(biAppend("交易失败：", "Trade failed: ", outcome.detail()));
             return 0;
         }
-        ctx.getSource().sendFeedback(() -> Text.literal("成交 " + outcome.count() + " 件，单价 "
-                + outcome.unitPrice() + "，合计 " + outcome.total()
-                + "（剩余库存 " + clerk.stockOf(item) + "）"), false);
+        ctx.getSource().sendFeedback(() -> bi("成交 " + outcome.count() + " 件，单价 "
+                        + outcome.unitPrice() + "，合计 " + outcome.total()
+                        + "（剩余库存 " + clerk.stockOf(item) + "）",
+                "Bought " + outcome.count() + " @ " + outcome.unitPrice()
+                        + " = " + outcome.total() + " (stock left " + clerk.stockOf(item) + ")"), false);
         return 1;
     }
 
@@ -396,13 +431,13 @@ public final class SocietyCommand {
         UUID id = SteelCloudServices.get(SalespersonService.class)
                 .spawn(player.getServerWorld(), workstation, counter, department, companyId);
         if (id == null) {
-            ctx.getSource().sendError(Text.literal("生成失败"));
+            ctx.getSource().sendError(bi("生成失败", "Spawn failed"));
             return 0;
         }
         String owner = SocietyIds.DEPT_COMPANY.equals(department)
-                ? "企业 " + companyId : "政府";
-        ctx.getSource().sendFeedback(() -> Text.literal("已生成售货员 " + id + "（归属：" + owner + "）"),
-                false);
+                ? "company " + companyId : "government";
+        ctx.getSource().sendFeedback(() -> bi("已生成售货员 " + id + "（归属：" + owner + "）",
+                "Spawned salesperson " + id + " (owner: " + owner + ")"), false);
         return 1;
     }
 
@@ -422,16 +457,19 @@ public final class SocietyCommand {
         Optional<CompanyRecord> found = ((CompanyServiceImpl) SteelCloudServices.get(CompanyService.class))
                 .resolve(raw);
         if (found.isEmpty()) {
-            StringBuilder sb = new StringBuilder("找不到企业「" + raw + "」，现有：");
+            StringBuilder sb = new StringBuilder();
             for (CompanyRecord r : SteelCloudServices.get(CompanyService.class).getAll()) {
                 sb.append(r.name()).append(' ');
             }
-            throw new net.minecraft.command.CommandException(Text.literal(sb.toString().trim()));
+            throw new net.minecraft.command.CommandException(
+                    bi("找不到企业「" + raw + "」，现有：", "Company not found: " + raw + "; existing: ")
+                            .copy().append(Text.literal(sb.toString().trim())));
         }
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
         if (!CompanyAccess.canOperate(player, found.get())) {
             throw new net.minecraft.command.CommandException(
-                    Text.literal("你不是「" + found.get().name() + "」的创建者，不能操作它"));
+                    bi("你不是「" + found.get().name() + "」的创建者，不能操作它",
+                            "You are not the founder of " + found.get().name()));
         }
         return found.get();
     }
@@ -454,8 +492,8 @@ public final class SocietyCommand {
         final int total = stockTotal;
         final String head = stock.toString().trim();
         ctx.getSource().sendFeedback(() -> Text.literal(
-                "企业 " + c.name() + "｜id " + c.id() + "｜所有者 " + c.owner()
-                        + "｜账面资产 " + c.assets() + "｜库存 " + total + " 件"
+                "企业/company " + c.name() + "｜id " + c.id() + "｜所有者/owner " + c.owner()
+                        + "｜账面资产/assets " + c.assets() + "｜库存/stock " + total
                         + (head.isEmpty() ? "" : "（" + head + "…）")), false);
         return 1;
     }
@@ -468,9 +506,11 @@ public final class SocietyCommand {
                 ? SteelCloudServices.get(CompanyService.class).depositAssets(c.id(), amount)
                 : SteelCloudServices.get(CompanyService.class).withdrawAssets(c.id(), amount);
         long now = SteelCloudServices.get(CompanyService.class).assets(c.id());
-        ctx.getSource().sendFeedback(() -> Text.literal(
+        ctx.getSource().sendFeedback(() -> bi(
                 (ok ? "已" : "未") + (add ? "增加" : "减少") + " " + amount
-                        + "，当前账面资产 " + now), false);
+                        + "，当前账面资产 " + now,
+                (ok ? "Done: " : "Failed: ") + (add ? "added " : "removed ") + amount
+                        + ", assets now " + now), false);
         return ok ? 1 : 0;
     }
 
@@ -481,15 +521,17 @@ public final class SocietyCommand {
         int count = (int) Math.min(Integer.MAX_VALUE, LongArgumentType.getLong(ctx, "count"));
         net.minecraft.item.Item item = net.minecraft.registry.Registries.ITEM.get(itemId);
         if (item == net.minecraft.item.Items.AIR) {
-            ctx.getSource().sendError(Text.literal("未知物品：" + itemId));
+            ctx.getSource().sendError(bi("未知物品：" + itemId, "Unknown item: " + itemId));
             return 0;
         }
         var service = SteelCloudServices.get(CompanyService.class);
         boolean ok = add ? service.addStock(c.id(), item, count) : service.removeStock(c.id(), item, count);
         int now = service.stockOf(c.id(), item);
-        ctx.getSource().sendFeedback(() -> Text.literal(
+        ctx.getSource().sendFeedback(() -> bi(
                 (ok ? "已" : "未") + (add ? "入" : "出") + "库 " + itemId + " ×" + count
-                        + "，当前 " + now), false);
+                        + "，当前 " + now,
+                (ok ? "Stocked " : "Failed to stock ") + itemId + " ×" + count
+                        + ", now " + now), false);
         return ok ? 1 : 0;
     }
 
@@ -499,12 +541,13 @@ public final class SocietyCommand {
         long price = LongArgumentType.getLong(ctx, "price");
         net.minecraft.item.Item item = net.minecraft.registry.Registries.ITEM.get(itemId);
         if (item == net.minecraft.item.Items.AIR) {
-            ctx.getSource().sendError(Text.literal("未知物品：" + itemId));
+            ctx.getSource().sendError(bi("未知物品：" + itemId, "Unknown item: " + itemId));
             return 0;
         }
         SteelCloudServices.get(CompanyService.class).setPrice(c.id(), item, price);
-        ctx.getSource().sendFeedback(() -> Text.literal(
-                "已设 " + c.name() + " 的 " + itemId + " 自定价为 " + price), false);
+        ctx.getSource().sendFeedback(() -> bi(
+                "已设 " + c.name() + " 的 " + itemId + " 自定价为 " + price,
+                "Set price of " + itemId + " for " + c.name() + " to " + price), false);
         return 1;
     }
 
@@ -513,22 +556,24 @@ public final class SocietyCommand {
         try {
             id = UUID.fromString(StringArgumentType.getString(ctx, "id"));
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendError(Text.literal("UUID 格式不对"));
+            ctx.getSource().sendError(bi("UUID 格式不对", "Malformed UUID"));
             return 0;
         }
         boolean ok = SteelCloudServices.get(SalespersonService.class).remove(id);
-        ctx.getSource().sendFeedback(() -> Text.literal(ok ? "已移除售货员 " + id : "未找到该售货员"), false);
+        ctx.getSource().sendFeedback(() -> bi(ok ? "已移除售货员 " + id : "未找到该售货员",
+                ok ? "Removed salesperson " + id : "Salesperson not found"), false);
         return ok ? 1 : 0;
     }
 
     private static int listClerks(CommandContext<ServerCommandSource> ctx) {
         var list = SteelCloudServices.get(SalespersonService.class).list();
-        ctx.getSource().sendFeedback(() -> Text.literal("售货员共 " + list.size() + " 个"), false);
+        ctx.getSource().sendFeedback(() -> bi("售货员共 " + list.size() + " 个",
+                "Salespersons: " + list.size()), false);
         for (var s : list) {
             ctx.getSource().sendFeedback(() -> Text.literal(s.id() + " | " + s.department()
-                    + " | 工位 " + s.workstation().toShortString()
-                    + " | 柜台 " + s.counter().toShortString()
-                    + " | 在售 " + s.stockKinds() + " 种"), false);
+                    + " | 工位/workstation " + s.workstation().toShortString()
+                    + " | 柜台/counter " + s.counter().toShortString()
+                    + " | 在售/on-sale " + s.stockKinds()), false);
         }
         return list.size();
     }
@@ -538,11 +583,12 @@ public final class SocietyCommand {
         try {
             id = UUID.fromString(StringArgumentType.getString(ctx, "id"));
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendError(Text.literal("UUID 格式不对"));
+            ctx.getSource().sendError(bi("UUID 格式不对", "Malformed UUID"));
             return 0;
         }
         boolean ok = SteelCloudServices.get(SalespersonService.class).restockNow(id);
-        ctx.getSource().sendFeedback(() -> Text.literal(ok ? "已补货" : "未找到该售货员"), false);
+        ctx.getSource().sendFeedback(() -> bi(ok ? "已补货" : "未找到该售货员",
+                ok ? "Restocked" : "Salesperson not found"), false);
         return ok ? 1 : 0;
     }
 
@@ -551,10 +597,10 @@ public final class SocietyCommand {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
         SocietyActions.Result result = SocietyActions.issueLicense(player, c.id());
         if (!result.ok()) {
-            ctx.getSource().sendError(Text.literal(result.message()));
+            ctx.getSource().sendError(result.text());
             return 0;
         }
-        ctx.getSource().sendFeedback(() -> Text.literal(result.message()), false);
+        ctx.getSource().sendFeedback(result::text, false);
         return 1;
     }
 
@@ -574,10 +620,10 @@ public final class SocietyCommand {
         SocietyActions.Result result = SocietyActions.createCompany(player,
                 StringArgumentType.getString(ctx, "name"), LongArgumentType.getLong(ctx, "capital"), charge);
         if (!result.ok()) {
-            ctx.getSource().sendError(Text.literal(result.message()));
+            ctx.getSource().sendError(result.text());
             return 0;
         }
-        ctx.getSource().sendFeedback(() -> Text.literal(result.message()), false);
+        ctx.getSource().sendFeedback(result::text, false);
         return 1;
     }
 }

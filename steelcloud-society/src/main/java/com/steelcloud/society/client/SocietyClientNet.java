@@ -66,10 +66,12 @@ public final class SocietyClientNet {
         ClientPlayNetworking.registerGlobalReceiver(SocietyNet.COMPANY_RESULT,
                 (client, handler, buf, responseSender) -> {
                     boolean ok = buf.readBoolean();
-                    String message = buf.readString(512);
+                    String json = buf.readString(4096);
+                    Text message = Text.Serializer.fromJson(json);
                     client.execute(() -> {
-                        if (client.player != null) {
-                            client.player.sendMessage(Text.literal((ok ? "§a" : "§c") + message), false);
+                        if (client.player != null && message != null) {
+                            client.player.sendMessage(
+                                    Text.literal(ok ? "§a" : "§c").append(message), false);
                         }
                     });
                 });

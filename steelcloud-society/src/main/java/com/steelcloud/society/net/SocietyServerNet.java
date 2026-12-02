@@ -54,12 +54,12 @@ public final class SocietyServerNet {
     private static void createCompany(ServerPlayerEntity player, String rawName, long capital) {
         // 与命令共用同一个用例：校验、扣款、退款、执照文案全部一致
         SocietyActions.Result result = SocietyActions.createCompany(player, rawName, capital, true);
-        SocietyNet.sendResult(player, result.ok(), result.message());
+        SocietyNet.sendResult(player, result.ok(), result.text());
     }
 
     private static void issueLicense(ServerPlayerEntity player, UUID companyId) {
         SocietyActions.Result result = SocietyActions.issueLicense(player, companyId);
-        SocietyNet.sendResult(player, result.ok(), result.message());
+        SocietyNet.sendResult(player, result.ok(), result.text());
     }
 
 }

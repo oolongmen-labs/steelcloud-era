@@ -9,6 +9,7 @@ import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -25,16 +26,19 @@ import java.util.UUID;
  *   <li>这里只放“玩家真的会做”的用例；凭空改资产、生成实体这类运维动作留在命令层，不进本类。</li>
  *   <li>返回值自带文案，调用方只负责决定发到聊天栏还是发给 GUI，不要各自造句。</li>
  * </ul>
+ *
+ * <p>文案统一走 {@link Text#translatable}（键在 {@code assets/steelcloud-society/lang/*.json}），
+ * 因此同一条结果对中文客户端显示中文、对英文客户端显示英文，命令与 GUI 用的是同一份。
  */
 public final class SocietyActions {
-    /** 用例结果：成功与否 + 给玩家看的文案。 */
-    public record Result(boolean ok, String message) {
-        public static Result ok(String message) {
-            return new Result(true, message);
+    /** 用例结果：成功与否 + 给玩家看的文案（可翻译文本，由接收端本地化）。 */
+    public record Result(boolean ok, Text text) {
+        public static Result ok(String key, Object... args) {
+            return new Result(true, Text.translatable(key, args));
         }
 
-        public static Result fail(String message) {
-            return new Result(false, message);
+        public static Result fail(String key, Object... args) {
+            return new Result(false, Text.translatable(key, args));
         }
     }
 
@@ -51,14 +55,15 @@ public final class SocietyActions {
         SocietyConfig cfg = SocietyConfig.get();
         String name = rawName == null ? "" : rawName.trim();
         if (name.length() < cfg.companyNameMinLength || name.length() > cfg.companyNameMaxLength) {
-            return Result.fail("企业名需 " + cfg.companyNameMinLength + "-" + cfg.companyNameMaxLength + " 个字符");
+            return Result.fail("society.action.company.name.length",
+                    cfg.companyNameMinLength, cfg.companyNameMaxLength);
         }
         if (capital < cfg.companyMinCapital) {
-            return Result.fail("起始资金不能低于 " + cfg.companyMinCapital);
+            return Result.fail("society.action.company.capital.min", cfg.companyMinCapital);
         }
         CompanyService companies = SteelCloudServices.get(CompanyService.class);
         if (companies.nameTaken(name)) {
-            return Result.fail("企业名「" + name + "」已被占用");
+            return Result.fail("society.action.company.name.taken", name);
         }
 
         PaymentService payments = SteelCloudServices.get(PaymentService.class);
@@ -66,21 +71,21 @@ public final class SocietyActions {
             // 用精确支付：起始资金必须由玩家如实付清，不牵扯找零
             PaymentResult paid = payments.payToVoid(player, SocietyIds.CURRENCY, capital, "company-create");
             if (!(paid instanceof PaymentResult.Success)) {
-                return Result.fail(describePaymentFailure(paid, capital));
+                return new Result(false, describePaymentFailure(paid, capital));
             }
         }
 
         try {
             UUID id = companies.create(player.getUuid(), name, "", capital);
             player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(id, name));
-            return Result.ok("企业「" + name + "」已创建，营业执照已发放");
+            return Result.ok("society.action.company.created", name);
         } catch (IllegalArgumentException e) {
             if (charge) {
                 // 建号失败就把钱退回去，别让玩家的钱凭空消失
                 payments.refund(player, SocietyIds.CURRENCY, capital, "company-create-refund");
-                return Result.fail("创建失败：" + e.getMessage() + "（资金已退还）");
+                return Result.fail("society.action.company.create_failed_refund", e.getMessage());
             }
-            return Result.fail("创建失败：" + e.getMessage());
+            return Result.fail("society.action.company.create_failed", e.getMessage());
         }
     }
 
@@ -88,30 +93,30 @@ public final class SocietyActions {
     public static Result issueLicense(ServerPlayerEntity player, UUID companyId) {
         Optional<CompanyRecord> found = SteelCloudServices.get(CompanyService.class).get(companyId);
         if (found.isEmpty()) {
-            return Result.fail("该企业不存在");
+            return Result.fail("society.action.license.missing");
         }
         CompanyRecord record = found.get();
         if (!CompanyAccess.canOperate(player, record)) {
-            return Result.fail("你不是「" + record.name() + "」的创建者");
+            return Result.fail("society.action.license.denied", record.name());
         }
         player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(record.id(), record.name()));
-        return Result.ok("已发放「" + record.name() + "」的营业执照");
+        return Result.ok("society.action.license.issued", record.name());
     }
 
     /** 把支付失败翻成一句话；命令与 GUI 共用，保证两边说的一样。 */
-    public static String describePaymentFailure(PaymentResult result, long amount) {
+    public static Text describePaymentFailure(PaymentResult result, long amount) {
         if (result instanceof PaymentResult.InsufficientFunds f) {
-            return "现金不够：需要 " + f.required() + "，身上只有 " + f.available();
+            return Text.translatable("society.action.pay.insufficient", f.required(), f.available());
         }
         if (result instanceof PaymentResult.CannotMakeChange c) {
-            return "零钱凑不开：" + c.amount() + "（当前最多付 " + c.maxPayable() + "）";
+            return Text.translatable("society.action.pay.no_change", c.amount(), c.maxPayable());
         }
         if (result instanceof PaymentResult.AmountTooLarge l) {
-            return "单笔超过上限 " + l.limit();
+            return Text.translatable("society.action.pay.too_large", l.limit());
         }
         if (result instanceof PaymentResult.InvalidAmount i) {
-            return "金额无效：" + i.amount();
+            return Text.translatable("society.action.pay.invalid", i.amount());
         }
-        return "支付失败（应付 " + amount + "）";
+        return Text.translatable("society.action.pay.failed", amount);
     }
 }
