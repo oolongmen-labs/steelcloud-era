@@ -39,7 +39,7 @@ public class LicenseListScreen extends Screen {
         int y = this.height / 2 - list.size() * 12;
         for (SocietyNet.CompanyEntry e : list) {
             this.addDrawableChild(ButtonWidget.builder(
-                            Text.literal(e.name() + "  ·  " + e.assets()),
+                            Text.translatable("gui.steelcloud-society.license.entry", e.name(), e.assets()),
                             b -> {
                                 SocietyClientNet.requestLicense(e.id());
                                 close();

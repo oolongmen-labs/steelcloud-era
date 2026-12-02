@@ -51,9 +51,9 @@ public class LicensePanelScreen extends Screen {
 
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx, y - 20, 0xFFFFFF);
         context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.literal("「" + this.companyName + "」"), cx, y, 0xFFD700);
+                Text.translatable("gui.steelcloud-society.license.name", this.companyName), cx, y, 0xFFD700);
         context.drawCenteredTextWithShadow(this.textRenderer,
-                Text.literal("ID: " + this.companyId), cx, y + 16, 0xA0A0A0);
+                Text.translatable("gui.steelcloud-society.license.id", this.companyId), cx, y + 16, 0xA0A0A0);
         context.drawCenteredTextWithShadow(this.textRenderer,
                 Text.translatable("gui.steelcloud-society.license.assets", this.assets), cx, y + 32, 0xC0C0C0);
         context.drawCenteredTextWithShadow(this.textRenderer,

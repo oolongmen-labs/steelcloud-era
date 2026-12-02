@@ -10,6 +10,7 @@ import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.entity.SalespersonEntity;
 import net.minecraft.item.Item;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,9 +36,9 @@ public final class TradeService {
         SUCCESS, NO_STOCK, NO_PRICE, TOO_EXPENSIVE, PAYMENT_FAILED
     }
 
-    /** 一次成交的结果；{@code detail} 只在失败时给玩家看。 */
+    /** 一次成交的结果；{@code detail} 只在失败时给玩家看（可翻译文本）。 */
     public record Outcome(Status status, Item item, int count, long total, long unitPrice,
-                          String detail) {
+                          Text detail) {
         public boolean ok() {
             return status == Status.SUCCESS;
         }
@@ -92,25 +93,28 @@ public final class TradeService {
     public static Outcome buy(ServerPlayerEntity player, SalespersonEntity entity,
                               Item item, int count) {
         if (count <= 0) {
-            return new Outcome(Status.NO_STOCK, item, count, 0L, 0L, "数量必须大于 0");
+            return new Outcome(Status.NO_STOCK, item, count, 0L, 0L,
+                    Text.translatable("society.trade.qty.invalid"));
         }
         int available = entity.stockOf(item);
         if (available <= 0) {
-            return new Outcome(Status.NO_STOCK, item, count, 0L, 0L, "柜台没有这件商品");
+            return new Outcome(Status.NO_STOCK, item, count, 0L, 0L,
+                    Text.translatable("society.trade.no_stock"));
         }
         if (count > available) {
             return new Outcome(Status.NO_STOCK, item, count, 0L, 0L,
-                    "库存只有 " + available + " 件");
+                    Text.translatable("society.trade.stock_left", available));
         }
 
         long price = unitPrice(entity, item);
         if (price <= 0L) {
-            return new Outcome(Status.NO_PRICE, item, count, 0L, 0L, "这件商品没有定价");
+            return new Outcome(Status.NO_PRICE, item, count, 0L, 0L,
+                    Text.translatable("society.trade.no_price"));
         }
         long total = price * count;
         if (total > MAX_ORDER_VALUE) {
             return new Outcome(Status.TOO_EXPENSIVE, item, count, total, price,
-                    "单笔金额上限 " + MAX_ORDER_VALUE);
+                    Text.translatable("society.trade.order_limit", MAX_ORDER_VALUE));
         }
 
         PaymentService payments = SteelCloudServices.get(PaymentService.class);
@@ -140,7 +144,7 @@ public final class TradeService {
         DebugFlags.logSell("成交 {} ×{} @{} = {}（售货员 {}）", 
                 net.minecraft.registry.Registries.ITEM.getId(item), count, price, total,
                 entity.getUuid());
-        return new Outcome(Status.SUCCESS, item, count, total, price, "");
+        return new Outcome(Status.SUCCESS, item, count, total, price, Text.empty());
     }
 
     /** 把商品交到买家手里；背包塞不下时由原版逻辑掉在脚下，不会凭空消失。 */
@@ -158,40 +162,43 @@ public final class TradeService {
     public static void sendShelf(net.minecraft.server.network.ServerPlayerEntity player,
                                  SalespersonEntity entity) {
         List<Quote> shelf = quotes(entity);
-        String owner = SocietyIds.DEPT_TREASURY.equals(entity.department()) ? "政府柜台" : "企业柜台";
-        player.sendMessage(net.minecraft.text.Text.literal(
-                "[" + owner + "] 共 " + shelf.size() + " 种商品；用 /steelcloud society trade buy <物品> <数量> 购买"), false);
+        Text owner = Text.translatable(SocietyIds.DEPT_TREASURY.equals(entity.department())
+                ? "society.trade.shelf.owner.gov" : "society.trade.shelf.owner.company");
+        player.sendMessage(Text.translatable("society.trade.shelf.header", owner, shelf.size()), false);
         int shown = 0;
         for (Quote quote : shelf) {
             if (shown++ >= 12) {
-                player.sendMessage(net.minecraft.text.Text.literal("  … 还有 " + (shelf.size() - 12) + " 种"), false);
+                player.sendMessage(Text.translatable("society.trade.shelf.more", shelf.size() - 12), false);
                 break;
             }
             String id = net.minecraft.registry.Registries.ITEM.getId(quote.item()).getPath();
-            player.sendMessage(net.minecraft.text.Text.literal(
-                    "  · " + id + " ×" + quote.stock() + " @ " + quote.unitPrice()), false);
+            player.sendMessage(Text.translatable("society.trade.shelf.line",
+                    id, quote.stock(), quote.unitPrice()), false);
         }
     }
 
-    /** 把支付失败原因翻译成给玩家看的一句话。 */    public static String describe(PaymentResult result) {
+    /** 把支付失败原因翻译成给玩家看的一句话。 */
+    public static Text describe(PaymentResult result) {
         if (result instanceof PaymentResult.Success success) {
-            return "已支付 " + success.amount();
+            return Text.translatable("society.action.pay.success", success.amount());
         }
         if (result instanceof PaymentResult.InsufficientFunds funds) {
-            return "现金不足：需要 " + funds.required() + "，身上只有 " + funds.available();
+            return Text.translatable("society.action.pay.insufficient",
+                    funds.required(), funds.available());
         }
         if (result instanceof PaymentResult.CannotMakeChange change) {
-            return "零钱凑不开：" + change.amount() + "（当前最多付 " + change.maxPayable() + "）";
+            return Text.translatable("society.action.pay.no_change",
+                    change.amount(), change.maxPayable());
         }
         if (result instanceof PaymentResult.AmountTooLarge large) {
-            return "单笔超过上限 " + large.limit();
+            return Text.translatable("society.action.pay.too_large", large.limit());
         }
         if (result instanceof PaymentResult.InvalidAmount invalid) {
-            return "金额无效：" + invalid.amount();
+            return Text.translatable("society.action.pay.invalid", invalid.amount());
         }
         if (result instanceof PaymentResult.CurrencyNotRegistered missing) {
-            return "货币未注册：" + missing.id();
+            return Text.translatable("society.action.pay.currency_missing", missing.id());
         }
-        return "支付失败";
+        return Text.translatable("society.action.pay.failed_plain");
     }
 }

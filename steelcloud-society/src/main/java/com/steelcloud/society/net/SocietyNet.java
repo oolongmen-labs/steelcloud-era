@@ -44,13 +44,17 @@ public final class SocietyNet {
         }
     }
 
-    public static void sendResult(ServerPlayerEntity player, boolean ok, String message) {
+    /**
+     * 发一条操作结果给客户端。文案按 JSON 传，客户端再用玩家自己的语言渲染，
+     * 所以中文/英文客户端看到的是同一件事的不同说法，而不是服务端语言。
+     */
+    public static void sendResult(ServerPlayerEntity player, boolean ok, net.minecraft.text.Text message) {
         if (player == null || !ServerPlayNetworking.canSend(player, COMPANY_RESULT)) {
             return;
         }
         PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
         buf.writeBoolean(ok);
-        buf.writeString(message, 512);
+        buf.writeString(net.minecraft.text.Text.Serializer.toJson(message), 4096);
         ServerPlayNetworking.send(player, COMPANY_RESULT, buf);
     }
 
