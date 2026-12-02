@@ -1,7 +1,7 @@
 // 开发运行聚合模块：不产出正式模组，只用来把全部子模组塞进同一个
 // runServer / runClient 的运行时 classpath，方便一次性联调。
 plugins {
-    id 'fabric-loom' version '1.7-SNAPSHOT'
+    id 'fabric-loom' version '1.7.4'
 }
 
 version = project.mod_version
