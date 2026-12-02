@@ -63,6 +63,12 @@ public class SteelCloudSociety implements ModInitializer {
                     + SteelCloudServices.get(CompanyService.class).getAll().size() + ")");
         });
 
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            // 换服/重进时不要沿用上一个 server 的账本实例与“已迁移”标记
+            com.steelcloud.society.impl.SocietyLedger.invalidateCache();
+            com.steelcloud.society.impl.SocietyMigration.reset();
+        });
+
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> {
                     if (DebugFlags.isHighlighted(handler.getPlayer().getUuid())) {

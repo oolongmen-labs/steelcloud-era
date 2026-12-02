@@ -37,6 +37,8 @@
 
 ## 调试命令（全部要求 OP）
 
+存档数据在 `<存档>/world/data/` 下按域拆成 `steelcloud_society_meta/accounts/market/companies.dat` 四份（损坏隔离）；旧版单文件会在首次启动时自动迁移并留档为 `.migrated-<时间戳>`，详见 `docs/SOCIETY.md` 8.5。
+
 创建售货员时的绑定规则：工作方块 = 玩家脚下那格方块，柜台 = 它往东 2 格（两个都会绑定，任一被拆售货员消失）。
 
 ```

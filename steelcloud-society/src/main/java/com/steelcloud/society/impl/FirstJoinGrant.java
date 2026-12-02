@@ -71,7 +71,7 @@ public final class FirstJoinGrant {
         }
 
         granted.putBoolean(key, true);
-        SocietyRuntime.ledger().markDirty();
+        SocietyRuntime.ledger().metaDirty();
         player.sendMessage(Text.translatable("message.steelcloud-society.grant",
                 (long) cfg.grantNoteValue * cfg.grantNoteCount), false);
     }

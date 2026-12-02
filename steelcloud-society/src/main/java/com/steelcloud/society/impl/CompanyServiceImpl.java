@@ -50,7 +50,7 @@ public class CompanyServiceImpl implements CompanyService {
         c.putUuid("Owner", owner);
         c.putLong("CreatedAt", System.currentTimeMillis());
         c.putLong("Assets", initialAssets);
-        ledger().markDirty();
+        ledger().companiesDirty();
         return id;
     }
 
@@ -79,7 +79,7 @@ public class CompanyServiceImpl implements CompanyService {
         c.putUuid("Owner", owner);
         c.putLong("CreatedAt", System.currentTimeMillis());
         c.putLong("Assets", Math.max(0L, assets));
-        ledger().markDirty();
+        ledger().companiesDirty();
         return true;
     }
 
@@ -171,7 +171,7 @@ public class CompanyServiceImpl implements CompanyService {
         }
         NbtCompound c = all.getCompound(companyId.toString());
         c.putLong("Assets", c.getLong("Assets") + amount);
-        ledger().markDirty();
+        ledger().companiesDirty();
         return true;
     }
 
@@ -190,7 +190,7 @@ public class CompanyServiceImpl implements CompanyService {
             return false;
         }
         c.putLong("Assets", now - amount);
-        ledger().markDirty();
+        ledger().companiesDirty();
         return true;
     }
 
@@ -212,7 +212,7 @@ public class CompanyServiceImpl implements CompanyService {
         NbtCompound wh = warehouse(c);
         String key = Registries.ITEM.getId(item).toString();
         wh.putInt(key, wh.getInt(key) + count);
-        ledger().markDirty();
+        ledger().companiesDirty();
         return true;
     }
 
@@ -236,7 +236,7 @@ public class CompanyServiceImpl implements CompanyService {
         } else {
             wh.putInt(key, have - count);
         }
-        ledger().markDirty();
+        ledger().companiesDirty();
         return true;
     }
 
@@ -259,7 +259,7 @@ public class CompanyServiceImpl implements CompanyService {
         }
         NbtCompound prices = c.getCompound("Prices");
         prices.putLong(Registries.ITEM.getId(item).toString(), Math.max(0, price));
-        ledger().markDirty();
+        ledger().companiesDirty();
     }
 
     @Override
@@ -329,7 +329,7 @@ public class CompanyServiceImpl implements CompanyService {
                 list.add(e);
             }
             c.put("Cash", list);
-            ledger.markDirty();
+            ledger.companiesDirty();
         }
 
         @Override

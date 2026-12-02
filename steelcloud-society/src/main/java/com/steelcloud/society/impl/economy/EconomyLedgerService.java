@@ -39,7 +39,7 @@ public final class EconomyLedgerService implements EconomyService {
     }
 
     private static NbtCompound accounts() {
-        NbtCompound root = ledger().root();
+        NbtCompound root = ledger().accountsRoot();
         if (!root.contains(ACCOUNTS)) {
             root.put(ACCOUNTS, new NbtCompound());
         }
@@ -67,7 +67,7 @@ public final class EconomyLedgerService implements EconomyService {
     }
 
     private static void save() {
-        ledger().markDirty();
+        ledger().accountsDirty();
     }
 
     @Override

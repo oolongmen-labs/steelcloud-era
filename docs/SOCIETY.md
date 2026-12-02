@@ -109,6 +109,24 @@
 - `VirtualAccountService`：现场创建 → 玩家付款 → 结算进归属者账户 → 销毁
 - 所有模拟网络支付的收款方都走这套（政府、公司、一次性业务）
 
+## 8.5 存档布局与迁移
+
+社会模块的持久化数据全部在**存档内**，删掉模组不会破坏存档：
+
+```
+<存档>/world/data/
+  steelcloud_society_meta.dat        Initialized / Granted / LayoutVersion / MigratedFrom
+  steelcloud_society_accounts.dat    Accounts（政府/企业/玩家账面、每日用量）+ VAccounts
+  steelcloud_society_market.dat      Known（已解锁可售物品）+ Trades（最近成交价窗口）
+  steelcloud_society_companies.dat   Companies（档案 / 所有者 / Warehouse / Prices）
+```
+
+- **为什么拆**：不是为了性能（整份数据只有几百字节），而是损坏隔离与可审计——某一份写坏时不连坐。每份各自 `markDirty()`，原版只重写被标脏的那几份。
+- **已知取舍**：跨域操作（成交会同时改账户、企业库存、成交历史）要写多份文件，它们之间没有事务；崩在两次写之间可能出现半截状态。单文件在这一点上更强，这是有意识接受的代价。
+- **白名单不在这里**：售卖白名单是管理员可手改的配置（`config/`），不是存档状态，不随存档走。
+- **旧档迁移**：检测到旧版单文件 `steelcloud_society.dat` 且四份新文件都不存在时，读旧根 → 分别同步写出四份新文件（先写 `.tmp` 再原子替换）→ 最后把旧文件改名为 `steelcloud_society.dat.migrated-<时间戳>` 留档。任何一步失败时旧文件原样保留，下次启动可重试；若新旧文件并存，只留档旧文件、绝不覆盖新数据。
+- **删模组后**：这些 `.dat` 变成没人读的孤儿文件，存档正常加载；售货员实体会因未知实体类型被跳过，钱包/执照/彩虹币这类物品会按无效物品丢弃（物品本身失去定义，不是存档损坏）。重新装回模组可恢复企业与账户，已丢弃的物品不会回来。
+
 ## 9. 配置项
 
 `config/steelcloud-society.properties`（首次启动自动生成模板）。实现类不写死任何数值，全部从下面这些键读；改完执行 `/steelcloud society reload` 生效，无需重启。
