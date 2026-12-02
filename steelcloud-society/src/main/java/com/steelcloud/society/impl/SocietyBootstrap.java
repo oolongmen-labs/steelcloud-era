@@ -52,7 +52,7 @@ public final class SocietyBootstrap {
 
         if (firstBoot) {
             root.putBoolean(INITIALIZED, true);
-            ledger.markDirty();
+            ledger.metaDirty();
         }
 
         if (firstBoot || createdTest) {

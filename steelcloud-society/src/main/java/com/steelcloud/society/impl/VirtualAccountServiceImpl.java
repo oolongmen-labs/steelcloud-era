@@ -20,7 +20,7 @@ public class VirtualAccountServiceImpl implements VirtualAccountService {
         c.putUuid("Owner", owner);
         c.putLong("Balance", 0L);
         SocietyRuntime.ledger().virtualAccounts().put(id.toString(), c);
-        SocietyRuntime.ledger().markDirty();
+        SocietyRuntime.ledger().accountsDirty();
         return id;
     }
 
@@ -46,7 +46,7 @@ public class VirtualAccountServiceImpl implements VirtualAccountService {
         }
         NbtCompound c = all.getCompound(accountId.toString());
         c.putLong("Balance", c.getLong("Balance") + amount);
-        SocietyRuntime.ledger().markDirty();
+        SocietyRuntime.ledger().accountsDirty();
         return true;
     }
 
@@ -78,14 +78,14 @@ public class VirtualAccountServiceImpl implements VirtualAccountService {
             economy.get().deposit(owner, amount, "virtual-account-settle");
         }
         all.remove(accountId.toString());
-        SocietyRuntime.ledger().markDirty();
+        SocietyRuntime.ledger().accountsDirty();
         return amount;
     }
 
     @Override
     public void discard(UUID accountId) {
         SocietyRuntime.ledger().virtualAccounts().remove(accountId.toString());
-        SocietyRuntime.ledger().markDirty();
+        SocietyRuntime.ledger().accountsDirty();
     }
 
     public static UUID government() {

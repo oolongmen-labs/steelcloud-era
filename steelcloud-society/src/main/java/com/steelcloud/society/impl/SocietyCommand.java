@@ -1,5 +1,6 @@
 package com.steelcloud.society.impl;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -7,6 +8,11 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.currency.CurrencyService;
+import com.steelcloud.core.api.currency.CurrencySpec;
+import com.steelcloud.core.api.currency.PaymentResult;
+import com.steelcloud.core.api.currency.PaymentService;
+import com.steelcloud.core.api.economy.EconomyService;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.SalePolicyService;
 import com.steelcloud.core.api.society.CompanyRecord;
@@ -15,11 +21,16 @@ import com.steelcloud.core.api.society.SalespersonService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
 import com.steelcloud.society.content.BusinessLicenseItem;
+import com.steelcloud.society.entity.SalespersonEntity;
 import com.steelcloud.society.net.SocietyNet;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.entity.Entity;
+import net.minecraft.item.Item;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -41,6 +52,8 @@ public final class SocietyCommand {
                 .requires(src -> src.hasPermissionLevel(2));
 
         society.then(clerk());
+        society.then(trade());
+        society.then(money());
         society.then(company());
         society.then(policy());
         society.then(CommandManager.literal("reload").executes(ctx -> {
@@ -135,6 +148,10 @@ public final class SocietyCommand {
                         .then(CommandManager.argument("name", StringArgumentType.word())
                                 .then(CommandManager.argument("capital", LongArgumentType.longArg(0))
                                         .executes(SocietyCommand::createCompany))))
+                .then(CommandManager.literal("create-free")
+                        .then(CommandManager.argument("name", StringArgumentType.word())
+                                .then(CommandManager.argument("capital", LongArgumentType.longArg(0))
+                                        .executes(SocietyCommand::createCompanyFree))))
                 .then(CommandManager.literal("list").executes(ctx -> {
                     var all = SteelCloudServices.get(CompanyService.class).getAll();
                     for (var c : all) {
@@ -214,6 +231,154 @@ public final class SocietyCommand {
                             "白名单已重载，物品条目 " + n + " 项"), false);
                     return n;
                 }));
+    }
+
+    /**
+     * 钱相关的调试入口，等价于 GUI 里能看到/能做到的三件事：
+     * 看自己还有多少钱、看政府账上有多少钱、拿一笔测试用的钱。
+     */
+    private static LiteralArgumentBuilder<ServerCommandSource> money() {
+        return CommandManager.literal("money")
+                .then(CommandManager.literal("balance").executes(SocietyCommand::showBalance))
+                .then(CommandManager.literal("treasury").executes(SocietyCommand::showTreasury))
+                .then(CommandManager.literal("give")
+                        .then(CommandManager.argument("amount", LongArgumentType.longArg(1, 100_000))
+                                .executes(SocietyCommand::giveMoney)));
+    }
+
+    private static int showBalance(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        long account = 0L;
+        var economy = SteelCloudServices.find(EconomyService.class);
+        if (economy.isPresent() && economy.get().hasAccount(player.getUuid())) {
+            account = economy.get().getBalance(player.getUuid());
+        }
+        long cash = cashInHand(player);
+        final long acc = account;
+        final long hand = cash;
+        ctx.getSource().sendFeedback(() -> Text.literal(
+                "账面 " + acc + " CHB；手上现金 " + hand + " CHB；合计 " + (acc + hand)), false);
+        return 1;
+    }
+
+    private static int showTreasury(CommandContext<ServerCommandSource> ctx) {
+        var economy = SteelCloudServices.find(EconomyService.class);
+        long balance = economy.map(service -> {
+            service.ensureAccount(SocietyIds.GOVERNMENT);
+            return service.getBalance(SocietyIds.GOVERNMENT);
+        }).orElse(0L);
+        ctx.getSource().sendFeedback(() -> Text.literal("政府账户：" + balance + " CHB"), false);
+        return 1;
+    }
+
+    private static int giveMoney(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        long amount = LongArgumentType.getLong(ctx, "amount");
+        PaymentResult result = SteelCloudServices.get(PaymentService.class)
+                .refund(player, SocietyIds.CURRENCY, amount, "debug-give");
+        if (!(result instanceof PaymentResult.Success)) {
+            ctx.getSource().sendError(Text.literal("发放失败：" + TradeService.describe(result)));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal("已发放 " + amount + " CHB（现金）"), false);
+        return 1;
+    }
+
+    /** 手上现金总额，按当前货币的实物面额统计。 */
+    private static long cashInHand(ServerPlayerEntity player) {
+        CurrencySpec spec = SteelCloudServices.get(CurrencyService.class)
+                .getCurrency(SocietyIds.CURRENCY).orElse(null);
+        if (spec == null) {
+            return 0L;
+        }
+        return com.steelcloud.core.impl.currency.Wallet.scan(player.getInventory(), spec).totalValue();
+    }
+
+    /**
+     * 交易调试入口：{@code /steelcloud society trade [list]} 看货架，{@code trade buy <物品> <数量>} 下单。
+     *
+     * <p>服务端交易逻辑（{@link TradeService}）与 GUI 走的是同一条路径，所以这里下单能完整验证
+     * 定价、收款、找零、扣库存、入账五件事，GUI 上线后命令仍保留作回归手段。
+     */
+    private static LiteralArgumentBuilder<ServerCommandSource> trade() {
+        LiteralArgumentBuilder<ServerCommandSource> trade = CommandManager.literal("trade")
+                .executes(SocietyCommand::shelf)
+                .then(CommandManager.literal("list").executes(SocietyCommand::shelf))
+                .then(CommandManager.literal("buy")
+                        .then(CommandManager.argument("item", StringArgumentType.string())
+                                .suggests((ctx, builder) -> {
+                                    SalespersonEntity clerk = nearestClerkQuietly(ctx.getSource());
+                                    if (clerk != null) {
+                                        clerk.stock().keySet().forEach(item ->
+                                                builder.suggest(Registries.ITEM.getId(item).toString()));
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 4096))
+                                        .executes(SocietyCommand::buy))));
+        return trade;
+    }
+
+    private static int shelf(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        SalespersonEntity clerk = nearestClerk(ctx.getSource());
+        if (clerk == null) {
+            ctx.getSource().sendError(Text.literal("附近 8 格内没有售货员"));
+            return 0;
+        }
+        TradeService.sendShelf(player, clerk);
+        return 1;
+    }
+
+    private static int buy(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        SalespersonEntity clerk = nearestClerk(ctx.getSource());
+        if (clerk == null) {
+            ctx.getSource().sendError(Text.literal("附近 8 格内没有售货员"));
+            return 0;
+        }
+        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
+        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
+        if (item == net.minecraft.item.Items.AIR) {
+            ctx.getSource().sendError(Text.literal("未知物品：" + StringArgumentType.getString(ctx, "item")));
+            return 0;
+        }
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        TradeService.Outcome outcome = TradeService.buy(player, clerk, item, count);
+        if (!outcome.ok()) {
+            ctx.getSource().sendError(Text.literal("交易失败：" + outcome.detail()));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal("成交 " + outcome.count() + " 件，单价 "
+                + outcome.unitPrice() + "，合计 " + outcome.total()
+                + "（剩余库存 " + clerk.stockOf(item) + "）"), false);
+        return 1;
+    }
+
+    /** 最近 8 格内的售货员；没有返回 null。 */
+    private static SalespersonEntity nearestClerk(ServerCommandSource source) throws CommandSyntaxException {
+        ServerPlayerEntity player = source.getPlayerOrThrow();
+        return nearestClerk(player);
+    }
+
+    private static SalespersonEntity nearestClerkQuietly(ServerCommandSource source) {
+        ServerPlayerEntity player = source.getPlayer();
+        return player == null ? null : nearestClerk(player);
+    }
+
+    private static SalespersonEntity nearestClerk(ServerPlayerEntity player) {
+        SalespersonEntity best = null;
+        double bestDistance = 64.0D; // 8 格
+        for (Entity entity : player.getServerWorld().iterateEntities()) {
+            if (entity instanceof SalespersonEntity clerk) {
+                double distance = clerk.squaredDistanceTo(player);
+                if (distance <= bestDistance) {
+                    bestDistance = distance;
+                    best = clerk;
+                }
+            }
+        }
+        return best;
     }
 
     private static int spawnClerk(CommandContext<ServerCommandSource> ctx, String department,
@@ -363,7 +528,7 @@ public final class SocietyCommand {
             ctx.getSource().sendFeedback(() -> Text.literal(s.id() + " | " + s.department()
                     + " | 工位 " + s.workstation().toShortString()
                     + " | 柜台 " + s.counter().toShortString()
-                    + " | 现金 " + s.cashValue()), false);
+                    + " | 在售 " + s.stockKinds() + " 种"), false);
         }
         return list.size();
     }
@@ -384,25 +549,35 @@ public final class SocietyCommand {
     private static int giveLicense(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
         CompanyRecord c = resolveCompanyForPlayer(ctx, StringArgumentType.getString(ctx, "company"));
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-        player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(c.id(), c.name()));
-        ctx.getSource().sendFeedback(() -> Text.literal(
-                "已发放「" + c.name() + "」的营业执照"), false);
+        SocietyActions.Result result = SocietyActions.issueLicense(player, c.id());
+        if (!result.ok()) {
+            ctx.getSource().sendError(Text.literal(result.message()));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> Text.literal(result.message()), false);
         return 1;
     }
 
+    /** 与 GUI「创建企业」完全等效：同样的校验、同样的扣款与退款。 */
     private static int createCompany(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        return createCompany(ctx, true);
+    }
+
+    /** 管理员造测试企业：与上面同一用例，只跳过“从玩家身上扣起始资金”这一步。 */
+    private static int createCompanyFree(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        return createCompany(ctx, false);
+    }
+
+    private static int createCompany(CommandContext<ServerCommandSource> ctx, boolean charge)
+            throws CommandSyntaxException {
         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-        String name = StringArgumentType.getString(ctx, "name");
-        long capital = LongArgumentType.getLong(ctx, "capital");
-        try {
-            UUID id = SteelCloudServices.get(CompanyService.class)
-                    .create(player.getUuid(), name, "", capital);
-            player.getInventory().offerOrDrop(BusinessLicenseItem.forCompany(id));
-            ctx.getSource().sendFeedback(() -> Text.literal("公司已创建：" + id), false);
-            return 1;
-        } catch (IllegalArgumentException e) {
-            ctx.getSource().sendError(Text.literal(e.getMessage()));
+        SocietyActions.Result result = SocietyActions.createCompany(player,
+                StringArgumentType.getString(ctx, "name"), LongArgumentType.getLong(ctx, "capital"), charge);
+        if (!result.ok()) {
+            ctx.getSource().sendError(Text.literal(result.message()));
             return 0;
         }
+        ctx.getSource().sendFeedback(() -> Text.literal(result.message()), false);
+        return 1;
     }
 }

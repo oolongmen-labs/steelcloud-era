@@ -46,7 +46,7 @@ public class MarketPriceServiceImpl implements MarketPriceService {
             list.remove(0);
         }
         SocietyRuntime.ledger().trades().put(itemId.toString(), list);
-        SocietyRuntime.ledger().markDirty();
+        SocietyRuntime.ledger().marketDirty();
     }
 
     @Override

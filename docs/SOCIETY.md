@@ -34,21 +34,37 @@
 ```
 清晨（timeOfDay 23000 → 0）
   → 走向工作方块（超时 30s 则传送）
-  → 结算昨日营业额 = 补货创造现钞总额 − 剩余现钞总额
-  → 剩余现钞清零，现金每种面额补到 64 张（总额 11904）
   → 商品随机 8 种补到 64 件（seed = 实体 UUID ^ 游戏日）
   → 补货动作 5 秒（`clerk.restock_ticks`，默认 100 tick；期间不交易）
-  → 换班：旧实体在工作方块旁冒烟消失，当场生成“新一天”的实体（NBT 模板继承库存/现金/绑定，Phase 重置为走向柜台）
+  → 换班：旧实体在工作方块旁冒烟消失，当场生成“新一天”的实体（NBT 模板继承库存/绑定，Phase 重置为走向柜台）
   → 走向柜台 → AT_COUNTER（营业）
 ```
+
+售货员**身上不携带任何货币**：补货只上货、不备零钱；钱在成交那一刻由交易逻辑现收现铸。
+因此拆柜台/换班/杀实体都不会涉及现金，也不存在“现金随实体消失”的问题。
 
 - 换班可用 `clerk.rotate_after_restock=false` 关掉，关掉后旧实体直接走去柜台、整日不重建。
   换班是纯实体层的替换，不是“店关门”：新实体立刻接班，玩家不会遇到柜台空着的情况。
 
 - 选品：`白名单命中 ∩ 已知物品 ∩ 有价`；探索知识决定“这个存档里玩家见过什么”，白名单决定“政府是否允许卖这一类”；种类数与每件数量由 `clerk.item_kinds` / `clerk.stock_per_item` 决定
-- 营业额去向：政府 → `EconomyService.deposit(政府UUID)`；公司 → `CompanyService.depositAssets`。
-  若经济服务未注册（只装了 core+society），营业额只记一条 WARN 不入账，补货与营业继续，**不会让实体 tick 抛异常**
-- 全部时间/数量参数见第 9 节（`clerk.dawn_tick` / `clerk.move_timeout_ticks` / `clerk.item_kinds` / `clerk.stock_per_item` / `clerk.cash_per_denomination` / `clerk.restock_ticks` / `society.day_length_ticks`）
+- 营业额不在这里结算：每笔成交当场记入归属方账本（政府 → `EconomyService.deposit`，企业 → `CompanyService.depositAssets`），见第 3.1 节
+- 全部时间/数量参数见第 9 节（`clerk.dawn_tick` / `clerk.move_timeout_ticks` / `clerk.item_kinds` / `clerk.stock_per_item` / `clerk.restock_ticks` / `society.day_length_ticks`）
+
+## 3.1 柜台交易
+
+玩家在柜台买货走 `TradeService.buy()`，与 GUI、调试命令共用同一条路径，五件事按顺序做：
+
+1. **校验**：库存够不够、单价是否已知、单笔金额是否超上限（10 万）
+2. **收款**：`PaymentService.payToVoidWithChange()` —— 先试精确支付；凑不出时取“身上能凑出的最小金额 v ≥ 应付”，收走 v、由系统凭空铸造 `v − 应付` 作为找零
+3. **扣货 + 交货**：`entity.setStock(item, 库存 − 数量)`，同时把商品塞进买家背包（塞不下由原版逻辑掉在脚下）
+4. **入账**：政府柜台 → 政府账户；企业柜台 → 企业资产。**净额恒为“单价 × 数量”**
+5. **记录**：成交价写入 `MarketPriceService.recordTrade`，作为后续均价样本
+
+资金模型是「现收现熔」：玩家的钱被收进系统后不落到任何人手里，找零由系统铸造；营业收入以虚拟资产形式记账。所以现金消失 ≠ 资产减少，账本照常增加。
+
+- 找零求解：前缀可达性位图 + 逐面额回溯。位图一次移位覆盖 64 个金额，10 万上限下只有二十来次移位；重建时会校验每种面额实际张数，不会出现“同一张钱被算两次”。
+- 面额阶梯含 1 时任何差额都能找开；不含 1 且差额不可表示时按 `CannotMakeChange` 失败处理（宁可拒绝，不铸造错误零钱）。
+- 价格优先级：企业自定价（`company price`）→ 市场价（近期均价 → 村民基准价）→ 无价即不可售。
 
 ## 4. 探索知识（决定能卖什么）
 
@@ -93,6 +109,24 @@
 - `VirtualAccountService`：现场创建 → 玩家付款 → 结算进归属者账户 → 销毁
 - 所有模拟网络支付的收款方都走这套（政府、公司、一次性业务）
 
+## 8.5 存档布局与迁移
+
+社会模块的持久化数据全部在**存档内**，删掉模组不会破坏存档：
+
+```
+<存档>/world/data/
+  steelcloud_society_meta.dat        Initialized / Granted / LayoutVersion / MigratedFrom
+  steelcloud_society_accounts.dat    Accounts（政府/企业/玩家账面、每日用量）+ VAccounts
+  steelcloud_society_market.dat      Known（已解锁可售物品）+ Trades（最近成交价窗口）
+  steelcloud_society_companies.dat   Companies（档案 / 所有者 / Warehouse / Prices）
+```
+
+- **为什么拆**：不是为了性能（整份数据只有几百字节），而是损坏隔离与可审计——某一份写坏时不连坐。每份各自 `markDirty()`，原版只重写被标脏的那几份。
+- **已知取舍**：跨域操作（成交会同时改账户、企业库存、成交历史）要写多份文件，它们之间没有事务；崩在两次写之间可能出现半截状态。单文件在这一点上更强，这是有意识接受的代价。
+- **白名单不在这里**：售卖白名单是管理员可手改的配置（`config/`），不是存档状态，不随存档走。
+- **旧档迁移**：检测到旧版单文件 `steelcloud_society.dat` 且四份新文件都不存在时，读旧根 → 分别同步写出四份新文件（先写 `.tmp` 再原子替换）→ 最后把旧文件改名为 `steelcloud_society.dat.migrated-<时间戳>` 留档。任何一步失败时旧文件原样保留，下次启动可重试；若新旧文件并存，只留档旧文件、绝不覆盖新数据。
+- **删模组后**：这些 `.dat` 变成没人读的孤儿文件，存档正常加载；售货员实体会因未知实体类型被跳过，钱包/执照/彩虹币这类物品会按无效物品丢弃（物品本身失去定义，不是存档损坏）。重新装回模组可恢复企业与账户，已丢弃的物品不会回来。
+
 ## 9. 配置项
 
 `config/steelcloud-society.properties`（首次启动自动生成模板）。实现类不写死任何数值，全部从下面这些键读；改完执行 `/steelcloud society reload` 生效，无需重启。
@@ -104,11 +138,10 @@
 | `company.name_max_length` | 20 | 公司名称最长字符数 |
 | `clerk.item_kinds` | 8 | 每日补货的商品种类数 |
 | `clerk.stock_per_item` | 64 | 每种商品补到多少件 |
-| `clerk.cash_per_denomination` | 64 | 现金每种面额补到多少张 |
 | `clerk.restock_ticks` | 100 | 补货动作持续 tick |
 | `clerk.dawn_tick` | 23000 | 判定「清晨」的 tick（补货触发点） |
 | `clerk.move_timeout_ticks` | 600 | 走向工位/柜台超时 tick，超时传送 |
-| `clerk.rotate_after_restock` | true | 补货清算完是否换班（旧实体消失、当场重建“新一天”的实体，库存/现金沿用） |
+| `clerk.rotate_after_restock` | true | 补货完是否换班（旧实体消失、当场重建“新一天”的实体，库存沿用） |
 | `grant.first_join.enabled` | true | 首次进入是否发启动资金 |
 | `grant.note_value` | 100 | 启动资金单张面额 |
 | `grant.note_count` | 50 | 启动资金张数 |
@@ -125,6 +158,11 @@
 - `/steelcloud society clerk spawn treasury`｜`clerk spawn company <企业名|UUID>`｜`clerk list`｜`clerk restock <uuid>`｜`clerk remove <uuid>`
 - `/steelcloud society company create <名称> <起始资金>`｜`list`｜`license <企业>`｜`info <企业>`｜`assets <企业> add|remove <数量>`｜`stock <企业> <itemId> add|remove <数量>`｜`price <企业> <itemId> <价格>`
 - 企业参数统一支持「UUID 或企业名（忽略大小写）」，并带名称补全
+- `company create` 与物品栏「创建企业」按钮**完全等效**（同一份 `SocietyActions.createCompany`：同样的名称/资金校验、同样的从身上扣款、失败同样退款、执照同样带企业名）；`company create-free <名称> <起始资金>` 走同一用例但跳过扣款，供管理员造测试企业
+- `license` 与执照面板的「领取」同样共用 `SocietyActions.issueLicense`（同一套 `CompanyAccess.canOperate` 校验与执照 NBT）
+- `/steelcloud society trade [list]`：打印身边 8 格内售货员的货架与单价
+- `/steelcloud society trade buy <itemId> <数量>`：就近下单，走与 GUI 相同的服务端逻辑（定价/收款/找零/扣货/交货/入账）
+- `/steelcloud society money balance`｜`money treasury`｜`money give <数量>`：看自己账面+手上现金、看政府账户、领一笔测试现金
 - `/steelcloud society config` 打印当前生效值
 - `/steelcloud society reload` 重读配置 + 白名单（同时把 `debug.sell_list` 的**运行时**开关重置回配置值）
 

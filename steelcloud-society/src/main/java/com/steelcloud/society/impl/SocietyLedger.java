@@ -1,38 +1,144 @@
 package com.steelcloud.society.impl;
 
-import com.steelcloud.core.api.persistence.SteelCloudPersistentState;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 
-/** 社会模块统一存档：公司档案、探索知识、成交历史、虚拟账户。 */
-public class SocietyLedger extends SteelCloudPersistentState {
-    private static final String ID = "steelcloud_society";
+/**
+ * 社会模块的存档门面（facade）：对外仍是一套 API，内部落在四份独立 {@code .dat} 上。
+ *
+ * <pre>
+ * &lt;存档&gt;/world/data/
+ *   steelcloud_society_meta.dat       Initialized / Granted / Version
+ *   steelcloud_society_accounts.dat   Accounts（政府/企业/玩家账面）+ VAccounts
+ *   steelcloud_society_market.dat     Known（已解锁可售物品）+ Trades（成交价窗口）
+ *   steelcloud_society_companies.dat  Companies（档案 / 所有者 / Warehouse / Prices）
+ * </pre>
+ *
+ * 拆域带来的取舍：跨域操作（例如“成交”同时改账户 + 企业库存 + 成交历史）会写到多个文件，
+ * 它们之间没有事务；极端情况下崩在两次写之间，可能出现半截状态。单个文件反而在这点上更强。
+ * 这是有意识接受的代价，换来的是“一份写坏不连坐”。
+ */
+public final class SocietyLedger {
+    /** 元信息：首档标记、发放标记、存档版本。 */
+    public static final String META = "steelcloud_society_meta";
+    /** 账户：账面余额、每日限额用量、虚拟账户。 */
+    public static final String ACCOUNTS = "steelcloud_society_accounts";
+    /** 市场：已解锁物品、成交价窗口。 */
+    public static final String MARKET = "steelcloud_society_market";
+    /** 企业档案。 */
+    public static final String COMPANIES = "steelcloud_society_companies";
+    /** 当前存档布局版本，写在 meta 里，供以后再次拆分时判定。 */
+    public static final int LAYOUT_VERSION = 2;
+    /** 旧版单文件的名字（迁移源）。 */
+    public static final String LEGACY = "steelcloud_society";
 
-    private final NbtCompound root;
+    private static MinecraftServer cachedServer;
+    private static SocietyLedger cached;
 
-    public SocietyLedger() {
-        this(new NbtCompound());
-    }
+    private final SocietyDomainState meta;
+    private final SocietyDomainState accounts;
+    private final SocietyDomainState market;
+    private final SocietyDomainState companies;
 
-    private SocietyLedger(NbtCompound root) {
-        this.root = root;
+    private SocietyLedger(ServerWorld world) {
+        var manager = world.getServer().getOverworld().getPersistentStateManager();
+        this.meta = manager.getOrCreate(
+                nbt -> new SocietyDomainState(META, nbt),
+                () -> new SocietyDomainState(META, new NbtCompound()), META);
+        this.accounts = manager.getOrCreate(
+                nbt -> new SocietyDomainState(ACCOUNTS, nbt),
+                () -> new SocietyDomainState(ACCOUNTS, new NbtCompound()), ACCOUNTS);
+        this.market = manager.getOrCreate(
+                nbt -> new SocietyDomainState(MARKET, nbt),
+                () -> new SocietyDomainState(MARKET, new NbtCompound()), MARKET);
+        this.companies = manager.getOrCreate(
+                nbt -> new SocietyDomainState(COMPANIES, nbt),
+                () -> new SocietyDomainState(COMPANIES, new NbtCompound()), COMPANIES);
     }
 
     public static SocietyLedger get(ServerWorld world) {
-        return world.getServer().getOverworld().getPersistentStateManager()
-                .getOrCreate(SocietyLedger::fromNbt, SocietyLedger::new, ID);
+        // 旧版单文件迁移必须在任何 getOrCreate 之前完成，否则会先读到空域
+        SocietyMigration.ensure(world.getServer());
+        MinecraftServer server = world.getServer();
+        if (cached != null && cachedServer == server) {
+            return cached;
+        }
+        cached = new SocietyLedger(world);
+        cachedServer = server;
+        return cached;
     }
 
-    private static SocietyLedger fromNbt(NbtCompound nbt) {
-        return new SocietyLedger(nbt);
+    /** 停服时清缓存，避免把上一个服务器的状态带进新实例。 */
+    public static void invalidateCache() {
+        cached = null;
+        cachedServer = null;
     }
+
+    // ---- 元信息 ----
 
     public NbtCompound root() {
-        return root;
+        return meta.root();
     }
 
+    public void metaDirty() {
+        meta.markDirty();
+    }
+
+    // ---- 账户 ----
+
+    public NbtCompound accountsRoot() {
+        return accounts.root();
+    }
+
+    public NbtCompound virtualAccounts() {
+        NbtCompound root = accounts.root();
+        if (!root.contains("VAccounts")) {
+            root.put("VAccounts", new NbtCompound());
+        }
+        return root.getCompound("VAccounts");
+    }
+
+    public void accountsDirty() {
+        accounts.markDirty();
+    }
+
+    // ---- 市场 ----
+
+    public NbtCompound trades() {
+        NbtCompound root = market.root();
+        if (!root.contains("Trades")) {
+            root.put("Trades", new NbtCompound());
+        }
+        return root.getCompound("Trades");
+    }
+
+    public NbtCompound known() {
+        NbtCompound root = market.root();
+        if (!root.contains("Known")) {
+            root.put("Known", new NbtCompound());
+        }
+        return root.getCompound("Known");
+    }
+
+    public void markKnown(Identifier itemId) {
+        known().putBoolean(itemId.toString(), true);
+        marketDirty();
+    }
+
+    public boolean isKnown(Identifier itemId) {
+        return known().getBoolean(itemId.toString());
+    }
+
+    public void marketDirty() {
+        market.markDirty();
+    }
+
+    // ---- 企业 ----
+
     public NbtCompound companies() {
+        NbtCompound root = companies.root();
         if (!root.contains("Companies")) {
             root.put("Companies", new NbtCompound());
         }
@@ -47,44 +153,17 @@ public class SocietyLedger extends SteelCloudPersistentState {
         return all.getCompound(id);
     }
 
-    public NbtCompound virtualAccounts() {
-        if (!root.contains("VAccounts")) {
-            root.put("VAccounts", new NbtCompound());
-        }
-        return root.getCompound("VAccounts");
+    public void companiesDirty() {
+        companies.markDirty();
     }
 
-    public NbtCompound trades() {
-        if (!root.contains("Trades")) {
-            root.put("Trades", new NbtCompound());
-        }
-        return root.getCompound("Trades");
-    }
+    // ---- 兼容：一次性把所有域标脏 ----
 
-    public NbtCompound known() {
-        if (!root.contains("Known")) {
-            root.put("Known", new NbtCompound());
-        }
-        return root.getCompound("Known");
-    }
-
-    public void markKnown(Identifier itemId) {
-        known().putBoolean(itemId.toString(), true);
-        markDirty();
-    }
-
-    public boolean isKnown(Identifier itemId) {
-        return known().getBoolean(itemId.toString());
-    }
-
-    @Override
-    public Identifier getId() {
-        return new Identifier("steelcloud-society", "ledger");
-    }
-
-    @Override
-    public NbtCompound writeNbt(NbtCompound nbt) {
-        nbt.copyFrom(root);
-        return nbt;
+    /** 旧调用点的兜底：不确定动了哪一份时用它，代价是四份都会被重写。 */
+    public void markDirty() {
+        meta.markDirty();
+        accounts.markDirty();
+        market.markDirty();
+        companies.markDirty();
     }
 }

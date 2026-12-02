@@ -77,6 +77,62 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    public PaymentResult payToVoidWithChange(ServerPlayerEntity payer, Identifier currencyId,
+                                             long amount, String reason) {
+        if (amount <= 0) return new PaymentResult.InvalidAmount(amount);
+        if (amount > MAX_AMOUNT) return new PaymentResult.AmountTooLarge(amount, MAX_AMOUNT);
+
+        CurrencySpec spec = currencyService.getCurrency(currencyId).orElse(null);
+        if (spec == null) return new PaymentResult.CurrencyNotRegistered(currencyId);
+
+        Wallet wallet = Wallet.scan(payer.getInventory(), spec);
+        long total = wallet.totalValue();
+        if (total < amount) return new PaymentResult.InsufficientFunds(amount, total);
+
+        int[] values = wallet.denomValues();
+        int[] stocks = wallet.stocks();
+
+        // 阶段 1：恰好够，最省事
+        int[] exact = PaymentSolver.solveExact((int) amount, values, stocks);
+        if (exact != null) {
+            for (int i = 0; i < exact.length; i++) {
+                if (exact[i] > 0) removeStacks(payer.getInventory(), spec, values[i], exact[i]);
+            }
+            return new PaymentResult.Success(amount);
+        }
+
+        // 阶段 2：多付找零。找零凭空铸造，所以只要凑得出某个 v ≥ amount 即可
+        PaymentSolver.AtLeast best = PaymentSolver.solveAtLeast((int) amount, values, stocks,
+                (int) Math.min(MAX_AMOUNT, total));
+        if (best == null) return new PaymentResult.CannotMakeChange(amount, total);
+        int change = best.amount - (int) amount;
+        if (!PaymentSolver.canMint(change, spec.denominationValues())) {
+            return new PaymentResult.CannotMakeChange(amount, total);
+        }
+
+        // 原子性：全部求解通过之后才动物品栏
+        for (int i = 0; i < best.plan.length; i++) {
+            if (best.plan[i] > 0) removeStacks(payer.getInventory(), spec, values[i], best.plan[i]);
+        }
+        mintChange(payer, spec, change);
+        return new PaymentResult.Success(amount);
+    }
+
+    /** 凭空铸造找零（塞不下就掉在玩家脚下，带拾取延迟）。 */
+    private void mintChange(ServerPlayerEntity payer, CurrencySpec spec, int change) {
+        if (change <= 0) return;
+        ServerWorld world = payer.getServerWorld();
+        int remaining = change;
+        for (int value : spec.denominationValues()) {
+            if (remaining <= 0) break;
+            int count = remaining / value;
+            if (count <= 0) continue;
+            giveStacks(payer.getInventory(), world, payer.getPos(), spec, value, count);
+            remaining -= count * value;
+        }
+    }
+
+    @Override
     public PaymentResult refund(ServerPlayerEntity payee, Identifier currencyId,
                                 long amount, String reason) {
         if (amount <= 0) return new PaymentResult.InvalidAmount(amount);
