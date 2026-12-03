@@ -5,7 +5,7 @@
 - `EconomyService` 由社会模块实现（`impl/economy/EconomyLedgerService`），账户表落在统一存档 `Accounts`，UUID 主键；`deposit` 遇到陌生 UUID 会建号，`getBalance/withdraw/transfer` 对陌生 UUID 抛 `NoSuchAccountException`
 - 转账税固定 5%（向下取整），税金进入政府账户；每日购进/售出限额默认 0 = 不限
 - 政府账户 UUID 固定（`SocietyIds.GOVERNMENT`），**每个新存档首次启动**建号并存入 1000 CHB；判定用存档根上的 `Initialized` 标记，因此删档重来会重新发放，老存档不会重复发放
-- 同时建内置测试企业 `TEST`：固定 UUID、账面 1000、所有者记政府，但**任何 OP 都按创建者对待**（`CompanyAccess`），用于在“新建企业”按钮不可用时仍能测公司与售货员
+- 不预置任何测试企业：要试企业/售货员功能，用 `/steelcloud society company create <名称> <注册资金>` 自己建；企业操作权只认所有者本人
 - 副产物：虚拟账户结算（`VirtualAccountServiceImpl.settle`）不再因为缺经济服务而抛异常；缺服务时保留账户不动，避免把钱删掉
 
 ## 1. 启动资金
@@ -52,7 +52,7 @@
 
 ## 3.1 柜台交易
 
-玩家在柜台买货走 `TradeService.buy()`，与 GUI、调试命令共用同一条路径，五件事按顺序做：
+玩家在柜台买货走核心的 `TradeService.buy()`（柜台实现 `TradeCounter`，售货员实体就是其中一个实现），与 GUI、调试命令共用同一条路径，五件事按顺序做：
 
 1. **校验**：库存够不够、单价是否已知、单笔金额是否超上限（10 万）
 2. **收款**：`PaymentService.payToVoidWithChange()` —— 先试精确支付；凑不出时取“身上能凑出的最小金额 v ≥ 应付”，收走 v、由系统凭空铸造 `v − 应付` 作为找零
@@ -109,13 +109,13 @@
 - `VirtualAccountService`：现场创建 → 玩家付款 → 结算进归属者账户 → 销毁
 - 所有模拟网络支付的收款方都走这套（政府、公司、一次性业务）
 
-## 8.5 存档布局与迁移
+## 8.5 存档布局
 
 社会模块的持久化数据全部在**存档内**，删掉模组不会破坏存档：
 
 ```
 <存档>/world/data/
-  steelcloud_society_meta.dat        Initialized / Granted / LayoutVersion / MigratedFrom
+  steelcloud_society_meta.dat        Initialized / Granted
   steelcloud_society_accounts.dat    Accounts（政府/企业/玩家账面、每日用量）+ VAccounts
   steelcloud_society_market.dat      Known（已解锁可售物品）+ Trades（最近成交价窗口）
   steelcloud_society_companies.dat   Companies（档案 / 所有者 / Warehouse / Prices）
@@ -124,8 +124,13 @@
 - **为什么拆**：不是为了性能（整份数据只有几百字节），而是损坏隔离与可审计——某一份写坏时不连坐。每份各自 `markDirty()`，原版只重写被标脏的那几份。
 - **已知取舍**：跨域操作（成交会同时改账户、企业库存、成交历史）要写多份文件，它们之间没有事务；崩在两次写之间可能出现半截状态。单文件在这一点上更强，这是有意识接受的代价。
 - **白名单不在这里**：售卖白名单是管理员可手改的配置（`config/`），不是存档状态，不随存档走。
-- **旧档迁移**：检测到旧版单文件 `steelcloud_society.dat` 且四份新文件都不存在时，读旧根 → 分别同步写出四份新文件（先写 `.tmp` 再原子替换）→ 最后把旧文件改名为 `steelcloud_society.dat.migrated-<时间戳>` 留档。任何一步失败时旧文件原样保留，下次启动可重试；若新旧文件并存，只留档旧文件、绝不覆盖新数据。
-- **删模组后**：这些 `.dat` 变成没人读的孤儿文件，存档正常加载；售货员实体会因未知实体类型被跳过，钱包/执照/彩虹币这类物品会按无效物品丢弃（物品本身失去定义，不是存档损坏）。重新装回模组可恢复企业与账户，已丢弃的物品不会回来。
+- **删模组后**：这些 `.dat` 变成没人读的孤儿文件，存档正常加载；售货员实体会因未知实体类型被跳过，钱包/执照/彩虹币这类物品会按无效物品丢弃（物品本身失去定义，不是存档损坏）。
+
+### 8.5.1 版本兼容策略
+
+- **开发期（0.x，含所有测试版）不保证存档兼容**：存档布局、NBT 键名、面额阶梯都可以随时改，不写迁移代码，旧测试档读不了就当新档。当前布局即唯一布局，没有「从旧单文件升级」这条路径。
+- **正式版之后必须向前兼容**：一旦发布正式版，之后任何新版本都要能读**所有旧正式版**的存档；破坏性改动要么带迁移，要么不许进。
+- 为此在正式版落地时会往 `meta.dat` 写一个 `SchemaVersion`，用于判定需要补哪些迁移；现在不写这个字段——没有历史版本可判，写了也是死字段。
 
 ## 8.9 文案与语言文件
 
@@ -134,7 +139,8 @@
 - 社会用例层 `SocietyActions` 返回的 `Result` 携带的是 `Text.translatable(...)`，
   所以「服务端判定 → 客户端显示」时，中文客户端看中文、英文客户端看英文，命令与 GUI 用的是**同一份**文案。
   跨网络时按 JSON 传（`Text.Serializer.toJson`），不是把服务端语言的字符串发过去。
-- 键的命名：`society.action.*`（用例结果）、`society.trade.*`（柜台交易）、`gui.steelcloud-society.*`（界面）、
+- 键的命名：`society.action.*`（用例结果）、`society.trade.shelf.owner.*`（柜台归属名）、`gui.steelcloud-society.*`（界面）、
+  交易引擎自身的文案（货架头/明细、失败原因、支付失败描述）在核心的 `steelcloud.trade.*` / `steelcloud.pay.*`，
   `item.*` / `entity.*`（内容物）。
 - **调试命令是例外**：`/steelcloud society ...` 的输出暂时硬编码**中英双语**（中文 + 灰色英文），
   这样看日志/截图的人不必切换客户端语言。等调试命令稳定后再考虑并入语言文件。

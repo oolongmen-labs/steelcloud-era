@@ -12,6 +12,8 @@ import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.CurrencySpec;
 import com.steelcloud.core.api.currency.PaymentResult;
 import com.steelcloud.core.api.currency.PaymentService;
+import com.steelcloud.core.api.trade.TradeOutcome;
+import com.steelcloud.core.api.trade.TradeService;
 import com.steelcloud.core.api.economy.EconomyService;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
 import com.steelcloud.core.api.market.SalePolicyService;
@@ -30,7 +32,6 @@ import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
-import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -181,7 +182,6 @@ public final class SocietyCommand {
                     for (var c : all) {
                         ctx.getSource().sendFeedback(() -> Text.literal(
                                 c.name() + " | 资产/assets " + c.assets() + " | 所有者/owner " + c.owner()
-                                        + (CompanyAccess.isTest(c) ? " | 测试企业/test company（OP 共管/shared）" : "")
                                         + " | id " + c.id()),
                                 false);
                     }
@@ -308,7 +308,8 @@ public final class SocietyCommand {
         PaymentResult result = SteelCloudServices.get(PaymentService.class)
                 .refund(player, SocietyIds.CURRENCY, amount, "debug-give");
         if (!(result instanceof PaymentResult.Success)) {
-            ctx.getSource().sendError(biAppend("发放失败：", "Grant failed: ", TradeService.describe(result)));
+            ctx.getSource().sendError(biAppend("发放失败：", "Grant failed: ",
+                    SteelCloudServices.get(TradeService.class).describe(result)));
             return 0;
         }
         ctx.getSource().sendFeedback(() -> bi("已发放 " + amount + " CHB（现金）",
@@ -358,7 +359,7 @@ public final class SocietyCommand {
             ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
             return 0;
         }
-        TradeService.sendShelf(player, clerk);
+        SteelCloudServices.get(TradeService.class).sendShelf(player, clerk);
         return 1;
     }
 
@@ -377,7 +378,8 @@ public final class SocietyCommand {
             return 0;
         }
         int count = IntegerArgumentType.getInteger(ctx, "count");
-        TradeService.Outcome outcome = TradeService.buy(player, clerk, item, count);
+        TradeOutcome outcome = SteelCloudServices.get(TradeService.class)
+                .buy(player, clerk, item, count);
         if (!outcome.ok()) {
             ctx.getSource().sendError(biAppend("交易失败：", "Trade failed: ", outcome.detail()));
             return 0;

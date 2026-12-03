@@ -10,7 +10,7 @@ import net.minecraft.util.Identifier;
  *
  * <pre>
  * &lt;存档&gt;/world/data/
- *   steelcloud_society_meta.dat       Initialized / Granted / Version
+ *   steelcloud_society_meta.dat       Initialized / Granted
  *   steelcloud_society_accounts.dat   Accounts（政府/企业/玩家账面）+ VAccounts
  *   steelcloud_society_market.dat     Known（已解锁可售物品）+ Trades（成交价窗口）
  *   steelcloud_society_companies.dat  Companies（档案 / 所有者 / Warehouse / Prices）
@@ -29,10 +29,6 @@ public final class SocietyLedger {
     public static final String MARKET = "steelcloud_society_market";
     /** 企业档案。 */
     public static final String COMPANIES = "steelcloud_society_companies";
-    /** 当前存档布局版本，写在 meta 里，供以后再次拆分时判定。 */
-    public static final int LAYOUT_VERSION = 2;
-    /** 旧版单文件的名字（迁移源）。 */
-    public static final String LEGACY = "steelcloud_society";
 
     private static MinecraftServer cachedServer;
     private static SocietyLedger cached;
@@ -59,8 +55,6 @@ public final class SocietyLedger {
     }
 
     public static SocietyLedger get(ServerWorld world) {
-        // 旧版单文件迁移必须在任何 getOrCreate 之前完成，否则会先读到空域
-        SocietyMigration.ensure(world.getServer());
         MinecraftServer server = world.getServer();
         if (cached != null && cachedServer == server) {
             return cached;
@@ -154,16 +148,6 @@ public final class SocietyLedger {
     }
 
     public void companiesDirty() {
-        companies.markDirty();
-    }
-
-    // ---- 兼容：一次性把所有域标脏 ----
-
-    /** 旧调用点的兜底：不确定动了哪一份时用它，代价是四份都会被重写。 */
-    public void markDirty() {
-        meta.markDirty();
-        accounts.markDirty();
-        market.markDirty();
         companies.markDirty();
     }
 }

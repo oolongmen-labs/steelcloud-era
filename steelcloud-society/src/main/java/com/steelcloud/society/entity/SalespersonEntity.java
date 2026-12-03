@@ -1,5 +1,9 @@
 package com.steelcloud.society.entity;
 
+import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.economy.EconomyService;
+import com.steelcloud.core.api.society.CompanyService;
+import com.steelcloud.core.api.trade.TradeCounter;
 import com.steelcloud.society.SocietyIds;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
@@ -12,6 +16,7 @@ import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.text.Text;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
@@ -25,13 +30,14 @@ import net.minecraft.world.World;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 
 /**
  * 售货员：玩家样式外观、无血量、不可推挤、不可被常规伤害击杀（/kill 仍有效）。
  * 绑定 Workstation（补货点）与 Counter（营业点），任一被拆/被改则自动移除。
  */
-public class SalespersonEntity extends PathAwareEntity {
+public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
     public enum Phase {
         IDLE, TO_WORKSTATION, RESTOCKING, TO_COUNTER, AT_COUNTER
     }
@@ -103,7 +109,8 @@ public class SalespersonEntity extends PathAwareEntity {
         if (!(player instanceof ServerPlayerEntity server)) {
             return ActionResult.PASS;
         }
-        com.steelcloud.society.impl.TradeService.sendShelf(server, this);
+        SteelCloudServices.get(com.steelcloud.core.api.trade.TradeService.class)
+                .sendShelf(server, this);
         return ActionResult.SUCCESS;
     }
 
@@ -174,20 +181,66 @@ public class SalespersonEntity extends PathAwareEntity {
         this.teleport(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5);
     }
 
+    // ---- TradeCounter：柜台交易引擎只认这几个方法 ----
+
+    @Override
+    public UUID id() {
+        return getUuid();
+    }
+
+    @Override
     public Map<Item, Integer> stock() {
         return stock;
     }
 
+    @Override
     public int stockOf(Item item) {
         return stock.getOrDefault(item, 0);
     }
 
+    @Override
     public void setStock(Item item, int count) {
         if (count <= 0) {
             stock.remove(item);
         } else {
             stock.put(item, count);
         }
+    }
+
+    /** 企业自定价；政府柜台没有企业价，交给市场价。 */
+    @Override
+    public OptionalLong companyPrice(Item item) {
+        UUID owner = this.companyId;
+        if (owner == null) {
+            return OptionalLong.empty();
+        }
+        Optional<CompanyService> company = SteelCloudServices.find(CompanyService.class);
+        return company.isEmpty() ? OptionalLong.empty() : company.get().priceOf(owner, item);
+    }
+
+    @Override
+    public Identifier currencyId() {
+        return SocietyIds.CURRENCY;
+    }
+
+    /** 收入去处：政府柜台记政府账面，企业柜台记企业资产（现收现熔，柜身不存钱）。 */
+    @Override
+    public void receiveRevenue(long amount, String reason) {
+        if (SocietyIds.DEPT_TREASURY.equals(department)) {
+            SteelCloudServices.find(EconomyService.class).ifPresent(economy -> {
+                economy.ensureAccount(SocietyIds.GOVERNMENT);
+                economy.deposit(SocietyIds.GOVERNMENT, amount, reason);
+            });
+        } else if (companyId != null) {
+            SteelCloudServices.find(CompanyService.class)
+                    .ifPresent(company -> company.depositAssets(companyId, amount));
+        }
+    }
+
+    @Override
+    public Text shelfOwner() {
+        return Text.translatable(SocietyIds.DEPT_TREASURY.equals(department)
+                ? "society.trade.shelf.owner.gov" : "society.trade.shelf.owner.company");
     }
 
     @Override

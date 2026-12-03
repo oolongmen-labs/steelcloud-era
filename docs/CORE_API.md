@@ -31,6 +31,12 @@ com.steelcloud.core.api
 │   ├── TransferResult
 │   ├── DailyLimit
 │   └── PriceTableService
+├── trade
+│   ├── TradeCounter
+│   ├── TradeQuote
+│   ├── TradeStatus
+│   ├── TradeOutcome
+│   └── TradeService
 ├── currency
 │   ├── Denomination
 │   ├── CurrencySpec
@@ -76,6 +82,7 @@ com.steelcloud.core.impl
 ├── command
 ├── test
 ├── currency
+├── trade
 └── content.materials
  
  
@@ -808,6 +815,51 @@ assets 是账面数字，实体现钞在 CompanyWallet 里，两者不重复计�
                                       boolean restocking, long cashValue, int stockKinds) {}
 
 department 取 treasury / company；实体实现属于 society 模块，其它模块（结构生成）只依赖该接口。
+
+2.39 TradeCounter
+
+定位：柜台交易的对象契约——交易引擎只认这个接口，不认具体实体或方块。
+由谁实现：任何想卖东西的模块（society 的售货员实体、未来的自动售货机/火车餐车）。
+由谁调用：TradeService 实现。
+
+    public interface TradeCounter {
+    UUID id();                              // 柜台标识，仅用于流水与日志
+    Map<Item, Integer> stock();             // 活引用：引擎直接读它生成货架
+    int stockOf(Item item);
+    void setStock(Item item, int count);    // 件数 <= 0 即下架
+    OptionalLong companyPrice(Item item);   // 柜台自定价；空则交市场价兜底
+    Identifier currencyId();                // 收款币种
+    void receiveRevenue(long amount, String reason);  // 收入归属
+    Text shelfOwner();                      // 货架标题里的归属名
+    }
+
+约定：实现方决定「钱进谁的账」——售货员的政府柜台记政府账面、企业柜台记企业资产，引擎不假设归属方。实现方须保证 stock() 返回活引用，所有调用在服务端线程。
+
+2.40 TradeService
+
+定位：柜台交易引擎：玩家付钱 → 扣货 → 交货 → 入账 → 回写市场价。
+由谁实现：核心自身（`impl.trade.TradeServiceImpl`，无状态）。
+由谁调用：售货员实体与 GUI、命令；任何模块拿到柜台后都可直接下单。
+
+    public interface TradeService {
+    long MAX_ORDER_VALUE = 100_000L;        // 与 PaymentServiceImpl.MAX_AMOUNT 一致
+    List<TradeQuote> quotes(TradeCounter counter);
+    long unitPrice(TradeCounter counter, Item item);
+    TradeOutcome buy(ServerPlayerEntity buyer, TradeCounter counter, Item item, int count);
+    void sendShelf(ServerPlayerEntity player, TradeCounter counter);
+    Text describe(PaymentResult result);
+    }
+
+    public record TradeQuote(Item item, long unitPrice, int stock) {}
+    public record TradeOutcome(TradeStatus status, Item item, int count,
+                               long total, long unitPrice, Text detail) {}
+    public enum TradeStatus { SUCCESS, NO_STOCK, NO_PRICE, TOO_EXPENSIVE, PAYMENT_FAILED }
+
+定价链：柜台自定价 → 市场价（近期成交均价 → 村民基准价）→ 无价。
+资金模型：现收现熔——`payToVoidWithChange` 直接收款（找零由系统铸造），柜台不存现金；成交后按 `receiveRevenue` 入账，因此「现金消失」等价于「转成虚拟资产」。
+顺序约定：先算后扣——库存、价格、金额上限全部校验完才动物品栏；付款失败库存不动，付款成功库存必减。
+成交价回写：每笔成功交易写入 MarketPriceService（`recordTrade`）。
+文案：`steelcloud.trade.*`（货架/失败原因）与 `steelcloud.pay.*`（支付失败描述）在核心语言文件，各模块共用。柜台归属名（如「政府柜台」）由实现方提供。
 
 3. 非接口但属于核心的共享内容
  
