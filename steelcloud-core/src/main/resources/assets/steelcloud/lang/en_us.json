@@ -27,5 +27,20 @@
   "container.steelcloud.wallet": "Wallet",
   "item.steelcloud.wallet.tooltip.entry": "%s × %s = %s CHB",
   "item.steelcloud.wallet.tooltip.total": "Total %s CHB",
-  "item.steelcloud.wallet.tooltip.empty": "Empty wallet"
+  "item.steelcloud.wallet.tooltip.empty": "Empty wallet",
+  "steelcloud.trade.qty.invalid": "Quantity must be greater than 0",
+  "steelcloud.trade.no_stock": "The counter does not carry this item",
+  "steelcloud.trade.stock_left": "Only %s left in stock",
+  "steelcloud.trade.no_price": "This item has no price",
+  "steelcloud.trade.order_limit": "Order limit per trade: %s",
+  "steelcloud.trade.shelf.header": "[%s] %s item types; buy with trade buy <item> <count>",
+  "steelcloud.trade.shelf.more": "  … %s more",
+  "steelcloud.trade.shelf.line": "  · %s x%s @ %s",
+  "steelcloud.pay.success": "Paid %s",
+  "steelcloud.pay.insufficient": "Not enough cash: need %s, have %s",
+  "steelcloud.pay.no_change": "Cannot make change: %s (max payable %s)",
+  "steelcloud.pay.too_large": "Amount exceeds the limit %s",
+  "steelcloud.pay.invalid": "Invalid amount: %s",
+  "steelcloud.pay.currency_missing": "Currency not registered: %s",
+  "steelcloud.pay.failed_plain": "Payment failed"
 }

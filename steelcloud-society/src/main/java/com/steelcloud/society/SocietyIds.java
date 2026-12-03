@@ -19,18 +19,8 @@ public final class SocietyIds {
     /** 政府账面账户：与 {@link #GOVERNMENT} 是同一个 UUID，只是名字更适合读。 */
     public static final UUID GOVERNMENT_ACCOUNT = GOVERNMENT;
 
-    /** 内置测试企业的固定 UUID（跨存档稳定，便于命令里直接引用）。 */
-    public static final UUID TEST_COMPANY =
-            UUID.nameUUIDFromBytes("steelcloud:society:test-company".getBytes(StandardCharsets.UTF_8));
-
-    /** 内置测试企业名称。 */
-    public static final String TEST_COMPANY_NAME = "TEST";
-
     /** 政府账户的初始账面资金。 */
     public static final long GOVERNMENT_INITIAL_BALANCE = 1000L;
-
-    /** 内置测试企业的初始账面资产。 */
-    public static final long TEST_COMPANY_INITIAL_ASSETS = 1000L;
 
     public static final String DEPT_TREASURY = "treasury";
     public static final String DEPT_COMPANY = "company";

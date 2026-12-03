@@ -89,7 +89,7 @@ public final class SocietyActions {
         }
     }
 
-    /** 给自己发一张营业执照：要求对目标企业有操作权（所有者本人，或 TEST 对 OP）。 */
+    /** 给自己发一张营业执照：要求对目标企业有操作权（所有者本人）。 */
     public static Result issueLicense(ServerPlayerEntity player, UUID companyId) {
         Optional<CompanyRecord> found = SteelCloudServices.get(CompanyService.class).get(companyId);
         if (found.isEmpty()) {

@@ -31,7 +31,7 @@
 - 售卖白名单：默认不售，内置名单 `data/steelcloud-society/sale_whitelist.json` + 配置文件 `config/steelcloud-society-sale-whitelist.json` + 其它模组 API 注册，三处合并；货币/钱包/附魔永远不售
 - 政府账户：每个新存档首次启动自动建立，账面初始 1000 CHB（营业额、税收的归集方）
 - 公司：可创建多个、名称全局唯一、起始资金 ≥ 1000（配置可改）；**物品栏有两个按钮**——“创建企业”（填名称与起始资金，钱从身上现金扣）与“领取执照”（从自己可操作的企业里选一个，直接发一张营业执照）
-- 内置测试企业 `TEST`：固定 UUID、账面 1000、**所有 OP 共管**，用来验证企业与售货员的各类功能
+- 不预置测试企业：用 `company create` 自己建一家即可；企业操作权只认所有者本人
 - 营业执照：提示框显示归属企业与**企业 ID**；右键打开操作面板（当前为空白面板，功能待接入）
 - 全部数值参数走 `config/steelcloud-society.properties`，`/steelcloud society reload` 热重载
 
@@ -43,7 +43,7 @@
 
 ```
 /steelcloud society clerk spawn treasury             # 政府售货员
-/steelcloud society clerk spawn company <企业名|UUID> # 企业售货员（必须是你的企业，TEST 对所有 OP 开放）
+/steelcloud society clerk spawn company <企业名|UUID> # 企业售货员（必须是你的企业）
 /steelcloud society clerk list | restock <uuid> | remove <uuid>
 /steelcloud society trade [list]                    # 身边 8 格售货员的货架与单价
 /steelcloud society trade buy <itemId> <数量>        # 就近下单，与服务端 GUI 同一条路径

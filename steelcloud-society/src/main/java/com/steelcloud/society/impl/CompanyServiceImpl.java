@@ -55,7 +55,7 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     /**
-     * 内部用：按固定 UUID 建档（给“新存档自动建 TEST 企业”这类引导流程用）。
+     * 内部用：按指定 UUID 建档（创建企业、载入存档时按 id 重建）。
      *
      * <p>与 {@link #create} 的区别：UUID 由调用方给、不做起始资金下限校验、名称重名时自动加
      * {@code -2/-3} 后缀而不是抛异常——引导流程绝不能因为玩家恰好占用了同名企业就开不了服。

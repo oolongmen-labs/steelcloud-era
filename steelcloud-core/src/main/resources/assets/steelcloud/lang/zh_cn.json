@@ -27,5 +27,20 @@
   "container.steelcloud.wallet": "钱包",
   "item.steelcloud.wallet.tooltip.entry": "%s 面额 × %s 张 = %s CHB",
   "item.steelcloud.wallet.tooltip.total": "合计 %s CHB",
-  "item.steelcloud.wallet.tooltip.empty": "空钱包"
+  "item.steelcloud.wallet.tooltip.empty": "空钱包",
+  "steelcloud.trade.qty.invalid": "数量必须大于 0",
+  "steelcloud.trade.no_stock": "柜台没有这件商品",
+  "steelcloud.trade.stock_left": "库存只有 %s 件",
+  "steelcloud.trade.no_price": "这件商品没有定价",
+  "steelcloud.trade.order_limit": "单笔金额上限 %s",
+  "steelcloud.trade.shelf.header": "[%s] 共 %s 种商品；用 trade buy <物品> <数量> 购买",
+  "steelcloud.trade.shelf.more": "  … 还有 %s 种",
+  "steelcloud.trade.shelf.line": "  · %s ×%s @ %s",
+  "steelcloud.pay.success": "已支付 %s",
+  "steelcloud.pay.insufficient": "现金不够：需要 %s，身上只有 %s",
+  "steelcloud.pay.no_change": "零钱凑不开：%s（当前最多付 %s）",
+  "steelcloud.pay.too_large": "单笔超过上限 %s",
+  "steelcloud.pay.invalid": "金额无效：%s",
+  "steelcloud.pay.currency_missing": "货币未注册：%s",
+  "steelcloud.pay.failed_plain": "支付失败"
 }
