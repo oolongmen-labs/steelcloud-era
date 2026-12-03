@@ -5,7 +5,7 @@
   "name": "Steelcloud Industry",
   "description": "钢云纪元：工业 —— 矿物加工、板材与机械（烧钢锅、液压机、水车、转子）",
   "authors": ["拉面", "乌龙"],
-  "license": "All Rights Reserved",
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": ["com.steelcloud.industry.SteelCloudIndustry"]
