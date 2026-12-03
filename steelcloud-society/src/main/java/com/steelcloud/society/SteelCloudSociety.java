@@ -64,9 +64,8 @@ public class SteelCloudSociety implements ModInitializer {
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-            // 换服/重进时不要沿用上一个 server 的账本实例与“已迁移”标记
+            // 换服/重进时不要沿用上一个 server 的账本实例
             com.steelcloud.society.impl.SocietyLedger.invalidateCache();
-            com.steelcloud.society.impl.SocietyMigration.reset();
         });
 
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
