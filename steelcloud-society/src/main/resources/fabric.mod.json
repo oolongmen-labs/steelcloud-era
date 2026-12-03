@@ -5,7 +5,7 @@
   "name": "Steelcloud Society",
   "description": "钢云纪元：社会 —— 政府（公告/法令/税收）与商业（货币/交易/店铺）",
   "authors": ["拉面", "乌龙"],
-  "license": "All Rights Reserved",
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": ["com.steelcloud.society.SteelCloudSociety"],

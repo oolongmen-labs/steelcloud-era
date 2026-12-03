@@ -5,7 +5,7 @@
   "name": "Steelcloud Transport",
   "description": "钢云纪元：交通 —— 列车、线路、车站与调度",
   "authors": ["拉面", "乌龙"],
-  "license": "All Rights Reserved",
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": ["com.steelcloud.transport.SteelCloudTransport"]
