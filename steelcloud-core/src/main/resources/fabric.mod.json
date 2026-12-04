@@ -4,14 +4,24 @@
   "version": "${version}",
   "name": "SteelCloud Core",
   "description": "钢云纪元核心 API 契约层",
-  "authors": ["拉面", "乌龙"],
+  "icon": "assets/steelcloud-core/icon.png",
+  "authors": [
+    "拉面",
+    "乌龙"
+  ],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.steelcloud.core.impl.SteelCloudCore"],
-    "client": ["com.steelcloud.core.client.SteelCloudCoreClient"]
+    "main": [
+      "com.steelcloud.core.impl.SteelCloudCore"
+    ],
+    "client": [
+      "com.steelcloud.core.client.SteelCloudCoreClient"
+    ]
   },
-  "mixins": ["steelcloud-core.mixins.json"],
+  "mixins": [
+    "steelcloud-core.mixins.json"
+  ],
   "custom": {
     "steelcloud:core_api_version": "${core_api_version}"
   },

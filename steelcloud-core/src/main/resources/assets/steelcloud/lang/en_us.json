@@ -42,5 +42,6 @@
   "steelcloud.pay.too_large": "Amount exceeds the limit %s",
   "steelcloud.pay.invalid": "Invalid amount: %s",
   "steelcloud.pay.currency_missing": "Currency not registered: %s",
-  "steelcloud.pay.failed_plain": "Payment failed"
+  "steelcloud.pay.failed_plain": "Payment failed",
+  "item.steelcloud.glorynight_stone": "Glorynight Stone"
 }

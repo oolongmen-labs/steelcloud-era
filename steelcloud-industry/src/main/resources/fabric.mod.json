@@ -4,11 +4,17 @@
   "version": "${version}",
   "name": "Steelcloud Industry",
   "description": "钢云纪元：工业 —— 矿物加工、板材与机械（烧钢锅、液压机、水车、转子）",
-  "authors": ["拉面", "乌龙"],
+  "icon": "assets/steelcloud-industry/icon.png",
+  "authors": [
+    "拉面",
+    "乌龙"
+  ],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.steelcloud.industry.SteelCloudIndustry"]
+    "main": [
+      "com.steelcloud.industry.SteelCloudIndustry"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.15.0",

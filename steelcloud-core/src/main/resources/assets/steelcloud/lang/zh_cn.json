@@ -42,5 +42,6 @@
   "steelcloud.pay.too_large": "单笔超过上限 %s",
   "steelcloud.pay.invalid": "金额无效：%s",
   "steelcloud.pay.currency_missing": "货币未注册：%s",
-  "steelcloud.pay.failed_plain": "支付失败"
+  "steelcloud.pay.failed_plain": "支付失败",
+  "item.steelcloud.glorynight_stone": "辉夜石"
 }

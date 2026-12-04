@@ -29,6 +29,11 @@ public final class AluminumMaterials {
 
     private AluminumMaterials() {}
 
+    /** 铝系是否已注册（没装需要铝的子模块时为 false，矿脉生成也要跟着关）。 */
+    public static boolean isRegistered() {
+        return registered;
+    }
+
     public static void register() {
         if (registered) {
             return;

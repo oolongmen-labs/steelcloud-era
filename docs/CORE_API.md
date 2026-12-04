@@ -867,16 +867,32 @@ department 取 treasury / company；实体实现属于 society 模块，其它�
  
 判据：该物品是否会被两个不同模块的配方/机制同时消费。满足的由核心 SteelCloudMaterials 直接注册（含 Item/Block 实现、模型、贴图、语言、配方、标签）；只有单一模块消费的留在该模块。
 
-核心实际注册（命名空间 steelcloud）：
-• 钢系：steel_ingot（钢锭）、steel_plate（钢板）、steel_bearing（钢制轴承）
-• 烧钢系：scorched_steel_ingot、scorched_steel_plate、scorched_steel_block
-• 板材系：copper_plate、iron_plate、hardened_copper_mesh
+**按需注册**：核心不无条件注册这批材料——只有装了需要它们的子模块时才注册，避免只装核心时凭空多出一堆没人用的物品、方块与矿物生成。
+
+| 分组 | 内容 | 触发条件 |
+| --- | --- | --- |
+| 钢系 | steel_ingot、steel_plate、steel_bearing | 装了 `steelcloud-survival` 或 `steelcloud-industry` |
+| 烧钢系 | scorched_steel_ingot、scorched_steel_plate、scorched_steel_block | 同上 |
+| 板材系 | copper_plate、iron_plate、hardened_copper_mesh | 同上 |
+| 铝系 | aluminum_ore、deepslate_aluminum_ore、aluminum_ingot、aluminum_block、aluminum_alloy_ingot、aluminum_alloy_block | 同上 |
+| 辉夜石 | glorynight_stone | **永远注册**（核心标识性材料，不属于任何子模块） |
+
+触发条件由 `SteelCloudMaterials.MATERIAL_CONSUMERS` 决定，判定用 `FabricLoader.isModLoaded`。新增一个消费方模块时，把它的 mod id 加进这个数组即可。
+
+铝系按需注册后，`SteelCloudWorldGen` 必须跟着关：`AluminumMaterials.isRegistered()` 为 false 时直接跳过 `BiomeModifications.addFeature`，否则生物群系会挂上指向未注册方块的矿脉（启动即崩）。
+
+子模块自己调 `SteelCloudMaterials.register()` 即可，幂等；入口顺序不可依赖（客户端上出现过 survival 先于 core 初始化），所以先在方法里确保依赖材料就绪再构造 Ingredient。
+
+注册 ID 一律在 `steelcloud` 命名空间，与设计文档、配方、标签一致；模型与贴图放在核心模块的 `assets/steelcloud`（生存线的盔甲模型也放这里，因为它们注册的是 `steelcloud:*`）。语言键同样用 `item.steelcloud.*` / `block.steelcloud.*`，不要写成 `item.steelcloud-survival.*`。
 
 归各模块：铜缆、变压器、线圈、焦煤电池归 power；云合金归 gameplay；竹纤维、竹合金归 survival。
 
-核心另提供创造模式物品栏 steelcloud:materials（SteelCloudMaterials.MATERIALS_GROUP_KEY），其它模块通过 ItemGroupEvents.modifyEntriesEvent(...) 追加物品。
-三个旧静态字段（STEEL_INGOT / STEEL_PLATE / STEEL_BEARING）保留原名，新增字段为增量添加，不破坏既有引用。
- 
+核心另提供创造模式物品栏 steelcloud:materials（SteelCloudMaterials.MATERIALS_GROUP_KEY），其它模块通过 ItemGroupEvents.modifyEntriesEvent(...) 追加物品。只装核心时该页签只有辉夜石，图标随之退回辉夜石；装了消费方后图标用钢锭。
+
+新增字段一律是增量添加，不破坏既有引用。
+
+**模组图标**：每个模块在 `assets/<mod id>/icon.png` 放 128×128 图标，并在自己的 `fabric.mod.json` 里写 `"icon": "assets/<mod id>/icon.png"`。核心的 mod id 是 `steelcloud-core`，与物品命名空间 `steelcloud` 不同，别把图标放进 `assets/steelcloud`。
+
 3.2 共享数据组件 / NBT 键
  
 Fabric 1.20.1 下统一 NBT 命名空间。以下键是 NbtCompound 的字符串键，不是 Identifier：

@@ -61,6 +61,18 @@
 /steelcloud society debug highlight [on|off]         # 只对自己生效：给售货员的工作方块/柜台罩附魔光泽
 ```
 
+## 最近变更
+
+### 2026-12-04
+
+- **共享材料改为按需注册**：核心不再无条件塞一堆材料。钢系 / 烧钢系 / 板材系 / 铝系只在装了 `steelcloud-survival` 或 `steelcloud-industry` 时注册（`SteelCloudMaterials.MATERIAL_CONSUMERS`，判定走 `FabricLoader.isModLoaded`）；只装核心时创造页签只剩辉夜石，图标也随之退回辉夜石。
+- **辉夜石 `steelcloud:glorynight_stone` 补注册**：模型与贴图早就在 `assets/steelcloud`，但 Java 里从未注册、语言文件也没有键。现在永远注册（不依赖任何子模块），补上中英文名。
+- **铝矿脉跟着开关**：铝系不注册时 `SteelCloudWorldGen` 直接跳过 `addFeature`，避免生物群系挂上指向未注册方块的矿脉。
+- **生存线 12 件盔甲/防护服的模型命名空间纠正**：`ArmorItems` 注册的是 `steelcloud:*`，模型却放在 `assets/steelcloud-survival/models/item/`、语言键写成 `item.steelcloud-survival.*`，游戏内会缺模型并显示原始键。模型已搬到 `assets/steelcloud/models/item/`，语言键统一为 `item.steelcloud.*`。
+- **补两件穿戴贴图**：`protection_suit` 与 `scorched_suit` 只有物品图标，没有 `textures/models/armor/*_layer_1/2.png`，穿上会是紫黑格。已按既有配色补 64×32 两套。
+- **每个模块加图标**：`assets/<mod id>/icon.png`（128×128）+ `fabric.mod.json` 的 `icon` 字段，共 core / survival / industry / society / transport 五个。核心 icon 放在 `assets/steelcloud-core/`（mod id）而不是 `assets/steelcloud/`（物品命名空间）。
+- 审计脚本口径：注册 id ↔ `assets/*/models/item/*.json` ↔ `layer0` 贴图 ↔ 语言键，全部对上；`docs/CORE_API.md` 3.1 已按新规则改写。
+
 ## 构建
 
 ```
