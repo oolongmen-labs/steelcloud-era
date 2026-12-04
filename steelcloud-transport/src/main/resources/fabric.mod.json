@@ -5,16 +5,11 @@
   "name": "Steelcloud Transport",
   "description": "钢云纪元：交通 —— 列车、线路、车站与调度",
   "icon": "assets/steelcloud-transport/icon.png",
-  "authors": [
-    "拉面",
-    "乌龙"
-  ],
+  "authors": ["拉面", "乌龙"],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "com.steelcloud.transport.SteelCloudTransport"
-    ]
+    "main": ["com.steelcloud.transport.SteelCloudTransport"]
   },
   "depends": {
     "fabricloader": ">=0.15.0",

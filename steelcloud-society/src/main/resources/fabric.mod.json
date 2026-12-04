@@ -5,23 +5,14 @@
   "name": "Steelcloud Society",
   "description": "钢云纪元：社会 —— 政府（公告/法令/税收）与商业（货币/交易/店铺）",
   "icon": "assets/steelcloud-society/icon.png",
-  "authors": [
-    "拉面",
-    "乌龙"
-  ],
+  "authors": ["拉面", "乌龙"],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": [
-      "com.steelcloud.society.SteelCloudSociety"
-    ],
-    "client": [
-      "com.steelcloud.society.client.SocietyClient"
-    ]
+    "main": ["com.steelcloud.society.SteelCloudSociety"],
+    "client": ["com.steelcloud.society.client.SocietyClient"]
   },
-  "mixins": [
-    "steelcloud-society.mixins.json"
-  ],
+  "mixins": ["steelcloud-society.mixins.json"],
   "depends": {
     "fabricloader": ">=0.15.0",
     "fabric-api": "*",
