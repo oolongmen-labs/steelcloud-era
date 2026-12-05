@@ -63,6 +63,23 @@
 
 ## 最近变更
 
+### 2026-12-05（贴图全量重做：物品 / 盔甲 / 方块）
+
+- **全部物品贴图改为原版骨架 + 本模组配色**。新增 `tools/gen_item_textures.py`：从原版客户端 jar 里取出锭、盔甲、纸、绳等贴图当模板，按亮度把像素重映射到各材质色阶，形状/描边/明暗结构因此都是原版的。重新生成：
+  ```bash
+  unzip -o -q <minecraft-client>.jar 'assets/minecraft/textures/item/*.png' \
+    'assets/minecraft/textures/models/armor/*.png' -d /tmp/vanilla
+  python3 tools/gen_item_textures.py --vanilla /tmp/vanilla/assets/minecraft/textures
+  ```
+- 锭：`steel_ingot`/`aluminum_ingot` 用原版铁锭轮廓，`aluminum_alloy_ingot` 用金锭轮廓（和铝锭区分外形），`bamboo_alloy_ingot` 用铜锭轮廓，`scorched_steel_ingot` 用下界合金锭轮廓压黑。
+- 板材（`steel_plate`/`scorched_steel_plate`/`copper_plate`/`iron_plate`）：原版没有对应形状，手绘带倒角的薄板 + 一道斜向反光，四种材质只换色阶。
+- 零件：`steel_bearing` 手绘圆环（内外倒角 + 左上来光 + 轴孔）；`hardened_copper_mesh` 手绘 12×12 编织网片。
+- `glorynight_stone` 用紫晶碎片轮廓改成夜紫→冷白；`bamboo_fiber` 用原版线团轮廓改竹绿；`wallet` 手绘对折皮夹（缝线 + 金扣）；`business_license` 手绘竖版文书（米色纸面 + 四行字 + 右下红章）。
+- **盔甲物品图标**全部用原版同部位图标重上色：竹纤维=皮革甲、竹合金=锁链甲、铝合金=铁甲、石英=钻石甲、铜=铁甲改铜、防护服=皮革胸甲、烧钢防护服=下界合金胸甲。
+- **穿戴模型贴图**（`textures/models/armor/*_layer_1/2.png`）改用原版 `leather`/`iron`/`diamond`/`netherite` 的护甲 UV 重上色，替换掉原来那几条纯色横带。
+- 删掉 `assets/steelcloud-survival/textures/item/copper_*` 四张重复贴图（铜盔甲实际用 `minecraft:item/copper_*`）。
+- 货币 `caihongcity:chb*` 面额贴图未动：那套由 `tools/gen_currency_textures.py` 生成且上一轮已验收，改动会牵连彩虹市仓库。
+
 ### 2026-12-05
 
 - **方块贴图重做（原版风格）**：此前的 `aluminum_block` / `aluminum_alloy_block` / `scorched_steel_block` 是"灰底＋一条白斜线"，矿石是"灰底＋斜线"，完全不像原版。现在全部以原版贴图为骨架重绘，16×16、无抗锯齿、无渐变：
