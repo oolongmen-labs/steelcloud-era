@@ -50,6 +50,26 @@
 
 创建售货员时的绑定规则：工作方块 = 玩家脚下那格方块，柜台 = 它往东 2 格（两个都会绑定，任一被拆售货员消失）。
 
+### 核心
+
+```
+/steelcloud debug economy|health|currency <玩家>   # 占位，当前只回「尚未实现」
+/steelcloud debug train list                       # 占位
+/steelcloud reload tables                          # 占位
+/steelcloud compat                                 # 占位
+```
+
+### 工业
+
+```
+/steelcloud industry steam <x y z>        # 核心：能量 / 锅炉数 / 水位 / 取水口 / 传动轴 / 状态
+/steelcloud industry steam here           # 用执行者当前位置
+/steelcloud industry steam <锅炉坐标>      # 对锅炉使用同一条命令：显示绑定到哪个核心
+/steelcloud industry flywheel <x y z>     # 飞轮：储能 / 充满度 / 最近一秒输入速率
+```
+
+### 社会
+
 ```
 /steelcloud society clerk spawn treasury             # 政府售货员
 /steelcloud society clerk spawn company <企业名|UUID> # 企业售货员（必须是你的企业）
@@ -80,7 +100,7 @@
 - 抽出 `ConnectorBlock` 基类，水管与传动轴共用六向连接与形状缓存（64 份位掩码缓存，避免每次射线检测做并集）。水管逻辑行为不变，仅重写为继承基类。
 - 新增 `MechanicalEnergyConsumer` 接口与 `ShaftNetwork` 扫描；飞轮同时实现存储与负载两个接口。
 - 踩坑：飞轮「输入速率」最初按 tick 累计，蒸汽机按圈结算是脉冲式产出，峰值被报成 180 kJ/s；改为一秒净增量后显示 55~65 kJ/s，与实测均值一致。
-- 命令新增 `/steelcloud industry flywheel <x y z>`。
+- 命令新增 `/steelcloud industry flywheel <x y z>`，并补进 README「调试命令」章节（该章节此前只列了社会模块，工业的 steam 命令一直缺登记）。
 - 实测（dev 服务端，2 段轴 + 1 飞轮）：`Drive: 2 shafts, 1 loads, loss 2.4%`，核心能量长期贴近 0，飞轮 15 秒从 7,474 涨到 8,307（≈56 kJ/s），与 57.5 kJ/s × 97.6% 理论值吻合。
 
 
