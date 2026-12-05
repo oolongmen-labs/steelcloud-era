@@ -39,6 +39,10 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
     private double buffer;
     private float speedRpm;
     private int ticks;
+    /** 上次有人来要能量的 tick，用来判定“下游还在不在”。 */
+    private int lastDemandTick = -1000;
+    /** 段内损耗的不足 1 kJ 的零头，攒够 1 kJ 补回去，避免每 tick 截断吃掉半 kJ。 */
+    private double lossCarry;
 
     public DriveShaftBlockEntity(BlockPos pos, BlockState state) {
         super(IndustryContent.DRIVE_SHAFT_ENTITY, pos, state);
@@ -59,8 +63,8 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
                 shaft.pushSpeedToPeer(world);
             }
         }
-        // 下游有耗能装置时，把缓冲补一点，让传输段真的有“暂存”可看
-        if (shaft.buffer < BUFFER_KJ && shaft.hasDownstream(world)) {
+        // 只有下游最近 10 tick 内真来要过能量，才预取补缓冲：不做无谓的空转损耗
+        if (shaft.buffer < BUFFER_KJ && shaft.ticks - shaft.lastDemandTick < 10) {
             long want = (long) Math.min(TRICKLE_KJ, BUFFER_KJ - shaft.buffer);
             if (want > 0L) {
                 shaft.pullFromUpstream(want, false);
@@ -75,17 +79,6 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         if (peer != null && world.getBlockEntity(peer) instanceof DriveShaftBlockEntity other) {
             other.speedRpm = speedRpm;
         }
-    }
-
-    /** 本端外侧接着的是不是“在等能量”的装置（耗能/储能装置）。 */
-    private boolean hasDownstream(World world) {
-        BlockEntity neighbor = world.getBlockEntity(outwardPos());
-        if (neighbor == null || neighbor instanceof DriveShaftBlockEntity) {
-            return false;
-        }
-        return neighbor instanceof MechanicalEnergyConsumer
-                || neighbor instanceof MechanicalEnergyStorage
-                || neighbor instanceof MechanicalEnergyProvider;
     }
 
     private BlockPos outwardPos() {
@@ -132,6 +125,12 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
 
     // ------------------------------------------------------------------ 能量：拉取
 
+    /** 只有本端“朝外”的那一面是真正的接口；四侧与对端都不许蹭。 */
+    @Override
+    public boolean canConnect(Direction face) {
+        return face == DriveShaftBlock.outward(getCachedState());
+    }
+
     /**
      * 相邻耗能装置向本端索要能量（本端是“交付端”）。
      * 需要多少就向对端多要一点，用来补偿段内损耗。
@@ -141,6 +140,7 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         if (maxKj <= 0L || peer == null || world == null) {
             return 0L;
         }
+        lastDemandTick = ticks;
         double loss = getLossRatio();
         long need = (long) Math.ceil(maxKj / (1.0 - loss));
         need = Math.min(need, (long) MAX_KJ_PER_TICK);
@@ -153,7 +153,11 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         } else {
             return 0L;
         }
-        long delivered = (long) Math.floor(available * (1.0 - loss));
+        double exact = available * (1.0 - loss) + lossCarry;
+        long delivered = (long) Math.floor(exact);
+        if (!simulate) {
+            lossCarry = exact - delivered;
+        }
         return Math.max(0L, Math.min(maxKj, delivered));
     }
 
@@ -188,16 +192,12 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         if (!(neighbor instanceof MechanicalEnergyProvider provider) || neighbor instanceof DriveShaftBlockEntity) {
             return 0L;
         }
-        long got = provider.provideEnergy(maxKj, simulate);
-        if (!simulate && got > 0L) {
-            if (speedRpm <= 0.0f && provider.speedRpm() > 0.0f) {
-                speedRpm = provider.speedRpm();
-                pushSpeedToPeer(world);
-            }
-            if (buffer < BUFFER_KJ) {
-                // 多要一点存在本端，形成可见的暂存
-                buffer = Math.min(BUFFER_KJ, buffer + Math.min(got, 2L));
-            }
+        // 上游只在“正对轴端”的那一面接，不能从侧面蹭
+        Direction outward = DriveShaftBlock.outward(getCachedState());
+        long got = provider.provideEnergy(outward, maxKj, simulate);
+        if (!simulate && got > 0L && speedRpm <= 0.0f && provider.speedRpm() > 0.0f) {
+            speedRpm = provider.speedRpm();
+            pushSpeedToPeer(world);
         }
         return got;
     }
@@ -244,6 +244,7 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         nbt.putInt("steelcloud:length", length);
         nbt.putDouble("steelcloud:buffer", buffer);
         nbt.putFloat("steelcloud:speed", speedRpm);
+        nbt.putDouble("steelcloud:loss_carry", lossCarry);
     }
 
     @Override
@@ -253,5 +254,6 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         length = Math.max(1, nbt.getInt("steelcloud:length"));
         buffer = Math.min(BUFFER_KJ, nbt.getDouble("steelcloud:buffer"));
         speedRpm = nbt.getFloat("steelcloud:speed");
+        lossCarry = nbt.getDouble("steelcloud:loss_carry");
     }
 }

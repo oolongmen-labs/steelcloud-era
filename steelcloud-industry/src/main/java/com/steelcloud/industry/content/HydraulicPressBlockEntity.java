@@ -87,7 +87,8 @@ public class HydraulicPressBlockEntity extends BlockEntity implements SidedInven
         float best = 0.0f;
         for (Direction direction : Direction.values()) {
             BlockEntity neighbor = world.getBlockEntity(pos.offset(direction));
-            if (neighbor instanceof MechanicalEnergyProvider provider && !(neighbor instanceof HydraulicPressBlockEntity)) {
+            if (neighbor instanceof MechanicalEnergyProvider provider
+                    && provider.canConnect(direction.getOpposite())) {
                 hasDrive = true;
                 best = Math.max(best, provider.speedRpm());
             }
@@ -103,13 +104,13 @@ public class HydraulicPressBlockEntity extends BlockEntity implements SidedInven
             currentRecipeId = null;
             return false;
         }
+        if (!hasDrive) {
+            requiredTicks = 0;
+            return false;
+        }
         float factor = Math.max(0.05f, speedRpm / DEFAULT_RPM);
         requiredTicks = Math.max(1, (int) Math.ceil(recipe.getTicks() / factor));
         double needPerTick = recipe.getEnergyKj() * (double) factor / Math.max(1, recipe.getTicks());
-
-        if (!hasDrive) {
-            return false;
-        }
         double pulled = pullEnergy(world, Math.min(MAX_KJ_PER_TICK, Math.max(0.0, needPerTick - buffer + 0.001)));
         buffer += pulled;
         if (buffer + 1.0e-6 < needPerTick) {
@@ -145,14 +146,15 @@ public class HydraulicPressBlockEntity extends BlockEntity implements SidedInven
                 break;
             }
             BlockEntity neighbor = world.getBlockEntity(pos.offset(direction));
-            if (!(neighbor instanceof MechanicalEnergyProvider provider) || neighbor instanceof HydraulicPressBlockEntity) {
+            if (!(neighbor instanceof MechanicalEnergyProvider provider)
+                    || !provider.canConnect(direction.getOpposite())) {
                 continue;
             }
             long ask = (long) Math.ceil(want - got);
             if (ask <= 0L) {
                 break;
             }
-            got += provider.provideEnergy(ask, false);
+            got += provider.provideEnergy(direction.getOpposite(), ask, false);
         }
         return got;
     }

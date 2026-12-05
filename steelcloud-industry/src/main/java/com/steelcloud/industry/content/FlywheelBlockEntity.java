@@ -79,7 +79,7 @@ public class FlywheelBlockEntity extends BlockEntity implements MechanicalEnergy
             if (!(neighbor instanceof MechanicalEnergyProvider provider) || neighbor instanceof FlywheelBlockEntity) {
                 continue;
             }
-            long got = provider.provideEnergy(Math.min(perSide, room), false);
+            long got = provider.provideEnergy(direction.getOpposite(), Math.min(perSide, room), false);
             if (got > 0L) {
                 energy += got;
                 room -= got;

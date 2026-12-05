@@ -131,8 +131,9 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
                 break;
             }
             BlockEntity neighbor = world.getBlockEntity(pos.offset(direction));
-            if (neighbor instanceof MechanicalEnergyProvider provider) {
-                got += provider.provideEnergy(want - got, false);
+            if (neighbor instanceof MechanicalEnergyProvider provider
+                    && provider.canConnect(direction.getOpposite())) {
+                got += provider.provideEnergy(direction.getOpposite(), want - got, false);
             }
         }
         return got;

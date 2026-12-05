@@ -80,6 +80,13 @@ public final class ShaftSegments {
         refreshing = true;
         try {
             Set<BlockPos> seen = new LinkedHashSet<>();
+            // 自己这一格也算：单独一根 1 格轴没有“邻居是传动轴”，只能靠自己触发
+            if (isShaft(world, pos)) {
+                List<BlockPos> self = collect(world, pos);
+                if (!self.isEmpty() && seen.addAll(self)) {
+                    applySegment(world, self);
+                }
+            }
             for (Direction direction : Direction.values()) {
                 BlockPos neighbor = pos.offset(direction);
                 if (!isShaft(world, neighbor) || seen.contains(neighbor)) {
