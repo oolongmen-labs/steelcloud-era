@@ -194,47 +194,54 @@ def license() -> Image.Image:
     return out
 
 
-def glorynight(flint: Image.Image) -> Image.Image:
-    """辉夜石：原版燧石的块状轮廓改成夜色石体，正面刻一弯发光月牙 + 几点星屑。
+def glorynight() -> Image.Image:
+    """辉夜石：通透的深靛玉髓（垫形弧面），内部两层发光斑 —— 大范围柔光 + 偏下的小亮核。
 
-    刻意不用紫晶碎片那种细长棱柱轮廓，避免和原版紫水晶碎片撞形；
-    月牙四周的石体提亮一圈做光晕，缩小到 16px 也能一眼看出"会发光的石头"。
+    不使用任何原版轮廓：紫水晶碎片是细长棱柱、燧石是碎块，都会让人误认，
+    所以这里按"宝石"逻辑手绘椭圆弧面，靠明暗与内发光表达材质。
     """
-    stone = remap(flint, ["#241C3F", "#332856", "#463872", "#5C4A90", "#7660AD", "#9A86CE"])
-    base = {}
-    px = stone.load()
+    body = ["#1A1445", "#241C58", "#30246E", "#3D2F86", "#4C3B9E", "#5D4AB4"]
+    halo = (7.2, 8.6, 4.8, hexc("#7256DC"), 0.75)   # 第一层：大范围柔光
+    core = (6.6, 10.0, 2.2, hexc("#EDE7FF"), 0.95)  # 第二层：偏下的亮核
+    dark = hexc("#0B061E")
+    rim_glow = hexc("#8E77DE")
+    spec = hexc("#F5F0FF")
+
+    def inside(x, y):
+        return ((x - 7.5) / 5.6) ** 2 + ((y - 7.6) / 6.3) ** 2 <= 1.0
+
+    out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = out.load()
     for y in range(16):
         for x in range(16):
-            if px[x, y][3]:
-                base[(x, y)] = px[x, y][:3]
-
-    c1 = (7.9, 8.2, 3.5)   # 月牙外圆
-    c2 = (9.9, 7.5, 3.5)   # 月牙内切口
-    crescent = set()
-    for (x, y) in base:
-        d1 = ((x - c1[0]) ** 2 + (y - c1[1]) ** 2) ** 0.5
-        d2 = ((x - c2[0]) ** 2 + (y - c2[1]) ** 2) ** 0.5
-        if d1 <= c1[2] and d2 > c2[2]:
-            crescent.add((x, y))
-
-    glow, glow_hi = hexc("#CDBEFF"), hexc("#F4EFFF")
-    # 光晕：月牙周围的石体往月白色偏
-    for (x, y) in list(crescent):
-        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nb = (x + dx, y + dy)
-            if nb in base and nb not in crescent:
-                r, g, b = base[nb]
-                px[nb] = (round(r * 0.45 + glow[0] * 0.55),
-                          round(g * 0.45 + glow[1] * 0.55),
-                          round(b * 0.45 + glow[2] * 0.55), 255)
-    for (x, y) in crescent:
-        d1 = ((x - c1[0]) ** 2 + (y - c1[1]) ** 2) ** 0.5
-        px[x, y] = (glow_hi if d1 > c1[2] - 1.4 else glow) + (255,)
-    # 星屑
-    for (x, y) in [(4, 4), (12, 6), (6, 12)]:
-        if (x, y) in base:
-            px[x, y] = glow_hi + (255,)
-    return stone
+            if not inside(x, y):
+                continue
+            # 垫形弧面：越靠边越暗，左上来光
+            d = (((x - 7.5) / 5.6) ** 2 + ((y - 7.6) / 6.3) ** 2) ** 0.5
+            t = 0.62 - 0.28 * d ** 1.5 - 0.10 * (((x - 7.5) + (y - 7.6)) / 11.0)
+            c = ramp_lookup(body, t)
+            for (gx, gy, gr, gc, gs) in (halo, core):
+                dd = ((x - gx) ** 2 + (y - gy) ** 2) ** 0.5
+                if dd < gr:
+                    c = tuple(round(c[k] * (1 - (1 - dd / gr) ** 1.4 * gs) + gc[k] * (1 - dd / gr) ** 1.4 * gs)
+                              for k in range(3))
+            px[x, y] = c + (255,)
+    # 深色描边
+    for y in range(16):
+        for x in range(16):
+            if px[x, y][3] == 0:
+                continue
+            if not all(inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                px[x, y] = tuple(round(px[x, y][k] * 0.45 + dark[k] * 0.55) for k in range(3)) + (255,)
+    # 底边透光（玉髓是透的，光会从下沿漏出来）
+    for (x, y) in [(6, 13), (7, 13), (8, 13), (9, 13), (5, 12), (10, 12), (4, 9)]:
+        if inside(x, y):
+            px[x, y] = tuple(round(px[x, y][k] * 0.60 + rim_glow[k] * 0.40) for k in range(3)) + (255,)
+    # 左上高光
+    for (x, y) in [(5, 3), (6, 3), (5, 4)]:
+        if inside(x, y):
+            px[x, y] = spec + (255,)
+    return out
 
 
 def wallet() -> Image.Image:
@@ -302,7 +309,7 @@ def build(vanilla: str, out_core: str, out_survival: str, out_mc: str, out_socie
     save(mesh(RAMPS["copper"]), f"{out_core}/hardened_copper_mesh.png")
 
     # ---- 辉夜石：紫晶碎片轮廓，夜紫转冷白 ----
-    save(glorynight(V("item/flint.png")), f"{out_core}/glorynight_stone.png")
+    save(glorynight(), f"{out_core}/glorynight_stone.png")
 
     # ---- 竹纤维：原版线团轮廓 ----
     save(remap(V("item/string.png"), RAMPS["bamboo_fiber"]), f"{out_core}/bamboo_fiber.png")
