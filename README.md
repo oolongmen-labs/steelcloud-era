@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 核心 | `steelcloud-core` | 可用 | API 契约层：注册工具、服务发现、材料、纹饰、货币/支付、公司/售货员接口 |
 | 生存 | `steelcloud-survival` | 进行中 | 竹系材料、盔甲与防护服、工具、食物 |
-| 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 传动轴 / 飞轮）+ Create 联轴器；后续烧钢锅、液压机、水车、磨盘 |
+| 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 传动轴 / 飞轮 / 液压机）+ Create 联轴器；后续烧钢锅、水车、磨盘、转向齿轮箱 |
 | 社会 | `steelcloud-society` | 进行中 | 政府（启动资金/税收）与商业（售货员、市场价、公司） |
 | 交通 | `steelcloud-transport` | 模板 | 列车、线路、车站与调度 |
 
@@ -18,13 +18,15 @@
 - 蒸汽机核心 `steelcloud-industry:steam_engine_core`：贴 1~6 台熔炉/高炉即为多方块蒸汽机，只往燃料槽塞燃料就能工作（输入槽留空进度条照走），每圈结算 250 kJ × 效率（η = 1 + 0.15×(N−1)，最多按 6 台算）
 - 能量缓冲 10,000 kJ，满了继续产出并直接损耗；水耗 2,500 kJ / 级（一锅满水 7,500 kJ），缺水自动压火
 - 铜水管 `steelcloud-industry:copper_water_pipe`：六面自动互连，管网任一管段贴着「开放水域」即为取水口，自动补水；2×2 无限水坑与室内加盖水池不合格（判定规则见 `docs/INDUSTRY.md` 3）
-- 传动轴 `steelcloud-industry:drive_shaft`：六面自动互连，把核心的机械能送到负载；本身不存能量、不跑 tick（核心按缓存管网批量推送，200 kJ/s，损耗 2% + 0.2%/段，上限 20%）
-- 飞轮 `steelcloud-industry:flywheel`：20,000 kJ 缓冲罐 + 0.5 kJ/s 轴承自放电，右键读储能 / 充满度 / 输入速率
+- 传动轴 `steelcloud-industry:drive_shaft`：改成 `axis` 单轴（四侧不连、不能转向），**只有段首/段尾各一个方块实体**，中段是纯方块；段长上限 64 格，段内损耗 0.2%/格，每端暂存 200 kJ、每端最多 200 kJ/s
+- 能量改成「拉」式：产出装置（蒸汽机）只结算进自己缓冲，由下游按需索取；传动轴尾端向对端要、对端向产出装置要，损耗在交付时按段长一次扣掉；链条不存列表，每格只记上游，方块更新时重扫首尾
+- 飞轮 `steelcloud-industry:flywheel`：20,000 kJ 缓冲罐 + 0.5 kJ/s 轴承自放电，**红石充能时不放出能量**（下游拉不到东西），右键读储能 / 充满度 / 输入速率 / 锁能状态
+- 液压机 `steelcloud-industry:hydraulic_press`：第一台加工型耗能装置，水平朝向；上方/背面进料、下方/正面出料（原版漏斗直接可用），必须接传动轴否则停机；配方类型 `steelcloud-industry:pressing`（`ingredient` / `result` / `energy_kj` / `ticks`），首批：钢锭→钢板（50 kJ / 20 tick）、钢板→钢制轴承（80 kJ / 30 tick），加工时间随转速缩放
 - `MechanicalEnergyStorage`（可存可取）与 `MechanicalEnergyConsumer`（只进）接口，为后续机器、调速器预留统一口径
 - 机械联轴器 `steelcloud-industry:mechanical_coupling`（**仅在装了 Create 时注册**）：钢云 kJ 单向换 Create 应力，100 kJ/s 上限 → 512 SU × 0.9 损耗，固定 32 RPM；断料后应力容量归零，下游自动超载停机
 - 兼容内容不单独开模组：`FabricLoader.isModLoaded("create")` + 反射加载 `compat.create.CreateCompat`，没装 Create 时该类根本不被 JVM 解析
 - 编译期靠 `tools/prepare_create_compat.py` 把 Create（钉死 6.0.8.1，MIT）连同 22 个内嵌 JiJ 从 intermediary 重映射到 named，产物只作 `compileOnly`，不分发、不打进 jar
-- 调试：`/steelcloud industry steam <x y z>` 读核心状态；对锅炉使用则显示绑定关系；`/steelcloud industry flywheel <x y z>` 读飞轮
+- 调试：`/steelcloud industry steam <x y z>` 读核心状态（对锅炉使用则显示绑定关系）；`/steelcloud industry flywheel <x y z>` 读飞轮；`/steelcloud industry shaft <x y z>` 读传动轴端点（对端 / 段长 / 缓存 / 转速 / 损耗）；`/steelcloud industry press <x y z>` 读液压机（转速 / 缓存 / 消耗 / 进度 / 槽位）
 
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
@@ -70,6 +72,8 @@
 /steelcloud industry steam <锅炉坐标>      # 对锅炉使用同一条命令：显示绑定到哪个核心
 /steelcloud industry flywheel <x y z>     # 飞轮：储能 / 充满度 / 最近一秒输入速率
 /steelcloud industry coupling <x y z>     # 联轴器：输入 kJ/s / 输出 SU（需装了 Create，否则方块不存在）
+/steelcloud industry shaft <x y z>        # 传动轴端点：对端坐标 / 段长 / 本端缓存 / 转速 / 段内损耗
+/steelcloud industry press <x y z>        # 液压机：转速 / 缓存 / 每秒消耗 / 进度 / 输入输出槽
 ```
 
 联轴器也可以直接右键：输出与命令同源；装了 Create 时轴上的护目镜（goggles）同样显示 SU。
@@ -97,6 +101,17 @@
 ```
 
 ## 最近变更
+
+### 2026-12-05 机械能模型重写 + 液压机
+
+- **传动轴几何重做**：去掉六面互连和六个布尔属性，改成 `axis` + `end`；只从两端接轴、四侧忽略、不能转向（转向留给转向齿轮箱）。一段最多 64 格。
+- **每段只有首尾两个方块实体**：`createBlockEntity` 在中段返回 null，端点降级时手动 `WorldChunk.removeBlockEntity`；端点升级由 `setBlockState` 自动补建。一条 100 段轴从 100 个 BE 降到 2 个。
+- **链条结构**：不存方块列表，只在方块更新时从该格沿 `axis` 双向重扫首尾（`ShaftSegments`，带重入保护）；每格只记自己的上游（端点存 `peer`）。
+- **能量改成拉力式**：新增 `MechanicalEnergyProvider`；蒸汽机不再主动推送（`ShaftNetwork` 推送逻辑删除），改为被下游 `provideEnergy` 索取。传动轴尾端向对端要、对端向产出装置要，损耗 `0.2% × 段长` 在交付时一次扣掉。
+- **飞轮**：支持红石锁能（充能时不放出），改为从相邻上游拉能量。
+- **液压机**：新方块 + 方块实体 + `steelcloud-industry:pressing` 配方类型；漏斗进料/出料、必须接传动轴、单件耗能与转速缩放；贴图 `hydraulic_press.png`。
+- **新命令**：`/steelcloud industry shaft <pos>`、`/steelcloud industry press <pos>`。
+- 服务端实测（dev server）：4 段轴 → 中段 `data get` 报「不是方块实体」、两端 `peer/length 4`；蒸汽机 25 kJ/s → 4 段轴 → 液压机，5 个钢锭全部压成钢板；飞轮灌 20,000 kJ 供能同样通过。
 
 ### 2026-12-05 机械动力兼容第一件：机械联轴器（单向 kJ → SU）
 

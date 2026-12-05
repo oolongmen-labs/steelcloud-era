@@ -212,6 +212,35 @@ def mechanical_coupling() -> Image.Image:
     return img
 
 
+
+def hydraulic_press() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    # 钢板底
+    for y in range(16):
+        for x in range(16):
+            base = STEEL if (x // 8 + y // 8) % 2 == 0 else STEEL_DARK
+            px[x, y] = noise(base, (x * 41 + y * 23), 5) + (255,)
+    # 板缝（十字）
+    for i in range(16):
+        px[7, i] = (46, 50, 56, 255)
+        px[i, 7] = (46, 50, 56, 255)
+    # 中央液压柱：竖直铜柱 + 高光，两侧深槽
+    for y in range(2, 14):
+        px[6, y] = (40, 44, 50, 255)
+        px[9, y] = (40, 44, 50, 255)
+        px[7, y] = COPPER if y % 4 else COPPER_LIGHT
+        px[8, y] = COPPER_DARK
+    # 柱顶/柱底压头
+    for x in range(5, 11):
+        px[x, 2] = BRASS + (255,)
+        px[x, 13] = BRASS + (255,)
+    # 四角螺栓
+    for (cx, cy) in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        px[cx, cy] = RIVET + (255,)
+    return img
+
+
 def main() -> None:
     BLOCK_DIR.mkdir(parents=True, exist_ok=True)
     textures = {
@@ -220,6 +249,7 @@ def main() -> None:
         "drive_shaft": drive_shaft(),
         "flywheel": flywheel(),
         "mechanical_coupling": mechanical_coupling(),
+        "hydraulic_press": hydraulic_press(),
     }
     for name, image in textures.items():
         image.save(BLOCK_DIR / f"{name}.png")

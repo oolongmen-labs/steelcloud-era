@@ -1,0 +1,7 @@
+{
+  "type": "steelcloud-industry:pressing",
+  "ingredient": { "item": "steelcloud:steel_ingot" },
+  "result": { "item": "steelcloud:steel_plate", "count": 1 },
+  "energy_kj": 50,
+  "ticks": 20
+}

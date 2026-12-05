@@ -25,14 +25,18 @@ public final class IndustryContent {
     public static WaterPipeBlock COPPER_WATER_PIPE;
     public static DriveShaftBlock DRIVE_SHAFT;
     public static FlywheelBlock FLYWHEEL;
+    public static HydraulicPressBlock HYDRAULIC_PRESS;
 
     public static Item STEAM_ENGINE_CORE_ITEM;
     public static Item COPPER_WATER_PIPE_ITEM;
     public static Item DRIVE_SHAFT_ITEM;
     public static Item FLYWHEEL_ITEM;
+    public static Item HYDRAULIC_PRESS_ITEM;
 
     public static BlockEntityType<SteamEngineCoreBlockEntity> STEAM_ENGINE_CORE_ENTITY;
     public static BlockEntityType<FlywheelBlockEntity> FLYWHEEL_ENTITY;
+    public static BlockEntityType<DriveShaftBlockEntity> DRIVE_SHAFT_ENTITY;
+    public static BlockEntityType<HydraulicPressBlockEntity> HYDRAULIC_PRESS_ENTITY;
 
     private static boolean registered;
 
@@ -65,16 +69,23 @@ public final class IndustryContent {
                         .blockVision((state, world, pos) -> false)));
         FLYWHEEL = registerBlock("flywheel",
                 new FlywheelBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.5f, 7.0f)));
+        HYDRAULIC_PRESS = registerBlock("hydraulic_press",
+                new HydraulicPressBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.0f, 6.0f)));
 
         STEAM_ENGINE_CORE_ITEM = registerBlockItem("steam_engine_core", STEAM_ENGINE_CORE);
         COPPER_WATER_PIPE_ITEM = registerBlockItem("copper_water_pipe", COPPER_WATER_PIPE);
         DRIVE_SHAFT_ITEM = registerBlockItem("drive_shaft", DRIVE_SHAFT);
         FLYWHEEL_ITEM = registerBlockItem("flywheel", FLYWHEEL);
+        HYDRAULIC_PRESS_ITEM = registerBlockItem("hydraulic_press", HYDRAULIC_PRESS);
 
         STEAM_ENGINE_CORE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("steam_engine_core"),
                 FabricBlockEntityTypeBuilder.create(SteamEngineCoreBlockEntity::new, STEAM_ENGINE_CORE).build());
         FLYWHEEL_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("flywheel"),
                 FabricBlockEntityTypeBuilder.create(FlywheelBlockEntity::new, FLYWHEEL).build());
+        DRIVE_SHAFT_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("drive_shaft"),
+                FabricBlockEntityTypeBuilder.create(DriveShaftBlockEntity::new, DRIVE_SHAFT).build());
+        HYDRAULIC_PRESS_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("hydraulic_press"),
+                FabricBlockEntityTypeBuilder.create(HydraulicPressBlockEntity::new, HYDRAULIC_PRESS).build());
 
         registerItemGroup();
     }
@@ -96,6 +107,7 @@ public final class IndustryContent {
                     entries.add(COPPER_WATER_PIPE_ITEM);
                     entries.add(DRIVE_SHAFT_ITEM);
                     entries.add(FLYWHEEL_ITEM);
+                    entries.add(HYDRAULIC_PRESS_ITEM);
                 })
                 .build());
     }

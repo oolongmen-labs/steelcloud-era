@@ -1,6 +1,9 @@
 package com.steelcloud.industry.compat.create;
 
 import com.steelcloud.industry.content.MechanicalEnergyConsumer;
+import com.steelcloud.industry.content.MechanicalEnergyProvider;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.util.math.Direction;
 import com.steelcloud.industry.content.MechanicalPort;
 import com.steelcloud.industry.content.MechanicalPortBlock;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
@@ -76,8 +79,9 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
             return;
         }
         super.tick();
-        // 本 tick 的接收配额清零，交给这一 tick 里钢云核心推送时重新填
+        // 本 tick 的接收配额清零，再主动向上游「拉」一次（拉力式能量：没人推）
         tickKj = 0.0;
+        acceptEnergy(pullDemand(), false);
         windowTicks++;
         if (windowTicks < WINDOW_TICKS) {
             return;
@@ -113,6 +117,25 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
         capacity = perRpm;
         notifyStressCapacityChange(perRpm);
         markDirty();
+    }
+
+    /** 向上游索要本 tick 的配额。 */
+    private long pullDemand() {
+        if (world == null) {
+            return 0L;
+        }
+        long want = (long) Math.ceil(MAX_KJ_PER_TICK);
+        long got = 0L;
+        for (Direction direction : Direction.values()) {
+            if (got >= want) {
+                break;
+            }
+            BlockEntity neighbor = world.getBlockEntity(pos.offset(direction));
+            if (neighbor instanceof MechanicalEnergyProvider provider) {
+                got += provider.provideEnergy(want - got, false);
+            }
+        }
+        return got;
     }
 
     // ------------------------------------------------------------------ 钢云侧

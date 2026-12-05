@@ -1,0 +1,7 @@
+{
+  "type": "steelcloud-industry:pressing",
+  "ingredient": { "item": "steelcloud:steel_plate" },
+  "result": { "item": "steelcloud:steel_bearing", "count": 1 },
+  "energy_kj": 80,
+  "ticks": 30
+}

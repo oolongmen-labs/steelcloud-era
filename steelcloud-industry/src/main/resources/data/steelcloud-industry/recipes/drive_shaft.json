@@ -1,20 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "I I",
-    "ISI",
-    "I I"
+    "   ",
+    "aba",
+    "   "
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "S": {
-      "item": "steelcloud-industry:steam_engine_core"
-    }
+    "a": { "item": "steelcloud:steel_plate" },
+    "b": { "item": "steelcloud:steel_bearing" }
   },
-  "result": {
-    "item": "steelcloud-industry:drive_shaft",
-    "count": 4
-  }
+  "result": { "item": "steelcloud-industry:drive_shaft", "count": 4 }
 }

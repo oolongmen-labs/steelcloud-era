@@ -63,8 +63,8 @@ public class MechanicalCouplingBlock extends BlockWithEntity implements IRotate,
         // 2) 贴着钢云传动轴放：跟着传动轴走
         for (Direction direction : Direction.values()) {
             BlockState neighbor = world.getBlockState(pos.offset(direction));
-            if (neighbor.getBlock() instanceof DriveShaftBlock && neighbor.contains(DriveShaftBlock.property(direction.getOpposite()))
-                    && neighbor.get(DriveShaftBlock.property(direction.getOpposite()))) {
+            if (neighbor.getBlock() instanceof DriveShaftBlock
+                    && neighbor.get(DriveShaftBlock.AXIS) == direction.getAxis()) {
                 return getDefaultState().with(AXIS, direction.getAxis());
             }
         }

@@ -1,7 +1,9 @@
 package com.steelcloud.industry.command;
 
 import com.mojang.brigadier.context.CommandContext;
+import com.steelcloud.industry.content.DriveShaftBlockEntity;
 import com.steelcloud.industry.content.FlywheelBlockEntity;
+import com.steelcloud.industry.content.HydraulicPressBlockEntity;
 import com.steelcloud.industry.content.MechanicalPort;
 import com.steelcloud.industry.content.SteamEngineCoreBlockEntity;
 import com.steelcloud.industry.content.SteamFurnace;
@@ -24,24 +26,27 @@ public final class IndustryCommand {
     private IndustryCommand() {}
 
     public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(CommandManager.literal("steelcloud")
-                        .then(CommandManager.literal("industry")
-                                .then(CommandManager.literal("steam")
-                                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
-                                                .executes(ctx -> report(ctx,
-                                                        BlockPosArgumentType.getBlockPos(ctx, "pos"))))
-                                        .then(CommandManager.literal("here")
-                                                .executes(ctx -> report(ctx,
-                                                        BlockPos.ofFloored(ctx.getSource().getPosition())))))
-                                .then(CommandManager.literal("coupling")
-                                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
-                                                .executes(ctx -> reportCoupling(ctx,
-                                                        BlockPosArgumentType.getBlockPos(ctx, "pos")))))
-                                .then(CommandManager.literal("flywheel")
-                                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
-                                                .executes(ctx -> reportFlywheel(ctx,
-                                                        BlockPosArgumentType.getBlockPos(ctx, "pos"))))))));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            var industry = CommandManager.literal("industry");
+            industry.then(CommandManager.literal("steam")
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> report(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos"))))
+                    .then(CommandManager.literal("here")
+                            .executes(ctx -> report(ctx, BlockPos.ofFloored(ctx.getSource().getPosition())))));
+            industry.then(CommandManager.literal("coupling")
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> reportCoupling(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
+            industry.then(CommandManager.literal("flywheel")
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> reportFlywheel(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
+            industry.then(CommandManager.literal("shaft")
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> reportShaft(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
+            industry.then(CommandManager.literal("press")
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> reportPress(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
+            dispatcher.register(CommandManager.literal("steelcloud").then(industry));
+        });
     }
 
     private static int reportFlywheel(CommandContext<ServerCommandSource> ctx, BlockPos pos) {
@@ -51,6 +56,30 @@ public final class IndustryCommand {
             return 0;
         }
         for (Text line : flywheel.statusLines()) {
+            source.sendFeedback(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int reportShaft(CommandContext<ServerCommandSource> ctx, BlockPos pos) {
+        ServerCommandSource source = ctx.getSource();
+        if (!(source.getWorld().getBlockEntity(pos) instanceof DriveShaftBlockEntity shaft)) {
+            source.sendError(Text.translatable("message.steelcloud-industry.command.no_shaft", pos.toShortString()));
+            return 0;
+        }
+        for (Text line : shaft.statusLines()) {
+            source.sendFeedback(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int reportPress(CommandContext<ServerCommandSource> ctx, BlockPos pos) {
+        ServerCommandSource source = ctx.getSource();
+        if (!(source.getWorld().getBlockEntity(pos) instanceof HydraulicPressBlockEntity press)) {
+            source.sendError(Text.translatable("message.steelcloud-industry.command.no_press", pos.toShortString()));
+            return 0;
+        }
+        for (Text line : press.statusLines()) {
             source.sendFeedback(() -> line, false);
         }
         return 1;

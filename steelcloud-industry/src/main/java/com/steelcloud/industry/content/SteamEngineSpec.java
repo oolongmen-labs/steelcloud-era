@@ -35,6 +35,9 @@ public final class SteamEngineSpec {
 
     /** 传动轴网络：每秒最多推送的能量。 */
     public static final double TRANSFER_KJ_PER_SECOND = 200.0;
+
+    /** 产出装置定下的转速（RPM）。传动轴沿线传递这个值，目前不影响能量结算。 */
+    public static final float SPEED_RPM = 32.0f;
     /** 传动损耗：基础 2%，每段轴 +0.2%，上限 20%。 */
     public static final double TRANSFER_LOSS_BASE = 0.02;
     public static final double TRANSFER_LOSS_PER_SHAFT = 0.002;

@@ -36,6 +36,8 @@
 
 燃料仍按原版换算：1 burnTime = 1.25 kJ ⇒ 煤 2,000 kJ、木炭 2,375 kJ、煤炭块 25,000 kJ、岩浆桶 25,000 kJ。
 
+传动与加工数值见 §5：段长上限 64 格、段内损耗 0.2%/格、每端暂存 200 kJ、段吞吐 200 kJ/s、转速 32 RPM。
+
 ## 3. 「开放水域」判定
 
 口径参考原版钓鱼对 open water 的定义（5×4×5 内每层只能是纯水源或空气/睡莲、不允许流动水），落地为三条硬条件：
@@ -55,50 +57,92 @@
 - 只在放置 / 邻居变化 / 区块加载时扫描，结果缓存在核心；**每 tick 不做世界查询**。
 - 有取水口时，核心每 20 tick 补水 1 级（上限 3 级），并把管网旁的炼药锅补满（当作可视水箱）。
 
-## 5. 传动轴与飞轮
+## 5. 机械能模型：传动轴、飞轮、液压机
 
 ```
  [熔炉]──[炼药锅]
        │
- [蒸汽机核心]──[传动轴]──[传动轴]──[飞轮]
+ [蒸汽机核心]──[传动轴]──[传动轴]──[传动轴]──[液压机]
+                        └────────[飞轮]（可红石锁能）
 ```
 
-### 5.1 为什么能量由核心推送
+### 5.0 四类装置的契约
 
-传动轴每段都挂一个方块实体自己跑 tick，在长轴上代价随长度线性增长，而且多段同时推会重复结算。
-这里改成：**只有核心在 tick**，结构变化时用一次 BFS 记住「轴段数量 + 负载坐标」，之后每 tick 按缓存列表推送。
-铺 100 段轴与铺 1 段轴的逻辑开销一样。
+| 类型 | 代表 | 行为 |
+| --- | --- | --- |
+| 产出装置 | 蒸汽机核心 | 结算进自己的缓冲，超过 10,000 kJ 的部分直接损耗；作为链条起点被下游「拉」 |
+| 传输装置 | 传动轴 | 接收上游能量，按段长损耗很小百分比，暂存（每端 200 kJ），超过阈值直接损耗 |
+| 耗能装置 | 液压机、磨盘 | 每 tick 向相邻上游索取，直接消耗，加工产物 |
+| 储能装置 | 飞轮 | 与传输类似但阈值大（20,000 kJ），红石充能时**不放出**，下游拉不到东西 |
 
-### 5.2 传输规则
+**能量流是「拉」的**：链条只记录自己的上游（存的是“上游坐标 + 相接面”），
+下游不知道自己后面有谁，所以必须是下游向上游索取。这样能量实时、链条缓存两件事天然成立。
+
+### 5.1 传动轴：一段只有首尾两个方块实体
 
 | 项 | 值 |
 | --- | --- |
-| 推送速率 | 200 kJ/s（每 tick 10 kJ，多负载均分） |
-| 损耗 | 2% + 0.2% / 段轴，上限 20%（2 段 → 2.4%） |
-| 结算 | 每 tick 从核心缓冲扣「毛额」，负载只收到「毛额 ×(1−损耗)」 |
+| 连接面 | **只有 `axis` 的两端**；四侧完全不连接，不能转向（转向用转向齿轮箱） |
+| 段长上限 | 64 格（超长不视为同一段，提示改用齿轮箱中继） |
+| 方块实体 | 只有段首、段尾各一个；中段是纯方块，不 tick、不存数据 |
+| 端点字段 | `peer`（对端坐标）、`length`（本段方块数）、`buffer`（本端暂存）、`speed_rpm` |
+| 首尾判定 | 沿 `axis` 双向走到底；整段重新判定发生在**方块更新**时，不实时更新 |
+| 段内损耗 | 0.2% / 格，上限 60% |
+| 段吞吐 | 每端每 tick 最多 10 kJ（= 200 kJ/s） |
+| 暂存 | 每端 200 kJ；有下游时每 tick 补 2 kJ，便于观察 |
 
-损耗是真实扣账：轴上损耗的能量从核心账上消失，不会退回缓冲，也不进飞轮。
+实现要点：
 
-### 5.3 飞轮
+- 方块始终是 `BlockEntityProvider`，但 `createBlockEntity` 在“中段”返回 **null**；
+  端点降级为中段时手动 `WorldChunk.removeBlockEntity(pos)`。这样一条 100 段轴只产生 2 个 BE。
+- `WorldChunk.setBlockState` 在状态带 BE 且该位置无 BE 时会自动补建，所以端点升级不需要另写创建逻辑。
+- 对称：两端都是 BE，谁那一侧有产出装置谁就当“首”。两端可以同时服务各自的下游，不搞“单首单尾”。
+- 修正旧模型缺陷：旧传动轴六面互连，两条交叉的轴会误连；只认 `axis` 后天然隔离。
 
-| 项 | 值 | 说明 |
-| --- | --- | --- |
-| 容量 | 20,000 kJ | ≈ 10 个煤的完全燃烧能量 |
-| 自放电 | 0.5 kJ/s | 轴承摩擦，20,000 kJ 可撑约 11 小时 |
-| 读取 | 右键 / 命令 | 储能、充满度、最近一秒输入速率 |
+### 5.2 拉取与损耗
 
-飞轮同时实现 `MechanicalEnergyStorage`（可存可取）与 `MechanicalEnergyConsumer`（只进），
-后续机器直接从它的存储接口抽能量，等于一个就近的能量缓冲。
+```
+液压机 → 索取 2.5 kJ → 尾端向对端要 ceil(2.5 / 0.992) ≈ 2.53 kJ
+                        → 首端从缓冲/产出装置取 2.53 kJ
+                        → 尾端交付 floor(2.53 × 0.992) = 2 kJ
+```
 
-### 5.4 代码落点
+损耗在**交付时按段长一次扣掉**（`0.2% × length`），中间不重复结算。
+
+### 5.3 转速
+
+自产出装置输出以来沿段传递、**不影响能量结算**，用途：加工节拍（`t = 20 tick × 32/R`）、
+联轴器换算、将来的变速齿轮箱（转速 ×2、每转做功 ÷2）。蒸汽机 32 RPM，液压机没有读到转速时按 32 处理。
+
+### 5.4 液压机
+
+| 项 | 值 |
+| --- | --- |
+| 朝向 | 水平 `facing`，正面朝玩家 |
+| 输入口 | 上方、背面（`SidedInventory`，原版漏斗可直接用） |
+| 输出口 | 下方、正面 |
+| 能量 | 必须相邻传动轴端点（或产出/储能装置），否则 `no_drive` 停机 |
+| 配方 | `steelcloud-industry:pressing`，字段 `ingredient` / `result` / `energy_kj` / `ticks` |
+| 首批配方 | 钢锭 → 钢板（50 kJ / 20 tick）、钢板 → 钢制轴承（80 kJ / 30 tick） |
+| 手持交互 | 手持物品右键直接塞入输入槽；空手右键读状态 |
+| 状态 | `lit` 方块状态表示正在工作 |
+
+加工时间与转速挂钩：`requiredTicks = ceil(ticks × 32 / RPM)`，每秒耗能 `energy_kj / ticks × RPM/32`，
+上限 10 kJ/tick（= 200 kJ/s）。
+
+### 5.5 代码落点
 
 | 类 | 职责 |
 | --- | --- |
-| `ConnectorBlock` | 水管/传动轴共用的六向连接 + 形状缓存基类 |
-| `DriveShaftBlock` | 钢制传动轴（六面互连，无方块实体） |
-| `ShaftNetwork` | 从核心出发的 BFS：轴段数 + 负载坐标，上限同管网 4,096 格 |
-| `MechanicalEnergyConsumer` | 负载接口：`acceptEnergy(amount, simulate)` |
-| `FlywheelBlockEntity` | 飞轮：容量、自放电、状态行 |
+| `DriveShaftBlock` | `axis` + `end` 两个属性，端点才建 BE，右键读段信息 |
+| `ShaftSegments` | 段的收集、首尾判定、补/撤端点 BE（带重入保护） |
+| `DriveShaftBlockEntity` | 端点：`peer` / `length` / `buffer` / `speed_rpm`，实现拉取 |
+| `MechanicalEnergyProvider` | 可被下游拉取的装置接口（核心、飞轮、轴端点） |
+| `MechanicalEnergyStorage` | 可存可取容器（飞轮、核心） |
+| `MechanicalEnergyConsumer` | 耗能装置标记（液压机、联轴器） |
+| `HydraulicPressBlock(Entity)` | 液压机：漏斗、拉能、配方进度 |
+| `PressingRecipe` / `IndustryRecipes` | `steelcloud-industry:pressing` 配方类型 |
+| `FlywheelBlockEntity` | 20,000 kJ 储能、0.5 kJ/s 自放电、红石锁能 |
 
 ## 6. 状态机
 
@@ -123,8 +167,13 @@
 
 锅炉侧只存一个 `steelcloud:steam_core`（long 坐标），因此区块重载后仍能重新解析。
 
-飞轮只存一个 `steelcloud:flywheel_energy`（double，kJ），容量与自放电常量走代码。
-轴段数量、负载坐标不落盘——它们每次结构变化都会重新扫描，读档后由 `neighborUpdate` / 首次 tick 重建。
+飞轮存 `steelcloud:flywheel_energy`（double，kJ）与 `steelcloud:flywheel_locked`（boolean，红石锁）。
+
+传动轴端点存 `steelcloud:peer`（long 坐标）、`steelcloud:length`、`steelcloud:buffer`、`steelcloud:speed`。
+**链条方块列表不落盘**：每格只记自己的上游（这里表现为端点的 `peer`），
+段长与首尾在方块更新时重扫；中段根本没有方块实体，所以也没有数据。
+
+液压机存 `steelcloud:press_buffer`、`steelcloud:press_progress`、`steelcloud:press_active` 与两个物品槽。
 
 ## 8. 命令与验收
 
@@ -132,7 +181,9 @@
 /steelcloud industry steam <x y z>     # 核心：能量 / 锅炉数 / 水位 / 取水口 / 状态
                                         # 锅炉：绑定到哪个核心（或未绑定）
 /steelcloud industry steam here        # 用命令执行者当前位置
-/steelcloud industry flywheel <x y z>  # 飞轮：储能 / 充满度 / 输入速率
+/steelcloud industry flywheel <x y z>  # 飞轮：储能 / 充满度 / 输入速率 / 红石锁状态
+/steelcloud industry shaft <x y z>     # 传动轴端点：对端坐标 / 段长 / 本端缓存 / 转速 / 段内损耗
+/steelcloud industry press <x y z>     # 液压机：转速 / 缓存 / 消耗 / 进度 / 输入输出槽
 ```
 
 服务端等效验收（控制台逐条执行，坐标可换）：
@@ -152,20 +203,46 @@ steelcloud industry steam 122 100 126
 
 把 `fill` 改成 `fill 200 98 200 201 100 201 minecraft:water`（2×2 水坑）再试，`intakes` 应为 `0`。
 
-传动轴验收（接在上一段实验里，核心仍是 `122 100 126`）：
+传动轴段验收（核心 `5 -60 8`，轴沿 x 铺 6..9，液压机在 10）：
 
 ```
-setblock 123 100 126 steelcloud-industry:drive_shaft
-setblock 124 100 126 steelcloud-industry:drive_shaft
-setblock 125 100 126 steelcloud-industry:flywheel
-# 等 15 秒
-steelcloud industry steam 122 100 126
-steelcloud industry flywheel 125 100 126
+fill 3 -62 6 14 -58 10 air
+setblock 5 -60 8 steelcloud-industry:steam_engine_core
+setblock 5 -59 8 minecraft:furnace
+item replace block 5 -59 8 container.0 with minecraft:iron_ingot 8
+item replace block 5 -59 8 container.1 with minecraft:coal 16
+setblock 4 -60 8 minecraft:water_cauldron[level=3]
+setblock 6 -60 8 steelcloud-industry:drive_shaft[axis=x]
+setblock 7 -60 8 steelcloud-industry:drive_shaft[axis=x]
+setblock 8 -60 8 steelcloud-industry:drive_shaft[axis=x]
+setblock 9 -60 8 steelcloud-industry:drive_shaft[axis=x]
+setblock 10 -60 8 steelcloud-industry:hydraulic_press[facing=west]
+setblock 10 -59 8 minecraft:hopper[facing=down]
+item replace block 10 -59 8 container.0 with steelcloud:steel_ingot 5
+# 等 25 秒
+steelcloud industry shaft 6 -60 8
+data get block 8 -60 8          # 必须是「不是方块实体」
+steelcloud industry press 10 -60 8
+steelcloud industry steam 5 -60 8
 ```
 
-预期：核心状态多一行 `Drive: 2 shafts, 1 loads, loss 2.4%`，核心 `Energy` 长期贴近 0（产出即被推走），
-飞轮 `Stored` 每秒涨约 56 kJ，`input` 显示 55~65 kJ/s（蒸汽机按圈结算，输入是脉冲式的，
-显示值取一秒净增，所以会在均值附近抖动）。
+预期：端点显示 `peer 9, -60, 8，length 4`；中段 `data get` 报「不是方块实体」（说明只有首尾有 BE）；
+液压机 `Drive: 32.0 RPM`，`Output: Steel Plate x5`；核心 `Drive: 1 adjacent shaft segments (32.0 RPM)`。
+
+飞轮储能 + 红石锁验收（不接锅炉，直接灌能量）：
+
+```
+setblock 8 -60 8 steelcloud-industry:flywheel
+data merge block 8 -60 8 {"steelcloud:flywheel_energy":20000.0d}
+setblock 9 -60 8 steelcloud-industry:drive_shaft[axis=x]
+setblock 10 -60 8 steelcloud-industry:drive_shaft[axis=x]
+setblock 11 -60 8 steelcloud-industry:hydraulic_press[facing=west]
+setblock 11 -59 8 minecraft:hopper[facing=down]
+item replace block 11 -59 8 container.0 with steelcloud:steel_ingot 3
+steelcloud industry press 11 -60 8
+```
+
+给飞轮旁边放红石块再读：`Not powered` 变 `Redstone powered: not releasing energy`，液压机随即停止加工。
 
 ## 9. 机械动力（Create）兼容
 
@@ -242,8 +319,8 @@ steelcloud industry steam 122 100 126
 
 ## 10. 后续
 
-- 第一台真正的耗能机器（磨盘 / 锯 / 锻锤），从飞轮的 `MechanicalEnergyStorage` 抽能量
+- 更多耗能机器（磨盘 / 锯 / 锻锤），沿用 `MechanicalEnergyProvider` 拉取模型
 - 调速器（按需燃烧，减少空转燃料浪费）
-- 传动轴变体：皮带（跨距离、损耗更低）、齿轮箱（转向 + 变速）
+- 传动轴变体：转向齿轮箱（现在还不能转向）、皮带（跨距离、损耗更低）、变速齿轮箱（改 `speed_rpm`）
 - 水泵（抽水耗能）、海水结垢（硬水降效率，需除垢）
 - 烟囱（+5% 效率，否则积灰）

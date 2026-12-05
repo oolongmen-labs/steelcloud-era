@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "cdc",
+    "ccc"
+  ],
+  "key": {
+    "a": { "item": "steelcloud:steel_plate" },
+    "b": { "item": "steelcloud:steel_bearing" },
+    "c": { "item": "minecraft:iron_ingot" },
+    "d": { "item": "minecraft:copper_block" }
+  },
+  "result": { "item": "steelcloud-industry:hydraulic_press" }
+}
