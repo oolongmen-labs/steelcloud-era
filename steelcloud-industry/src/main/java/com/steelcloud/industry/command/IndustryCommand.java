@@ -1,0 +1,60 @@
+package com.steelcloud.industry.command;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.steelcloud.industry.content.SteamEngineCoreBlockEntity;
+import com.steelcloud.industry.content.SteamFurnace;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.command.argument.BlockPosArgumentType;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * 调试命令：
+ * <pre>
+ *   /steelcloud industry steam &lt;x y z&gt;   打印核心状态
+ *   /steelcloud industry steam here       打印脚下/视线附近的核心状态
+ * </pre>
+ */
+public final class IndustryCommand {
+    private IndustryCommand() {}
+
+    public static void register() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                dispatcher.register(CommandManager.literal("steelcloud")
+                        .then(CommandManager.literal("industry")
+                                .then(CommandManager.literal("steam")
+                                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                                                .executes(ctx -> report(ctx,
+                                                        BlockPosArgumentType.getBlockPos(ctx, "pos"))))
+                                        .then(CommandManager.literal("here")
+                                                .executes(ctx -> report(ctx,
+                                                        BlockPos.ofFloored(ctx.getSource().getPosition()))))))));
+    }
+
+    private static int report(CommandContext<ServerCommandSource> ctx, BlockPos pos) {
+        ServerCommandSource source = ctx.getSource();
+        if (!(source.getWorld().getBlockEntity(pos) instanceof SteamEngineCoreBlockEntity core)) {
+            // 对锅炉使用同一条命令：直接读绑定关系，排查「为什么没有产出」时很有用
+            if (source.getWorld().getBlockEntity(pos) instanceof SteamFurnace furnace) {
+                BlockPos bound = furnace.steelcloud$getCorePos();
+                source.sendFeedback(() -> bound == null
+                        ? Text.translatable("message.steelcloud-industry.command.furnace_unbound")
+                        : Text.translatable("message.steelcloud-industry.command.furnace_bound", bound.toShortString()),
+                        false);
+                return 1;
+            }
+            source.sendError(Text.translatable("message.steelcloud-industry.command.no_core", pos.toShortString()));
+            return 0;
+        }
+        core.refreshStructure();
+        source.sendFeedback(() -> Text.translatable("message.steelcloud-industry.steam.header")
+                .formatted(Formatting.AQUA), false);
+        for (Text line : core.statusLines()) {
+            source.sendFeedback(() -> line, false);
+        }
+        return 1;
+    }
+}

@@ -1,3 +1,18 @@
 {
-  "itemGroup.steelcloud-industry.main": "Steelcloud Industry"
+  "itemGroup.steelcloud-industry.main": "Steelcloud Industry",
+  "block.steelcloud-industry.steam_engine_core": "Steam Engine Core",
+  "block.steelcloud-industry.copper_water_pipe": "Copper Water Pipe",
+  "message.steelcloud-industry.steam.header": "=== Steam Engine Core ===",
+  "message.steelcloud-industry.steam.status.energy": "Energy: %s / %s kJ (%s kJ/s)",
+  "message.steelcloud-industry.steam.status.furnaces": "Boilers: %s (efficiency %sx)",
+  "message.steelcloud-industry.steam.status.water": "Water: %s / %s (%s levels)",
+  "message.steelcloud-industry.steam.status.intake": "Pipes: %s, intakes: %s (intakes must touch open water)",
+  "message.steelcloud-industry.steam.state.idle": "State: idle (boilers present, not lit)",
+  "message.steelcloud-industry.steam.state.running": "State: running",
+  "message.steelcloud-industry.steam.state.dry": "State: out of water",
+  "message.steelcloud-industry.steam.state.full": "State: energy full, overflow is wasted",
+  "message.steelcloud-industry.steam.state.no_furnace": "State: no boiler (place next to a furnace or blast furnace)",
+  "message.steelcloud-industry.command.no_core": "No steam engine core at %s",
+  "message.steelcloud-industry.command.furnace_bound": "This furnace is bound to steam engine core %s",
+  "message.steelcloud-industry.command.furnace_unbound": "This furnace is not bound to any steam engine core (vanilla behavior)"
 }

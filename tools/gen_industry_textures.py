@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""生成工业模块的方块贴图（蒸汽机核心 / 铜水管）。
+
+风格与 tools/gen_item_textures.py 一致：16×16、有限调色板、确定性噪声，
+不依赖原版模板，可随时重跑覆盖。
+
+用法:
+    python3 tools/gen_industry_textures.py
+"""
+from __future__ import annotations
+
+import random
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+BLOCK_DIR = ROOT / "steelcloud-industry/src/main/resources/assets/steelcloud-industry/textures/block"
+PREVIEW = ROOT.parent / "industry_textures_preview.png"
+
+# 调色板：钢灰主体 + 铜件 + 仪表
+STEEL_DARK = (58, 62, 68)
+STEEL = (78, 83, 90)
+STEEL_LIGHT = (104, 110, 118)
+STEEL_HILITE = (132, 139, 148)
+COPPER_DARK = (122, 74, 38)
+COPPER = (176, 106, 51)
+COPPER_LIGHT = (208, 141, 78)
+BRASS = (226, 178, 92)
+GAUGE_FACE = (222, 214, 196)
+NEEDLE = (176, 52, 44)
+RIVET = (146, 152, 160)
+
+
+def noise(base, seed, amount=6):
+    rng = random.Random(seed)
+    c = list(base)
+    for i in range(3):
+        c[i] = max(0, min(255, c[i] + rng.randint(-amount, amount)))
+    return tuple(c)
+
+
+def steam_engine_core() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    # 钢板底：4 块拼接，边界略暗
+    for y in range(16):
+        for x in range(16):
+            base = STEEL if (x // 8 + y // 8) % 2 == 0 else STEEL_DARK
+            px[x, y] = noise(base, (x * 31 + y * 17), 5) + (255,)
+    # 板缝
+    for i in range(16):
+        px[7, i] = (46, 50, 56, 255)
+        px[8, i] = (52, 56, 62, 255)
+        px[i, 7] = (46, 50, 56, 255)
+        px[i, 8] = (52, 56, 62, 255)
+    # 四角铆钉
+    for (cx, cy) in ((1, 1), (14, 1), (1, 14), (14, 14), (4, 4), (11, 4), (4, 11), (11, 11)):
+        px[cx, cy] = RIVET + (255,)
+        px[cx, min(15, cy + 1)] = (96, 101, 108, 255)
+
+    # 中部铜制锅炉带（y=10..12）
+    for x in range(2, 14):
+        px[x, 10] = COPPER_LIGHT + (255,)
+        px[x, 11] = COPPER + (255,)
+        px[x, 12] = COPPER_DARK + (255,)
+    for x in (2, 13):
+        for y in range(10, 13):
+            px[x, y] = (96, 58, 30, 255)
+    # 铜带高光
+    for x in range(3, 13):
+        if x % 3 == 0:
+            px[x, 10] = BRASS + (255,)
+
+    # 右上仪表：黄铜圈 + 米白表盘 + 红针
+    for y in range(2, 7):
+        for x in range(10, 15):
+            dx, dy = x - 12, y - 4
+            if dx * dx + dy * dy <= 5:
+                px[x, y] = BRASS + (255,)
+    for y in range(3, 6):
+        for x in range(11, 14):
+            px[x, y] = GAUGE_FACE + (255,)
+    px[12, 3] = NEEDLE + (255,)
+    px[13, 4] = NEEDLE + (255,)
+    px[12, 4] = (120, 96, 60, 255)
+
+    # 左下排气小口
+    for x in range(2, 6):
+        px[x, 3] = (40, 44, 49, 255)
+        px[x, 4] = (66, 70, 77, 255)
+    px[2, 3] = STEEL_HILITE + (255,)
+    return img
+
+
+def copper_pipe() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    # 竖纹铜管：中间 8 像素宽为管身，两侧加深表示圆管
+    for y in range(16):
+        for x in range(4, 12):
+            px[x, y] = noise(COPPER, x * 13 + y * 7, 5) + (255,)
+        px[4, y] = COPPER_DARK + (255,)
+        px[5, y] = (152, 90, 43, 255)
+        px[10, y] = COPPER_LIGHT + (255,)
+        px[11, y] = (110, 66, 34, 255)
+    # 环形箍
+    for ridge in (2, 8, 13):
+        for x in range(3, 13):
+            px[x, ridge] = BRASS + (255,)
+        for x in range(3, 13):
+            px[x, ridge + 1] = COPPER_DARK + (255,)
+    # 竖向高光
+    for y in range(16):
+        if y % 4 == 0:
+            px[7, y] = BRASS + (255,)
+    return img
+
+
+def main() -> None:
+    BLOCK_DIR.mkdir(parents=True, exist_ok=True)
+    textures = {
+        "steam_engine_core": steam_engine_core(),
+        "copper_water_pipe": copper_pipe(),
+    }
+    for name, image in textures.items():
+        image.save(BLOCK_DIR / f"{name}.png")
+
+    # 预览：8 倍放大 + 深色底
+    scale = 8
+    pad = 12
+    width = pad + len(textures) * (16 * scale + pad)
+    preview = Image.new("RGBA", (width, 16 * scale + 2 * pad), (30, 32, 36, 255))
+    for index, image in enumerate(textures.values()):
+        big = image.resize((16 * scale, 16 * scale), Image.NEAREST)
+        preview.alpha_composite(big, (pad + index * (16 * scale + pad), pad))
+    preview.save(PREVIEW)
+    print(f"wrote {len(textures)} textures -> {BLOCK_DIR}")
+    print(f"preview -> {PREVIEW}")
+
+
+if __name__ == "__main__":
+    main()

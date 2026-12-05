@@ -1,0 +1,17 @@
+{
+  "textures": { "particle": "steelcloud-industry:block/copper_water_pipe", "pipe": "steelcloud-industry:block/copper_water_pipe" },
+  "elements": [
+    {
+      "from": [6, 6, 6],
+      "to": [10, 10, 10],
+      "faces": {
+        "north": { "texture": "#pipe", "uv": [6, 6, 10, 10] },
+        "east": { "texture": "#pipe", "uv": [6, 6, 10, 10] },
+        "south": { "texture": "#pipe", "uv": [6, 6, 10, 10] },
+        "west": { "texture": "#pipe", "uv": [6, 6, 10, 10] },
+        "up": { "texture": "#pipe", "uv": [6, 6, 10, 10] },
+        "down": { "texture": "#pipe", "uv": [6, 6, 10, 10] }
+      }
+    }
+  ]
+}

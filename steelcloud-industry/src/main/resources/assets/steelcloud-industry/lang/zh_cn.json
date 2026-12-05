@@ -1,3 +1,18 @@
 {
-  "itemGroup.steelcloud-industry.main": "钢云纪元：工业"
+  "itemGroup.steelcloud-industry.main": "钢云纪元：工业",
+  "block.steelcloud-industry.steam_engine_core": "蒸汽机核心",
+  "block.steelcloud-industry.copper_water_pipe": "铜水管",
+  "message.steelcloud-industry.steam.header": "=== 蒸汽机核心 ===",
+  "message.steelcloud-industry.steam.status.energy": "能量：%s / %s kJ（当前 %s kJ/s）",
+  "message.steelcloud-industry.steam.status.furnaces": "锅炉：%s 台（效率 %s 倍）",
+  "message.steelcloud-industry.steam.status.water": "水位：%s / %s（%s 级）",
+  "message.steelcloud-industry.steam.status.intake": "管网：%s 段，取水口：%s 个（取水口需贴着开放水域）",
+  "message.steelcloud-industry.steam.state.idle": "状态：待机（有锅炉但未点火）",
+  "message.steelcloud-industry.steam.state.running": "状态：运行中",
+  "message.steelcloud-industry.steam.state.dry": "状态：缺水停炉",
+  "message.steelcloud-industry.steam.state.full": "状态：能量已满，超出部分损耗",
+  "message.steelcloud-industry.steam.state.no_furnace": "状态：无锅炉（贴着熔炉或高炉）",
+  "message.steelcloud-industry.command.no_core": "坐标 %s 上不是蒸汽机核心",
+  "message.steelcloud-industry.command.furnace_bound": "该熔炉已绑定蒸汽机核心：%s",
+  "message.steelcloud-industry.command.furnace_unbound": "该熔炉未绑定任何蒸汽机核心（按原版熔炉工作）"
 }
