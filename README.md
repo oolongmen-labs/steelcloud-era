@@ -63,6 +63,15 @@
 
 ## 最近变更
 
+### 2026-12-05
+
+- **方块贴图重做（原版风格）**：此前的 `aluminum_block` / `aluminum_alloy_block` / `scorched_steel_block` 是"灰底＋一条白斜线"，矿石是"灰底＋斜线"，完全不像原版。现在全部以原版贴图为骨架重绘，16×16、无抗锯齿、无渐变：
+  - `aluminum_ore` / `deepslate_aluminum_ore`：直接沿用原版 `iron_ore` / `deepslate_iron_ore` 的石头（深板岩）底与矿斑形状，只把矿斑颜色换成铝锭的青银配色 → 摆进矿洞和原版矿石同一套观感
+  - `aluminum_block` / `aluminum_alloy_block`：以原版 `iron_block` 的金属条纹结构为底，做色调＋对比度调整，铝偏亮冷银、铝合金偏深钢蓝，两块放一起能分清
+  - `scorched_steel_block`：以原版 `netherite_block` 结构压黑，留三粒暗橙火星，像烧过一遍的钢
+  - `bamboo_alloy_block`：以原版 `gold_block` 结构改竹绿金属色，叠竖向竹节纹
+  - 生成脚本思路留在提交说明里：取原版贴图 → 结构保留、按亮度重映射到本模组物品的配色（配色直接从 `aluminum_ingot` 等物品贴图采样，保证方块与锭同色系）
+
 ### 2026-12-04
 
 - **共享材料改为按需注册**：核心不再无条件塞一堆材料。钢系 / 烧钢系 / 板材系 / 铝系只在装了 `steelcloud-survival` 或 `steelcloud-industry` 时注册（`SteelCloudMaterials.MATERIAL_CONSUMERS`，判定走 `FabricLoader.isModLoaded`）；只装核心时创造页签只剩辉夜石，图标也随之退回辉夜石。
