@@ -194,6 +194,49 @@ def license() -> Image.Image:
     return out
 
 
+def glorynight(flint: Image.Image) -> Image.Image:
+    """辉夜石：原版燧石的块状轮廓改成夜色石体，正面刻一弯发光月牙 + 几点星屑。
+
+    刻意不用紫晶碎片那种细长棱柱轮廓，避免和原版紫水晶碎片撞形；
+    月牙四周的石体提亮一圈做光晕，缩小到 16px 也能一眼看出"会发光的石头"。
+    """
+    stone = remap(flint, ["#241C3F", "#332856", "#463872", "#5C4A90", "#7660AD", "#9A86CE"])
+    base = {}
+    px = stone.load()
+    for y in range(16):
+        for x in range(16):
+            if px[x, y][3]:
+                base[(x, y)] = px[x, y][:3]
+
+    c1 = (7.9, 8.2, 3.5)   # 月牙外圆
+    c2 = (9.9, 7.5, 3.5)   # 月牙内切口
+    crescent = set()
+    for (x, y) in base:
+        d1 = ((x - c1[0]) ** 2 + (y - c1[1]) ** 2) ** 0.5
+        d2 = ((x - c2[0]) ** 2 + (y - c2[1]) ** 2) ** 0.5
+        if d1 <= c1[2] and d2 > c2[2]:
+            crescent.add((x, y))
+
+    glow, glow_hi = hexc("#CDBEFF"), hexc("#F4EFFF")
+    # 光晕：月牙周围的石体往月白色偏
+    for (x, y) in list(crescent):
+        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nb = (x + dx, y + dy)
+            if nb in base and nb not in crescent:
+                r, g, b = base[nb]
+                px[nb] = (round(r * 0.45 + glow[0] * 0.55),
+                          round(g * 0.45 + glow[1] * 0.55),
+                          round(b * 0.45 + glow[2] * 0.55), 255)
+    for (x, y) in crescent:
+        d1 = ((x - c1[0]) ** 2 + (y - c1[1]) ** 2) ** 0.5
+        px[x, y] = (glow_hi if d1 > c1[2] - 1.4 else glow) + (255,)
+    # 星屑
+    for (x, y) in [(4, 4), (12, 6), (6, 12)]:
+        if (x, y) in base:
+            px[x, y] = glow_hi + (255,)
+    return stone
+
+
 def wallet() -> Image.Image:
     """钱包：手绘对折皮夹 —— 皮面、缝线、金色搭扣。"""
     leather = [hexc(c) for c in RAMPS["leather"]]
@@ -259,7 +302,7 @@ def build(vanilla: str, out_core: str, out_survival: str, out_mc: str, out_socie
     save(mesh(RAMPS["copper"]), f"{out_core}/hardened_copper_mesh.png")
 
     # ---- 辉夜石：紫晶碎片轮廓，夜紫转冷白 ----
-    save(remap(V("item/amethyst_shard.png"), RAMPS["glorynight"]), f"{out_core}/glorynight_stone.png")
+    save(glorynight(V("item/flint.png")), f"{out_core}/glorynight_stone.png")
 
     # ---- 竹纤维：原版线团轮廓 ----
     save(remap(V("item/string.png"), RAMPS["bamboo_fiber"]), f"{out_core}/bamboo_fiber.png")

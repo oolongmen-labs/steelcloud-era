@@ -78,6 +78,7 @@
 - **盔甲物品图标**全部用原版同部位图标重上色：竹纤维=皮革甲、竹合金=锁链甲、铝合金=铁甲、石英=钻石甲、铜=铁甲改铜、防护服=皮革胸甲、烧钢防护服=下界合金胸甲。
 - **穿戴模型贴图**（`textures/models/armor/*_layer_1/2.png`）改用原版 `leather`/`iron`/`diamond`/`netherite` 的护甲 UV 重上色，替换掉原来那几条纯色横带。
 - 删掉 `assets/steelcloud-survival/textures/item/copper_*` 四张重复贴图（铜盔甲实际用 `minecraft:item/copper_*`）。
+- **辉夜石重做**：原先直接套紫水晶碎片的轮廓，和原版紫水晶碎片只差颜色，容易混。改成原版燧石的块状轮廓 + 夜色紫石体，正面刻一弯发光月牙、四周石体提亮做光晕，另加三点星屑——轮廓与紫晶碎片完全不同，16px 下也认得出。
 - 货币 `caihongcity:chb*` 面额贴图未动：那套由 `tools/gen_currency_textures.py` 生成且上一轮已验收，改动会牵连彩虹市仓库。
 
 ### 2026-12-05
