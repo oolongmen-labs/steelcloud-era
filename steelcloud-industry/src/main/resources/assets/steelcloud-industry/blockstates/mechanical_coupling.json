@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=y": { "model": "steelcloud-industry:block/mechanical_coupling" },
+    "axis=x": { "model": "steelcloud-industry:block/mechanical_coupling", "x": 90, "y": 90 },
+    "axis=z": { "model": "steelcloud-industry:block/mechanical_coupling", "x": 90 }
+  }
+}

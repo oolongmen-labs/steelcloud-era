@@ -21,5 +21,12 @@
   "message.steelcloud-industry.flywheel.header": "-- Flywheel --",
   "message.steelcloud-industry.flywheel.energy": "Stored: %s / %s kJ (input %.1f kJ/s)",
   "message.steelcloud-industry.flywheel.ratio": "Charge: %s%%",
-  "message.steelcloud-industry.command.no_flywheel": "No flywheel at %s"
+  "message.steelcloud-industry.command.no_flywheel": "No flywheel at %s",
+  "block.steelcloud-industry.mechanical_coupling": "Mechanical Coupling",
+  "message.steelcloud-industry.mechanical_coupling.header": "=== Mechanical Coupling (SteelCloud -> Create) ===",
+  "tooltip.steelcloud-industry.mechanical_coupling.header": "Mechanical Coupling: SteelCloud -> Create",
+  "tooltip.steelcloud-industry.mechanical_coupling.input": "Input: %.1f / %.1f kJ/s",
+  "tooltip.steelcloud-industry.mechanical_coupling.output": "Output: %.0f SU @ %s RPM (one-way)",
+  "tooltip.steelcloud-industry.mechanical_coupling.loss": "Loss: %s%%",
+  "message.steelcloud-industry.command.no_coupling": "No mechanical coupling at %s"
 }

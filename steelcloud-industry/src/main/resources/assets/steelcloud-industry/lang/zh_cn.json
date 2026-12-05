@@ -21,5 +21,12 @@
   "message.steelcloud-industry.flywheel.header": "—— 飞轮 ——",
   "message.steelcloud-industry.flywheel.energy": "储能：%s / %s kJ（输入 %.1f kJ/s）",
   "message.steelcloud-industry.flywheel.ratio": "充满度：%s%%",
-  "message.steelcloud-industry.command.no_flywheel": "这里没有飞轮：%s"
+  "message.steelcloud-industry.command.no_flywheel": "这里没有飞轮：%s",
+  "block.steelcloud-industry.mechanical_coupling": "机械联轴器",
+  "message.steelcloud-industry.mechanical_coupling.header": "=== 机械联轴器（钢云 → 机械动力）===",
+  "tooltip.steelcloud-industry.mechanical_coupling.header": "机械联轴器：钢云 → 机械动力",
+  "tooltip.steelcloud-industry.mechanical_coupling.input": "输入：%.1f / %.1f kJ/s",
+  "tooltip.steelcloud-industry.mechanical_coupling.output": "输出：%.0f SU @ %s RPM（单向）",
+  "tooltip.steelcloud-industry.mechanical_coupling.loss": "传动损耗：%s%%",
+  "message.steelcloud-industry.command.no_coupling": "坐标 %s 上不是机械联轴器"
 }

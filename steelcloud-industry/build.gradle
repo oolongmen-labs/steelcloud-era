@@ -10,6 +10,24 @@ base { archivesName = 'steelcloud-industry' }
 
 repositories { mavenCentral() }
 
+// ---- Create（机械动力）兼容 ----
+// Create 的发布 jar 是 intermediary 命名且自带一堆内嵌依赖，javac 无法直接读；
+// 由 tools/prepare_create_compat.py 下载并重映射成 named 后再供 compileOnly 使用。
+// 注意：这里只是「编译期可见」，运行时由玩家自己安装 Create，我们不含任何 Create 代码分发。
+def createCompatDir = layout.buildDirectory.dir("create-compat")
+
+tasks.register('prepareCreateCompat', Exec) {
+    description = '下载并重映射 Create 6.0.8.1（intermediary -> named），供 compileOnly 使用'
+    group = 'build setup'
+    def outDir = createCompatDir.get().asFile
+    outputs.dir(new File(outDir, 'named'))
+    commandLine 'python3', rootProject.file('tools/prepare_create_compat.py').absolutePath, outDir.absolutePath
+}
+
+compileJava.dependsOn tasks.named('prepareCreateCompat')
+// sources jar 的重映射也要读这些 compileOnly jar，否则 Gradle 8 会因隐式依赖报错
+tasks.matching { it.name == 'remapSourcesJar' }.configureEach { dependsOn tasks.named('prepareCreateCompat') }
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
@@ -18,6 +36,9 @@ dependencies {
 
     // 所有附属模组都以核心 API 为前置；取 namedElements 才能拿到 named 命名的符号（见 docs/BUILD.md）。
     implementation project(path: ':steelcloud-core', configuration: 'namedElements')
+
+    // 仅编译期可见；运行时不打包（players 自行安装 Create）
+    compileOnly files(provider { fileTree(new File(createCompatDir.get().asFile, 'named')) { include '*.jar' } })
 }
 
 processResources {

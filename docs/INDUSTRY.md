@@ -167,7 +167,80 @@ steelcloud industry flywheel 125 100 126
 飞轮 `Stored` 每秒涨约 56 kJ，`input` 显示 55~65 kJ/s（蒸汽机按圈结算，输入是脉冲式的，
 显示值取一秒净增，所以会在均值附近抖动）。
 
-## 9. 后续
+## 9. 机械动力（Create）兼容
+
+钢云不内置动力系统替代品，但允许把蒸汽机的能量「兑换」给 Create —— 只走一个门，而且是单向门。
+
+### 9.1 三条红线
+
+| 红线 | 含义 | 代码落点 |
+| --- | --- | --- |
+| Create 的白送动力不进钢云 | 风车/水车/创造马达的 SU **绝不可能**变成 kJ | 联轴器只实现 `MechanicalEnergyConsumer`（进 kJ），不实现任何把 SU 吐成能量的路径 |
+| kJ → SU 必须单向、有上限、有损耗 | 单台最多 100 kJ/s，换 512 SU，再打 9 折 | `MAX_KJ_PER_SECOND` / `SU_PER_KJ` / `LOSS` |
+| 断料即断供 | 钢云侧停炉 → 应力容量归零 → Create 网络超载停摆 | `updateCapacity()` 里容量按一秒窗口重算，`notifyStressCapacityChange` |
+
+目标：Create 玩家想用钢云的能量，就必须先有蒸汽机（烧煤、有水）；钢云玩家想接 Create 机器，就必须付 10% 损耗与单台 100 kJ/s 的硬上限。两边的门槛都不被绕过。
+
+### 9.2 换算表
+
+| 输入（钢云） | 输出（Create） | 说明 |
+| --- | --- | --- |
+| 0 kJ/s | 0 SU | 断料，下游立刻超载 |
+| 25 kJ/s（默认单锅炉实测 24.4） | 112~115 SU @ 32 RPM | 一台蒸汽机 + 一台锅炉的稳态输出 |
+| 50 kJ/s | 230 SU @ 32 RPM | |
+| 100 kJ/s（上限） | 461 SU @ 32 RPM | 512 SU × 0.9 |
+
+转速固定 32 RPM（Create 侧按 RPM 折算容量：`capacity = SU ÷ 32`，100 kJ/s 时 14.4 SU/RPM）。
+为什么要定死转速：钢云的能量是「按量」结算的，没有真实转速；固定一个低速档，既不会让 Create 的转速依赖被打乱，也让它看起来像一台真正的低速大扭矩动力源。
+
+### 9.3 方块与配方的门槛
+
+- 方块：`steelcloud-industry:mechanical_coupling`（机械联轴器），六面可放，`axis` 决定哪两面能接轴；放置时优先对齐相邻的 Create 动力学方块或钢云传动轴。
+- 配方：钢板 ×2 + 钢制轴承 ×2 + **Create 的石英安山机壳**（`create:andesite_casing`）。钢板/轴承只有液压机能做，所以链路是：蒸汽机 → 液压机 → 钢板/轴承 → 联轴器。
+- 掉落、配方都挂 `fabric:mod_loaded create` 条件；没装 Create 时方块根本不会注册，存档里也不会出现「幽灵方块」。
+
+### 9.4 条件注册（不单独开模组）
+
+`SteelCloudIndustry#onInitialize` 先问 `FabricLoader.isModLoaded("create")`，命中才用 `Class.forName` 反射进入 `com.steelcloud.industry.compat.create.CreateCompat`。
+这样 `CreateCompat` 里所有 Create 类型的 import 都不会在无 Create 的环境下被 JVM 解析，也就不需要「兼容附属模组」这种拆包。
+
+编译期同理：Create 的发布 jar 是 intermediary 命名且带 22 个内嵌 JiJ 依赖，javac 直接读不了。
+`tools/prepare_create_compat.py` 会下载钉死版本的 Create（`6.0.8.1+build.1744-mc1.20.1`，MIT），
+用 tiny-remapper 把外层与全部内嵌 jar 从 intermediary 重映射到 yarn named，产物在 `build/create-compat/named`，
+只作为 `compileOnly` 参与编译，**不会**打进我们的 jar、也不会被分发。
+
+### 9.5 验收
+
+无 Create 时（默认工程版本即可）：
+
+```
+# 启动日志应出现：未检测到 Create（机械动力），跳过联轴器等兼容内容
+setblock 122 100 126 steelcloud-industry:mechanical_coupling
+```
+
+预期：`setblock` 失败（未知方块），服务端无异常、无 NoClassDefFoundError。
+启动时会有一条 `Couldn't load tag minecraft:mineable/pickaxe ... steelcloud-industry:mechanical_coupling`，
+这是镐可挖标签里预登记了联轴器、而它此时未注册导致的，属预期噪音。
+
+有 Create 时（把 Create 与 fabric-api ≥ 0.92.6、loader ≥ 0.17.2 装上）：
+
+```
+setblock 122 100 126 steelcloud-industry:steam_engine_core
+setblock 123 100 126 steelcloud-industry:drive_shaft
+setblock 124 100 126 steelcloud-industry:mechanical_coupling
+# 另一侧接 Create 的传动轴 + 一台 Create 机器（如磨盘）
+# 等 20 秒
+steelcloud industry steam 122 100 126
+```
+
+预期：`/steelcloud industry coupling 202 100 200` 与右键同源，稳定后显示
+`输入 24.4 / 100.0 kJ/s`、`输出 112 SU @ 32 RPM`；`/data get block 202 100 200` 里
+`Network.Capacity` 约 `112.4`，相邻 Create 轴的 `Speed` 为 `32.0f`、`Source` 指向联轴器。
+
+把相邻的熔炉拆掉（煤炭一块要烧 80 秒，拆熔炉才能立刻断供），等待约 10 秒滑动窗口走完：
+`Input 0.0`、`Output 0 SU`、`Network.Capacity 0.0` —— Create 侧有负载时即变红 overstressed。
+
+## 10. 后续
 
 - 第一台真正的耗能机器（磨盘 / 锯 / 锻锤），从飞轮的 `MechanicalEnergyStorage` 抽能量
 - 调速器（按需燃烧，减少空转燃料浪费）

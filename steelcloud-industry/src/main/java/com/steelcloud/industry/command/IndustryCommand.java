@@ -2,6 +2,7 @@ package com.steelcloud.industry.command;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.steelcloud.industry.content.FlywheelBlockEntity;
+import com.steelcloud.industry.content.MechanicalPort;
 import com.steelcloud.industry.content.SteamEngineCoreBlockEntity;
 import com.steelcloud.industry.content.SteamFurnace;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -33,6 +34,10 @@ public final class IndustryCommand {
                                         .then(CommandManager.literal("here")
                                                 .executes(ctx -> report(ctx,
                                                         BlockPos.ofFloored(ctx.getSource().getPosition())))))
+                                .then(CommandManager.literal("coupling")
+                                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                                                .executes(ctx -> reportCoupling(ctx,
+                                                        BlockPosArgumentType.getBlockPos(ctx, "pos")))))
                                 .then(CommandManager.literal("flywheel")
                                         .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
                                                 .executes(ctx -> reportFlywheel(ctx,
@@ -46,6 +51,20 @@ public final class IndustryCommand {
             return 0;
         }
         for (Text line : flywheel.statusLines()) {
+            source.sendFeedback(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int reportCoupling(CommandContext<ServerCommandSource> ctx, BlockPos pos) {
+        ServerCommandSource source = ctx.getSource();
+        if (!(source.getWorld().getBlockEntity(pos) instanceof MechanicalPort port)) {
+            source.sendError(Text.translatable("message.steelcloud-industry.command.no_coupling", pos.toShortString()));
+            return 0;
+        }
+        source.sendFeedback(() -> Text.translatable("message.steelcloud-industry.mechanical_coupling.header")
+                .formatted(Formatting.AQUA), false);
+        for (Text line : port.statusLines()) {
             source.sendFeedback(() -> line, false);
         }
         return 1;

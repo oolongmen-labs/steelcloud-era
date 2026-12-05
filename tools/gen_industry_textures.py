@@ -170,6 +170,48 @@ def flywheel() -> Image.Image:
     return img
 
 
+def mechanical_coupling() -> Image.Image:
+    """机械联轴器：钢法兰 + 四角铜螺栓 + 中心轴毂 + 两侧铜带（Create 侧的橘色点缀）。"""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    # 法兰面：中间亮、边缘暗，制造轻微凸起感
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            base = STEEL_HILITE if edge >= 4 else (STEEL if edge >= 2 else STEEL_DARK)
+            px[x, y] = noise(base, (x * 37 + y * 19), 4) + (255,)
+    # 外框倒角
+    for i in range(16):
+        px[i, 0] = (44, 47, 52, 255)
+        px[0, i] = (44, 47, 52, 255)
+        px[i, 15] = (96, 102, 110, 255)
+        px[15, i] = (96, 102, 110, 255)
+    # 四角铜螺栓
+    for (cx, cy) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        px[cx, cy] = BRASS + (255,)
+        px[cx + (1 if cx < 8 else -1), cy] = COPPER + (255,)
+        px[cx, cy + (1 if cy < 8 else -1)] = COPPER_DARK + (255,)
+    # 左右铜带（对接两端轴的散热/密封圈）
+    for y in range(4, 12):
+        px[0, y] = COPPER_DARK + (255,)
+        px[1, y] = COPPER + (255,)
+        px[14, y] = COPPER + (255,)
+        px[15, y] = COPPER_DARK + (255,)
+    # 中心轴毂：黄铜环 + 深色轴孔
+    for y in range(5, 11):
+        for x in range(5, 11):
+            dx, dy = x - 7.5, y - 7.5
+            d2 = dx * dx + dy * dy
+            if d2 <= 2.0:
+                px[x, y] = (52, 56, 62, 255)
+            elif d2 <= 9.5:
+                px[x, y] = BRASS + (255,)
+    # 轴毂高光与阴影，避免死板
+    px[6, 6] = COPPER_LIGHT + (255,)
+    px[9, 9] = COPPER_DARK + (255,)
+    return img
+
+
 def main() -> None:
     BLOCK_DIR.mkdir(parents=True, exist_ok=True)
     textures = {
@@ -177,6 +219,7 @@ def main() -> None:
         "copper_water_pipe": copper_pipe(),
         "drive_shaft": drive_shaft(),
         "flywheel": flywheel(),
+        "mechanical_coupling": mechanical_coupling(),
     }
     for name, image in textures.items():
         image.save(BLOCK_DIR / f"{name}.png")

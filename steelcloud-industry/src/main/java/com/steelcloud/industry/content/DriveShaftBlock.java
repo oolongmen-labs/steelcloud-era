@@ -42,7 +42,9 @@ public class DriveShaftBlock extends ConnectorBlock {
     public static boolean connectsTo(net.minecraft.block.Block block) {
         return block instanceof DriveShaftBlock
                 || block instanceof SteamEngineCoreBlock
-                || block instanceof FlywheelBlock;
+                || block instanceof FlywheelBlock
+                // 机械端口（Create 联轴器等）：主模块只认接口，兼容代码在加载 Create 时才注册
+                || block instanceof MechanicalPortBlock;
     }
 
     public static BooleanProperty property(Direction direction) {

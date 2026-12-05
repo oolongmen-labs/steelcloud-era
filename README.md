@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 核心 | `steelcloud-core` | 可用 | API 契约层：注册工具、服务发现、材料、纹饰、货币/支付、公司/售货员接口 |
 | 生存 | `steelcloud-survival` | 进行中 | 竹系材料、盔甲与防护服、工具、食物 |
-| 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 传动轴 / 飞轮）；后续烧钢锅、液压机、水车、磨盘 |
+| 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 传动轴 / 飞轮）+ Create 联轴器；后续烧钢锅、液压机、水车、磨盘 |
 | 社会 | `steelcloud-society` | 进行中 | 政府（启动资金/税收）与商业（售货员、市场价、公司） |
 | 交通 | `steelcloud-transport` | 模板 | 列车、线路、车站与调度 |
 
@@ -21,6 +21,9 @@
 - 传动轴 `steelcloud-industry:drive_shaft`：六面自动互连，把核心的机械能送到负载；本身不存能量、不跑 tick（核心按缓存管网批量推送，200 kJ/s，损耗 2% + 0.2%/段，上限 20%）
 - 飞轮 `steelcloud-industry:flywheel`：20,000 kJ 缓冲罐 + 0.5 kJ/s 轴承自放电，右键读储能 / 充满度 / 输入速率
 - `MechanicalEnergyStorage`（可存可取）与 `MechanicalEnergyConsumer`（只进）接口，为后续机器、调速器预留统一口径
+- 机械联轴器 `steelcloud-industry:mechanical_coupling`（**仅在装了 Create 时注册**）：钢云 kJ 单向换 Create 应力，100 kJ/s 上限 → 512 SU × 0.9 损耗，固定 32 RPM；断料后应力容量归零，下游自动超载停机
+- 兼容内容不单独开模组：`FabricLoader.isModLoaded("create")` + 反射加载 `compat.create.CreateCompat`，没装 Create 时该类根本不被 JVM 解析
+- 编译期靠 `tools/prepare_create_compat.py` 把 Create（钉死 6.0.8.1，MIT）连同 22 个内嵌 JiJ 从 intermediary 重映射到 named，产物只作 `compileOnly`，不分发、不打进 jar
 - 调试：`/steelcloud industry steam <x y z>` 读核心状态；对锅炉使用则显示绑定关系；`/steelcloud industry flywheel <x y z>` 读飞轮
 
 ### 核心
@@ -66,7 +69,10 @@
 /steelcloud industry steam here           # 用执行者当前位置
 /steelcloud industry steam <锅炉坐标>      # 对锅炉使用同一条命令：显示绑定到哪个核心
 /steelcloud industry flywheel <x y z>     # 飞轮：储能 / 充满度 / 最近一秒输入速率
+/steelcloud industry coupling <x y z>     # 联轴器：输入 kJ/s / 输出 SU（需装了 Create，否则方块不存在）
 ```
+
+联轴器也可以直接右键：输出与命令同源；装了 Create 时轴上的护目镜（goggles）同样显示 SU。
 
 ### 社会
 
@@ -91,6 +97,25 @@
 ```
 
 ## 最近变更
+
+### 2026-12-05 机械动力兼容第一件：机械联轴器（单向 kJ → SU）
+
+- 新增兼容模块 `steelcloud-industry` 内的 `compat.create` 包：`CreateCompat`（注册）、`MechanicalCouplingBlock`、`MechanicalCouplingBlockEntity`。
+- 新增方块 `steelcloud-industry:mechanical_coupling`（机械联轴器）+ 16×16 贴图（`tools/gen_industry_textures.py` 增加 `mechanical_coupling()`，可重跑覆盖）。
+- 换算口径：单台 **100 kJ/s 上限** → `100 × 5.12 = 512 SU/s`，扣 **10%** 机械损耗，固定 **32 RPM**（`capacity = 461 ÷ 32 ≈ 14.4 SU/RPM`）；输入按 20 tick 窗口结算，避免钢云脉冲式供能导致应力跳变。
+- 单向保证：联轴器只实现 `MechanicalEnergyConsumer`（吃 kJ），不提供任何把 Create 应力转成 kJ 的路径；钢云侧断料 → 应力容量归零 → Create 网络超载停摆，两边的门槛都不被越过。
+- 条件注册：`SteelCloudIndustry#onInitialize` 先 `FabricLoader.isModLoaded("create")`，再用 `Class.forName` 反射进入 `CreateCompat`；未装 Create 时日志打印「跳过联轴器等兼容内容」，`/setblock` 该方块失败但不报错。
+- 新增主模块标记接口 `MechanicalPortBlock`，`DriveShaftBlock` 只认接口不认 Create 类，避免主模块被兼容代码污染。
+- 构建：新增 `tools/prepare_create_compat.py` + Gradle 任务 `prepareCreateCompat`，下载钉死的 Create `6.0.8.1+build.1744-mc1.20.1`（MIT），用 tiny-remapper 把外层 jar 与 22 个内嵌 JiJ 依赖从 intermediary 重映射到 yarn named，输出 `build/create-compat/named` 作 `compileOnly`；产物不进 jar、不分发。
+- 配方门槛：钢板 ×2 + 钢制轴承 ×2 + `create:andesite_casing`；掉落表与配方均挂 `fabric:mod_loaded create`。
+- 命令新增 `/steelcloud industry coupling <x y z>`，与右键读表同源（走主模块的 `MechanicalPort` 接口，命令层不认识 Create 类）。
+- 工程版本随之上调：`loader_version` 0.15.11 → **0.17.2**、`fabric_version` 0.92.2 → **0.92.6+1.20.1**（Create 6.0.8.1 的硬性要求，低于它 Create 直接拒绝加载）。
+- 实测（dev 服务端 + Create 6.0.8.1）：单锅炉 25 kJ/s → 联轴器 `Input 24.4/100 kJ/s`、`Output 112 SU @ 32 RPM`，Create 网络 `Capacity 112.4`；拆掉锅炉一秒后窗口清零、`Capacity` 归 0。
+- 踩坑：应力容量必须同时写 BE 的 `capacity` 字段再 `notifyStressCapacityChange`，只 notify 的话 Create 的 NBT / 护目镜仍读 0。
+- 踩坑：蒸汽机按 10 秒一圈脉冲供能，1 秒采样会让容量在 460/0 之间跳；改成 10 秒滑动平均后稳定在 112 SU。
+- 文档：`docs/INDUSTRY.md` 新增 §9「机械动力（Create）兼容」，含三条红线、换算表、条件注册原理与双环境验收命令。
+- 踩坑：Create 发布 jar 是 JiJ 大包，Loom 只重映射外层，内层仍是 intermediary，javac 会逐层报缺类（`CustomRenderBoundingBoxEntity` → `VirtualBlockEntity` → `RenderDataBlockEntity`）；必须把内嵌 jar 也重映射。
+- 踩坑：Gradle 8 下 `remapSourcesJar` 会隐式读取 `compileOnly` 文件树，需显式 `dependsOn prepareCreateCompat`。
 
 ### 2026-12-05 传动轴与飞轮：机械能开始能「送出去」
 
