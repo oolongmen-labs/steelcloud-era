@@ -219,8 +219,8 @@ setblock 122 100 126 steelcloud-industry:mechanical_coupling
 ```
 
 预期：`setblock` 失败（未知方块），服务端无异常、无 NoClassDefFoundError。
-启动时会有一条 `Couldn't load tag minecraft:mineable/pickaxe ... steelcloud-industry:mechanical_coupling`，
-这是镐可挖标签里预登记了联轴器、而它此时未注册导致的，属预期噪音。
+联轴器不写进原版 `mineable/pickaxe` 标签（否则没装 Create 时会刷 `missing references` 报错），
+改成掉落表里挂 `minecraft:match_tool -> #minecraft:pickaxes`：效果一样是「必须用镐才掉」，但控制台干净。
 
 有 Create 时（把 Create 与 fabric-api ≥ 0.92.6、loader ≥ 0.17.2 装上）：
 

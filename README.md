@@ -113,6 +113,7 @@
 - 实测（dev 服务端 + Create 6.0.8.1）：单锅炉 25 kJ/s → 联轴器 `Input 24.4/100 kJ/s`、`Output 112 SU @ 32 RPM`，Create 网络 `Capacity 112.4`；拆掉锅炉一秒后窗口清零、`Capacity` 归 0。
 - 踩坑：应力容量必须同时写 BE 的 `capacity` 字段再 `notifyStressCapacityChange`，只 notify 的话 Create 的 NBT / 护目镜仍读 0。
 - 踩坑：蒸汽机按 10 秒一圈脉冲供能，1 秒采样会让容量在 460/0 之间跳；改成 10 秒滑动平均后稳定在 112 SU。
+- 修掉一条启动噪音：不再把联轴器写进原版 `mineable/pickaxe` 标签（未装 Create 时会刷 `missing references`），改用掉落表的 `match_tool -> #minecraft:pickaxes`，行为不变、控制台干净。
 - 文档：`docs/INDUSTRY.md` 新增 §9「机械动力（Create）兼容」，含三条红线、换算表、条件注册原理与双环境验收命令。
 - 踩坑：Create 发布 jar 是 JiJ 大包，Loom 只重映射外层，内层仍是 intermediary，javac 会逐层报缺类（`CustomRenderBoundingBoxEntity` → `VirtualBlockEntity` → `RenderDataBlockEntity`）；必须把内嵌 jar 也重映射。
 - 踩坑：Gradle 8 下 `remapSourcesJar` 会隐式读取 `compileOnly` 文件树，需显式 `dependsOn prepareCreateCompat`。

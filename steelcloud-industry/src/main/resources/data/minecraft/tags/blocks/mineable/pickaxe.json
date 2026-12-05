@@ -4,7 +4,6 @@
     "steelcloud-industry:steam_engine_core",
     "steelcloud-industry:copper_water_pipe",
     "steelcloud-industry:drive_shaft",
-    "steelcloud-industry:flywheel",
-    "steelcloud-industry:mechanical_coupling"
+    "steelcloud-industry:flywheel"
   ]
 }
