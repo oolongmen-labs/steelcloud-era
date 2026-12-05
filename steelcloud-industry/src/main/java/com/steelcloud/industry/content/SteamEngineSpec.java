@@ -33,6 +33,13 @@ public final class SteamEngineSpec {
     /** 补水节拍（tick）。 */
     public static final int REFILL_INTERVAL = 20;
 
+    /** 传动轴网络：每秒最多推送的能量。 */
+    public static final double TRANSFER_KJ_PER_SECOND = 200.0;
+    /** 传动损耗：基础 2%，每段轴 +0.2%，上限 20%。 */
+    public static final double TRANSFER_LOSS_BASE = 0.02;
+    public static final double TRANSFER_LOSS_PER_SHAFT = 0.002;
+    public static final double TRANSFER_LOSS_MAX = 0.20;
+
     private SteamEngineSpec() {}
 
     public static double efficiency(int furnaces) {
@@ -41,6 +48,14 @@ public final class SteamEngineSpec {
         }
         int counted = Math.min(furnaces, EFFICIENCY_MAX_FURNACES);
         return 1.0 + EFFICIENCY_STEP * (counted - 1);
+    }
+
+    /** 传动损耗率（0~1）。 */
+    public static double transferLoss(int shafts) {
+        if (shafts <= 0) {
+            return 0.0;
+        }
+        return Math.min(TRANSFER_LOSS_MAX, TRANSFER_LOSS_BASE + TRANSFER_LOSS_PER_SHAFT * shafts);
     }
 
     /** kJ → 内部水值。 */

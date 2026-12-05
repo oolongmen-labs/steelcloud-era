@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "ISI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "S": {
+      "item": "steelcloud-industry:drive_shaft"
+    }
+  },
+  "result": {
+    "item": "steelcloud-industry:flywheel",
+    "count": 1
+  }
+}

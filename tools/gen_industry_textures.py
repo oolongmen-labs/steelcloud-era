@@ -117,11 +117,66 @@ def copper_pipe() -> Image.Image:
     return img
 
 
+def drive_shaft() -> Image.Image:
+    """钢制传动轴：管身钢灰，两端/中间套铜箍。"""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(16):
+        for x in range(4, 12):
+            px[x, y] = noise(STEEL, x * 11 + y * 3, 5) + (255,)
+        px[4, y] = STEEL_DARK + (255,)
+        px[5, y] = STEEL_LIGHT + (255,)
+        px[10, y] = STEEL_HILITE + (255,)
+        px[11, y] = STEEL_DARK + (255,)
+    # 铜箍
+    for collar in (1, 7, 12):
+        for x in range(3, 13):
+            px[x, collar] = COPPER_LIGHT + (255,)
+            px[x, collar + 1] = COPPER_DARK + (255,)
+    # 管身高光点
+    for y in range(16):
+        if y % 5 == 2:
+            px[7, y] = STEEL_HILITE + (255,)
+    return img
+
+
+def flywheel() -> Image.Image:
+    """飞轮：外圈钢环 + 六根辐条 + 中心轮毂，底色深灰。"""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = noise((46, 49, 55), x * 7 + y * 19, 4) + (255,)
+    cx = cy = 7.5
+    for y in range(16):
+        for x in range(16):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+            if 5.6 <= d <= 7.4:
+                px[x, y] = noise(STEEL_LIGHT if d < 6.5 else STEEL, x * 5 + y * 23, 4) + (255,)
+            elif 1.6 <= d <= 2.6:
+                px[x, y] = STEEL_HILITE + (255,)
+    # 辐条（六向）
+    spoke_pairs = [(0, 1), (1, 0), (1, 1), (1, -1), (-1, 1), (0, -1)]
+    for (dx, dy) in spoke_pairs:
+        for t in range(2, 7):
+            x, y = int(round(cx + dx * t)), int(round(cy + dy * t))
+            if 0 <= x < 16 and 0 <= y < 16:
+                px[x, y] = STEEL + (255,)
+    # 轮毂
+    px[7, 7] = BRASS + (255,)
+    px[8, 8] = BRASS + (255,)
+    px[7, 8] = COPPER_DARK + (255,)
+    px[8, 7] = COPPER_DARK + (255,)
+    return img
+
+
 def main() -> None:
     BLOCK_DIR.mkdir(parents=True, exist_ok=True)
     textures = {
         "steam_engine_core": steam_engine_core(),
         "copper_water_pipe": copper_pipe(),
+        "drive_shaft": drive_shaft(),
+        "flywheel": flywheel(),
     }
     for name, image in textures.items():
         image.save(BLOCK_DIR / f"{name}.png")

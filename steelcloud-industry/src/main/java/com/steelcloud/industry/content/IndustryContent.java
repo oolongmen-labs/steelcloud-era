@@ -23,11 +23,16 @@ public final class IndustryContent {
 
     public static SteamEngineCoreBlock STEAM_ENGINE_CORE;
     public static WaterPipeBlock COPPER_WATER_PIPE;
+    public static DriveShaftBlock DRIVE_SHAFT;
+    public static FlywheelBlock FLYWHEEL;
 
     public static Item STEAM_ENGINE_CORE_ITEM;
     public static Item COPPER_WATER_PIPE_ITEM;
+    public static Item DRIVE_SHAFT_ITEM;
+    public static Item FLYWHEEL_ITEM;
 
     public static BlockEntityType<SteamEngineCoreBlockEntity> STEAM_ENGINE_CORE_ENTITY;
+    public static BlockEntityType<FlywheelBlockEntity> FLYWHEEL_ENTITY;
 
     private static boolean registered;
 
@@ -53,11 +58,23 @@ public final class IndustryContent {
                         .suffocates((state, world, pos) -> false)
                         .blockVision((state, world, pos) -> false)));
 
+        DRIVE_SHAFT = registerBlock("drive_shaft",
+                new DriveShaftBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK)
+                        .strength(3.0f, 5.0f)
+                        .suffocates((state, world, pos) -> false)
+                        .blockVision((state, world, pos) -> false)));
+        FLYWHEEL = registerBlock("flywheel",
+                new FlywheelBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.5f, 7.0f)));
+
         STEAM_ENGINE_CORE_ITEM = registerBlockItem("steam_engine_core", STEAM_ENGINE_CORE);
         COPPER_WATER_PIPE_ITEM = registerBlockItem("copper_water_pipe", COPPER_WATER_PIPE);
+        DRIVE_SHAFT_ITEM = registerBlockItem("drive_shaft", DRIVE_SHAFT);
+        FLYWHEEL_ITEM = registerBlockItem("flywheel", FLYWHEEL);
 
         STEAM_ENGINE_CORE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("steam_engine_core"),
                 FabricBlockEntityTypeBuilder.create(SteamEngineCoreBlockEntity::new, STEAM_ENGINE_CORE).build());
+        FLYWHEEL_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("flywheel"),
+                FabricBlockEntityTypeBuilder.create(FlywheelBlockEntity::new, FLYWHEEL).build());
 
         registerItemGroup();
     }
@@ -77,6 +94,8 @@ public final class IndustryContent {
                 .entries((context, entries) -> {
                     entries.add(STEAM_ENGINE_CORE_ITEM);
                     entries.add(COPPER_WATER_PIPE_ITEM);
+                    entries.add(DRIVE_SHAFT_ITEM);
+                    entries.add(FLYWHEEL_ITEM);
                 })
                 .build());
     }

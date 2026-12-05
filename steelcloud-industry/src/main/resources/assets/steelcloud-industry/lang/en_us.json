@@ -14,5 +14,12 @@
   "message.steelcloud-industry.steam.state.no_furnace": "State: no boiler (place next to a furnace or blast furnace)",
   "message.steelcloud-industry.command.no_core": "No steam engine core at %s",
   "message.steelcloud-industry.command.furnace_bound": "This furnace is bound to steam engine core %s",
-  "message.steelcloud-industry.command.furnace_unbound": "This furnace is not bound to any steam engine core (vanilla behavior)"
+  "message.steelcloud-industry.command.furnace_unbound": "This furnace is not bound to any steam engine core (vanilla behavior)",
+  "block.steelcloud-industry.drive_shaft": "Steel Drive Shaft",
+  "block.steelcloud-industry.flywheel": "Flywheel",
+  "message.steelcloud-industry.steam.status.shaft": "Drive: %s shafts, %s loads, loss %.1f%%",
+  "message.steelcloud-industry.flywheel.header": "-- Flywheel --",
+  "message.steelcloud-industry.flywheel.energy": "Stored: %s / %s kJ (input %.1f kJ/s)",
+  "message.steelcloud-industry.flywheel.ratio": "Charge: %s%%",
+  "message.steelcloud-industry.command.no_flywheel": "No flywheel at %s"
 }

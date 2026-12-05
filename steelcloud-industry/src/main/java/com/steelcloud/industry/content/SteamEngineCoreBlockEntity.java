@@ -45,6 +45,9 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
     private float efficiency = 1.0f;
     private int intakeCount;
     private int pipeCount;
+    private int shaftCount;
+    private double transferLoss;
+    private final List<BlockPos> energyConsumers = new ArrayList<>();
     private byte stateCode;
     private double producedSinceReport;
     private double powerKjPerSecond;
@@ -70,6 +73,7 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         if (core.ticks % SteamEngineSpec.REFILL_INTERVAL == 0) {
             core.refillWater();
         }
+        core.transferEnergy();
         core.stateCode = core.computeState();
         if (core.ticks % 200 == 0) {
             // 5 秒滚动窗口，读数不会因为刚好错过一次结算而显示 0
@@ -123,6 +127,12 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         boundFurnaces.addAll(found);
         furnaceCount = found.size();
         efficiency = (float) SteamEngineSpec.efficiency(furnaceCount);
+
+        ShaftNetwork.Result shaftNetwork = ShaftNetwork.scan(world, pos);
+        shaftCount = shaftNetwork.shafts();
+        energyConsumers.clear();
+        energyConsumers.addAll(shaftNetwork.consumers());
+        transferLoss = SteamEngineSpec.transferLoss(shaftCount);
 
         WaterNetwork.Result network = WaterNetwork.scan(world, pos);
         intakeCount = network.intakes().size();
@@ -237,6 +247,46 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         }
     }
 
+    /**
+     * 每 tick 把缓冲里的能量按传动轴网络推给负载。
+     *
+     * <p>先按「每个负载均分本 tick 预算」算毛额，再按损耗率折算实际送达量，
+     * 所以轴上损耗掉的部分是从核心账上真实扣掉的，不会凭空回到缓冲。
+     */
+    private void transferEnergy() {
+        if (world == null || energy <= 0.0 || energyConsumers.isEmpty()) {
+            return;
+        }
+        double budget = Math.min(energy, SteamEngineSpec.TRANSFER_KJ_PER_SECOND / 20.0);
+        if (budget <= 1.0e-6) {
+            return;
+        }
+        double factor = Math.max(0.1, 1.0 - transferLoss);
+        double share = budget / energyConsumers.size();
+        double spent = 0.0;
+        for (BlockPos consumerPos : energyConsumers) {
+            BlockEntity entity = world.getBlockEntity(consumerPos);
+            if (!(entity instanceof MechanicalEnergyConsumer consumer)) {
+                continue;
+            }
+            double gross = Math.min(share, energy - spent);
+            if (gross <= 0.0) {
+                break;
+            }
+            long deliverable = (long) Math.floor(gross * factor);
+            if (deliverable <= 0L) {
+                continue;
+            }
+            long accepted = consumer.acceptEnergy(deliverable, false);
+            if (accepted > 0L) {
+                spent += accepted / factor;
+            }
+        }
+        if (spent > 0.0) {
+            energy = Math.max(0.0, energy - spent);
+        }
+    }
+
     private void addEnergy(double kj) {
         double next = energy + kj;
         if (next > SteamEngineSpec.CAPACITY_KJ) {
@@ -301,6 +351,14 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         return pipeCount;
     }
 
+    public int getShaftCount() {
+        return shaftCount;
+    }
+
+    public int getConsumerCount() {
+        return energyConsumers.size();
+    }
+
     public int getWater() {
         return water;
     }
@@ -327,6 +385,9 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         lines.add(Text.translatable("message.steelcloud-industry.steam.status.water",
                 water, SteamEngineSpec.WATER_CAPACITY, getWaterLevels()));
         lines.add(Text.translatable("message.steelcloud-industry.steam.status.intake", pipeCount, intakeCount));
+        lines.add(Text.translatable("message.steelcloud-industry.steam.status.shaft",
+                shaftCount, energyConsumers.size(),
+                String.format(java.util.Locale.ROOT, "%.1f", transferLoss * 100.0)));
         lines.add(Text.translatable("message.steelcloud-industry.steam.state." + stateKey()).formatted(color()));
         return lines;
     }

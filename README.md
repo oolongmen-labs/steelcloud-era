@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 核心 | `steelcloud-core` | 可用 | API 契约层：注册工具、服务发现、材料、纹饰、货币/支付、公司/售货员接口 |
 | 生存 | `steelcloud-survival` | 进行中 | 竹系材料、盔甲与防护服、工具、食物 |
-| 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 机械能 API）；后续烧钢锅、液压机、水车、转子 |
+| 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 传动轴 / 飞轮）；后续烧钢锅、液压机、水车、磨盘 |
 | 社会 | `steelcloud-society` | 进行中 | 政府（启动资金/税收）与商业（售货员、市场价、公司） |
 | 交通 | `steelcloud-transport` | 模板 | 列车、线路、车站与调度 |
 
@@ -18,8 +18,10 @@
 - 蒸汽机核心 `steelcloud-industry:steam_engine_core`：贴 1~6 台熔炉/高炉即为多方块蒸汽机，只往燃料槽塞燃料就能工作（输入槽留空进度条照走），每圈结算 250 kJ × 效率（η = 1 + 0.15×(N−1)，最多按 6 台算）
 - 能量缓冲 10,000 kJ，满了继续产出并直接损耗；水耗 2,500 kJ / 级（一锅满水 7,500 kJ），缺水自动压火
 - 铜水管 `steelcloud-industry:copper_water_pipe`：六面自动互连，管网任一管段贴着「开放水域」即为取水口，自动补水；2×2 无限水坑与室内加盖水池不合格（判定规则见 `docs/INDUSTRY.md` 3）
-- `MechanicalEnergyStorage` 接口（kJ / 功率即 kJ/s），为后续传动轴、飞轮、调速器预留统一口径
-- 调试：`/steelcloud industry steam <x y z>` 读核心状态；对锅炉使用则显示绑定关系
+- 传动轴 `steelcloud-industry:drive_shaft`：六面自动互连，把核心的机械能送到负载；本身不存能量、不跑 tick（核心按缓存管网批量推送，200 kJ/s，损耗 2% + 0.2%/段，上限 20%）
+- 飞轮 `steelcloud-industry:flywheel`：20,000 kJ 缓冲罐 + 0.5 kJ/s 轴承自放电，右键读储能 / 充满度 / 输入速率
+- `MechanicalEnergyStorage`（可存可取）与 `MechanicalEnergyConsumer`（只进）接口，为后续机器、调速器预留统一口径
+- 调试：`/steelcloud industry steam <x y z>` 读核心状态；对锅炉使用则显示绑定关系；`/steelcloud industry flywheel <x y z>` 读飞轮
 
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
@@ -69,6 +71,18 @@
 ```
 
 ## 最近变更
+
+### 2026-12-05 传动轴与飞轮：机械能开始能「送出去」
+
+- 新增 `steelcloud-industry:drive_shaft`（钢制传动轴）：六面自动互连，无方块实体，右键无交互。
+- 新增 `steelcloud-industry:flywheel`（飞轮）：20,000 kJ 容量、0.5 kJ/s 轴承自放电，右键读储能/充满度/输入速率。
+- 能量传输由**核心单点驱动**：结构变化时 BFS 缓存「轴段数 + 负载坐标」，每 tick 按缓存推送 200 kJ/s，损耗 2% + 0.2%/段（上限 20%）。铺 100 段轴也只有核心一个 tick 源。
+- 抽出 `ConnectorBlock` 基类，水管与传动轴共用六向连接与形状缓存（64 份位掩码缓存，避免每次射线检测做并集）。水管逻辑行为不变，仅重写为继承基类。
+- 新增 `MechanicalEnergyConsumer` 接口与 `ShaftNetwork` 扫描；飞轮同时实现存储与负载两个接口。
+- 踩坑：飞轮「输入速率」最初按 tick 累计，蒸汽机按圈结算是脉冲式产出，峰值被报成 180 kJ/s；改为一秒净增量后显示 55~65 kJ/s，与实测均值一致。
+- 命令新增 `/steelcloud industry flywheel <x y z>`。
+- 实测（dev 服务端，2 段轴 + 1 飞轮）：`Drive: 2 shafts, 1 loads, loss 2.4%`，核心能量长期贴近 0，飞轮 15 秒从 7,474 涨到 8,307（≈56 kJ/s），与 57.5 kJ/s × 97.6% 理论值吻合。
+
 
 ### 2026-12-05（蒸汽机：核心 + 铜水管）
 

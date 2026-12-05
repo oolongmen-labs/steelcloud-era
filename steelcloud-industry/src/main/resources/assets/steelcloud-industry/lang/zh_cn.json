@@ -14,5 +14,12 @@
   "message.steelcloud-industry.steam.state.no_furnace": "状态：无锅炉（贴着熔炉或高炉）",
   "message.steelcloud-industry.command.no_core": "坐标 %s 上不是蒸汽机核心",
   "message.steelcloud-industry.command.furnace_bound": "该熔炉已绑定蒸汽机核心：%s",
-  "message.steelcloud-industry.command.furnace_unbound": "该熔炉未绑定任何蒸汽机核心（按原版熔炉工作）"
+  "message.steelcloud-industry.command.furnace_unbound": "该熔炉未绑定任何蒸汽机核心（按原版熔炉工作）",
+  "block.steelcloud-industry.drive_shaft": "钢制传动轴",
+  "block.steelcloud-industry.flywheel": "飞轮",
+  "message.steelcloud-industry.steam.status.shaft": "传动：%s 段轴，负载 %s 个，损耗 %.1f%%",
+  "message.steelcloud-industry.flywheel.header": "—— 飞轮 ——",
+  "message.steelcloud-industry.flywheel.energy": "储能：%s / %s kJ（输入 %.1f kJ/s）",
+  "message.steelcloud-industry.flywheel.ratio": "充满度：%s%%",
+  "message.steelcloud-industry.command.no_flywheel": "这里没有飞轮：%s"
 }
