@@ -241,6 +241,33 @@ def hydraulic_press() -> Image.Image:
     return img
 
 
+def detector() -> Image.Image:
+    """检测仪：铜壳手持仪表，正面深色表盘 + 亮针。"""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    # 手柄
+    for y in range(9, 15):
+        for x in range(6, 10):
+            px[x, y] = noise(STEEL_DARK if x in (6, 9) else STEEL, x * 13 + y * 7, 4) + (255,)
+    # 表壳
+    for y in range(1, 10):
+        for x in range(3, 13):
+            edge = x in (3, 12) or y in (1, 9)
+            px[x, y] = (COPPER_DARK if edge else COPPER) + (255,)
+    # 表盘
+    for y in range(3, 8):
+        for x in range(5, 11):
+            px[x, y] = GAUGE_FACE + (255,)
+    # 指针
+    px[7, 5] = NEEDLE + (255,)
+    px[8, 4] = NEEDLE + (255,)
+    px[8, 5] = NEEDLE + (255,)
+    # 四角黄铜螺栓
+    for (cx, cy) in ((4, 2), (11, 2), (4, 8), (11, 8)):
+        px[cx, cy] = BRASS + (255,)
+    return img
+
+
 def main() -> None:
     BLOCK_DIR.mkdir(parents=True, exist_ok=True)
     textures = {
@@ -253,6 +280,10 @@ def main() -> None:
     }
     for name, image in textures.items():
         image.save(BLOCK_DIR / f"{name}.png")
+
+    item_dir = ROOT / "steelcloud-industry/src/main/resources/assets/steelcloud-industry/textures/item"
+    item_dir.mkdir(parents=True, exist_ok=True)
+    detector().save(item_dir / "detector.png")
 
     # 预览：8 倍放大 + 深色底
     scale = 8

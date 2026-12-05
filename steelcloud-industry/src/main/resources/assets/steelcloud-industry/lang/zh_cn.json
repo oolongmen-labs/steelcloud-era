@@ -42,5 +42,10 @@
   "message.steelcloud-industry.press.no_recipe": "没有匹配的压制配方（或输入槽为空）",
   "message.steelcloud-industry.press.slots": "输入：%s ×%s；输出：%s ×%s",
   "message.steelcloud-industry.command.no_press": "这里没有液压机：%s",
-  "message.steelcloud-industry.command.no_shaft": "这里没有传动轴端点：%s"
+  "message.steelcloud-industry.command.no_shaft": "这里没有传动轴端点：%s",
+  "item.steelcloud-industry.detector": "钢云检测仪",
+  "item.steelcloud-industry.detector.tooltip": "手持并对准装置：HUD 显示其实时数据",
+  "hud.steelcloud-industry.detector.title": "检测仪",
+  "hud.steelcloud-industry.detector.probing": "检测中…",
+  "message.steelcloud-industry.command.no_diagnostic": "这里没有可读数据的装置：%s"
 }

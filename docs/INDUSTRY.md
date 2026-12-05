@@ -188,7 +188,26 @@
 /steelcloud industry flywheel <x y z>  # 飞轮：储能 / 充满度 / 输入速率 / 红石锁状态
 /steelcloud industry shaft <x y z>     # 传动轴端点：对端坐标 / 段长 / 本端缓存 / 转速 / 段内损耗
 /steelcloud industry press <x y z>     # 液压机：转速 / 缓存 / 消耗 / 进度 / 输入输出槽
+/steelcloud industry probe <x y z>     # 检测仪同源数据：任意实现了 DiagnosticProvider 的装置
 ```
+
+### 8.1 检测仪
+
+`steelcloud-industry:detector`（钢云检测仪）是手持工具：拿在主手或副手、准星指着任意方块，
+右上角 HUD 会显示该装置的数据面板（方块名 + 若干行实时数据），指到非装置则面板留空。
+
+实现链路：
+
+```
+客户端：准星 → BlockPos → 每 5 tick 发 probe_request
+服务端：DiagnosticProvider.diagnosticLines() → 打包成 JSON 文本 → probe_result（每玩家 4 tick 限流）
+客户端：缓存 600 ms → ProbeHud 在右上角绘制
+```
+
+为什么不在客户端自己算：能量、进度这些字段只在服务端 tick 里更新，客户端方块实体不 tick，
+本地读只会读到 0。所以数据一律服务端给。
+
+新增装置只要实现 `DiagnosticProvider`（返回文本行即可）就自动被检测仪支持，不用动网络层。
 
 服务端等效验收（控制台逐条执行，坐标可换）：
 

@@ -9,6 +9,7 @@ import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
+import com.steelcloud.industry.item.DetectorItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -32,6 +33,7 @@ public final class IndustryContent {
     public static Item DRIVE_SHAFT_ITEM;
     public static Item FLYWHEEL_ITEM;
     public static Item HYDRAULIC_PRESS_ITEM;
+    public static Item DETECTOR;
 
     public static BlockEntityType<SteamEngineCoreBlockEntity> STEAM_ENGINE_CORE_ENTITY;
     public static BlockEntityType<FlywheelBlockEntity> FLYWHEEL_ENTITY;
@@ -77,6 +79,8 @@ public final class IndustryContent {
         DRIVE_SHAFT_ITEM = registerBlockItem("drive_shaft", DRIVE_SHAFT);
         FLYWHEEL_ITEM = registerBlockItem("flywheel", FLYWHEEL);
         HYDRAULIC_PRESS_ITEM = registerBlockItem("hydraulic_press", HYDRAULIC_PRESS);
+        DETECTOR = Registry.register(Registries.ITEM, id("detector"),
+                new DetectorItem(new Item.Settings().maxCount(1)));
 
         STEAM_ENGINE_CORE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, id("steam_engine_core"),
                 FabricBlockEntityTypeBuilder.create(SteamEngineCoreBlockEntity::new, STEAM_ENGINE_CORE).build());
@@ -108,6 +112,7 @@ public final class IndustryContent {
                     entries.add(DRIVE_SHAFT_ITEM);
                     entries.add(FLYWHEEL_ITEM);
                     entries.add(HYDRAULIC_PRESS_ITEM);
+                    entries.add(DETECTOR);
                 })
                 .build());
     }

@@ -42,5 +42,10 @@
   "message.steelcloud-industry.press.no_recipe": "No matching pressing recipe (or input empty)",
   "message.steelcloud-industry.press.slots": "Input: %s x%s; Output: %s x%s",
   "message.steelcloud-industry.command.no_press": "No hydraulic press here: %s",
-  "message.steelcloud-industry.command.no_shaft": "No shaft endpoint here: %s"
+  "message.steelcloud-industry.command.no_shaft": "No shaft endpoint here: %s",
+  "item.steelcloud-industry.detector": "Steelcloud Detector",
+  "item.steelcloud-industry.detector.tooltip": "Hold and aim at a machine to see its live data on the HUD",
+  "hud.steelcloud-industry.detector.title": "Detector",
+  "hud.steelcloud-industry.detector.probing": "Probing...",
+  "message.steelcloud-industry.command.no_diagnostic": "No readable machine here: %s"
 }

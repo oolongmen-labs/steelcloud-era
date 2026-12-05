@@ -15,6 +15,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.List;
+
 /**
  * 调试命令：
  * <pre>
@@ -42,6 +44,9 @@ public final class IndustryCommand {
             industry.then(CommandManager.literal("shaft")
                     .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
                             .executes(ctx -> reportShaft(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
+            industry.then(CommandManager.literal("probe")
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> reportProbe(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
             industry.then(CommandManager.literal("press")
                     .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
                             .executes(ctx -> reportPress(ctx, BlockPosArgumentType.getBlockPos(ctx, "pos")))));
@@ -56,6 +61,19 @@ public final class IndustryCommand {
             return 0;
         }
         for (Text line : flywheel.statusLines()) {
+            source.sendFeedback(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int reportProbe(CommandContext<ServerCommandSource> ctx, BlockPos pos) {
+        ServerCommandSource source = ctx.getSource();
+        List<net.minecraft.text.Text> lines = com.steelcloud.industry.net.IndustryProbe.collect(source.getWorld(), pos);
+        if (lines.isEmpty()) {
+            source.sendError(Text.translatable("message.steelcloud-industry.command.no_diagnostic", pos.toShortString()));
+            return 0;
+        }
+        for (Text line : lines) {
             source.sendFeedback(() -> line, false);
         }
         return 1;

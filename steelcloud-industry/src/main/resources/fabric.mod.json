@@ -9,7 +9,8 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.steelcloud.industry.SteelCloudIndustry"]
+    "main": ["com.steelcloud.industry.SteelCloudIndustry"],
+    "client": ["com.steelcloud.industry.client.SteelCloudIndustryClient"]
   },
   "mixins": ["steelcloud-industry.mixins.json"],
   "depends": {

@@ -22,7 +22,7 @@ import java.util.Locale;
  * <p>能量是<b>拉</b>的：相邻耗能装置向本端 {@link #provideEnergy} 索要，
  * 本端再向对端索要，对端向它那一侧的产出装置索要，损耗在交付时按段长一次扣掉。
  */
-public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEnergyProvider {
+public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEnergyProvider, DiagnosticProvider {
     /** 每端暂存上限（kJ）。 */
     public static final double BUFFER_KJ = 200.0;
     /** 每端每 tick 最多过手（kJ/tick）= 200 kJ/s。 */
@@ -255,5 +255,10 @@ public class DriveShaftBlockEntity extends BlockEntity implements MechanicalEner
         buffer = Math.min(BUFFER_KJ, nbt.getDouble("steelcloud:buffer"));
         speedRpm = nbt.getFloat("steelcloud:speed");
         lossCarry = nbt.getDouble("steelcloud:loss_carry");
+    }
+
+    @Override
+    public List<Text> diagnosticLines() {
+        return statusLines();
     }
 }

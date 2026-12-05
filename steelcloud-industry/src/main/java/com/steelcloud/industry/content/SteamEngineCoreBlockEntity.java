@@ -30,7 +30,7 @@ import java.util.Set;
  *   <li>能量到达上限后继续产出直接损耗。</li>
  * </ul>
  */
-public class SteamEngineCoreBlockEntity extends BlockEntity implements MechanicalEnergyStorage, MechanicalEnergyProvider {
+public class SteamEngineCoreBlockEntity extends BlockEntity implements MechanicalEnergyStorage, MechanicalEnergyProvider, DiagnosticProvider {
     // ---- 持久化状态 ----
     private double energy;
     private double overflowLoss;
@@ -454,5 +454,10 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
             boundFurnaces.add(BlockPos.fromLong(packed));
         }
         needsRefresh = true;
+    }
+
+    @Override
+    public List<Text> diagnosticLines() {
+        return statusLines();
     }
 }

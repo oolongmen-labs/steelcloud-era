@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a a",
+    "bcb",
+    " d "
+  ],
+  "key": {
+    "a": { "item": "steelcloud:steel_plate" },
+    "b": { "item": "minecraft:copper_ingot" },
+    "c": { "item": "minecraft:glass_pane" },
+    "d": { "item": "minecraft:redstone" }
+  },
+  "result": { "item": "steelcloud-industry:detector" }
+}

@@ -23,6 +23,7 @@ public class SteelCloudIndustry implements ModInitializer {
         IndustryContent.register();
         com.steelcloud.industry.content.IndustryRecipes.register();
         IndustryCommand.register();
+        com.steelcloud.industry.net.IndustryProbe.registerServer();
         registerCreateCompat();
         LOGGER.info("steelcloud-industry initialized");
     }

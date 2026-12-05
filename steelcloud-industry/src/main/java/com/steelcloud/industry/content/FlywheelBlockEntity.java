@@ -23,7 +23,7 @@ import java.util.Locale;
  *   <li>轴承有摩擦，每秒自放电 0.5 kJ。</li>
  * </ul>
  */
-public class FlywheelBlockEntity extends BlockEntity implements MechanicalEnergyStorage, MechanicalEnergyConsumer, MechanicalEnergyProvider {
+public class FlywheelBlockEntity extends BlockEntity implements MechanicalEnergyStorage, MechanicalEnergyConsumer, MechanicalEnergyProvider, DiagnosticProvider {
     public static final long CAPACITY_KJ = 20_000L;
     /** 轴承摩擦：每秒损耗 0.5 kJ。 */
     public static final double BLEED_KJ_PER_SECOND = 0.5;
@@ -170,5 +170,10 @@ public class FlywheelBlockEntity extends BlockEntity implements MechanicalEnergy
         super.readNbt(nbt);
         energy = Math.min(CAPACITY_KJ, Math.max(0.0, nbt.getDouble("steelcloud:flywheel_energy")));
         locked = nbt.getBoolean("steelcloud:flywheel_locked");
+    }
+
+    @Override
+    public List<Text> diagnosticLines() {
+        return statusLines();
     }
 }

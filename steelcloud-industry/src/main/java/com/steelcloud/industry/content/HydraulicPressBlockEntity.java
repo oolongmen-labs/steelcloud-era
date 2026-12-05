@@ -34,7 +34,7 @@ import java.util.Locale;
  *   <li>输出槽：下方、正面可抽出。</li>
  * </ul>
  */
-public class HydraulicPressBlockEntity extends BlockEntity implements SidedInventory, MechanicalEnergyConsumer {
+public class HydraulicPressBlockEntity extends BlockEntity implements SidedInventory, MechanicalEnergyConsumer, DiagnosticProvider {
     public static final int SLOT_INPUT = 0;
     public static final int SLOT_OUTPUT = 1;
     /** 每 tick 最多从上游拉多少 kJ（=200 kJ/s）。 */
@@ -360,4 +360,9 @@ public class HydraulicPressBlockEntity extends BlockEntity implements SidedInven
     public void onClose(net.minecraft.entity.player.PlayerEntity player) {
     }
 
+
+    @Override
+    public List<Text> diagnosticLines() {
+        return statusLines();
+    }
 }

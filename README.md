@@ -26,7 +26,8 @@
 - 机械联轴器 `steelcloud-industry:mechanical_coupling`（**仅在装了 Create 时注册**）：钢云 kJ 单向换 Create 应力，100 kJ/s 上限 → 512 SU × 0.9 损耗，固定 32 RPM；断料后应力容量归零，下游自动超载停机
 - 兼容内容不单独开模组：`FabricLoader.isModLoaded("create")` + 反射加载 `compat.create.CreateCompat`，没装 Create 时该类根本不被 JVM 解析
 - 编译期靠 `tools/prepare_create_compat.py` 把 Create（钉死 6.0.8.1，MIT）连同 22 个内嵌 JiJ 从 intermediary 重映射到 named，产物只作 `compileOnly`，不分发、不打进 jar
-- 调试：`/steelcloud industry steam <x y z>` 读核心状态（对锅炉使用则显示绑定关系）；`/steelcloud industry flywheel <x y z>` 读飞轮；`/steelcloud industry shaft <x y z>` 读传动轴端点（对端 / 段长 / 缓存 / 转速 / 损耗）；`/steelcloud industry press <x y z>` 读液压机（转速 / 缓存 / 消耗 / 进度 / 槽位）
+- 钢云检测仪 `steelcloud-industry:detector`：手持（主手或副手）并用准星对准任意装置，右上角 HUD 显示其实时数据；数据由服务端 `DiagnosticProvider` 提供，客户端只缓存显示
+- 调试：`/steelcloud industry steam <x y z>` 读核心状态（对锅炉使用则显示绑定关系）；`/steelcloud industry flywheel <x y z>` 读飞轮；`/steelcloud industry shaft <x y z>` 读传动轴端点（对端 / 段长 / 缓存 / 转速 / 损耗）；`/steelcloud industry press <x y z>` 读液压机（转速 / 缓存 / 消耗 / 进度 / 槽位）；`/steelcloud industry probe <x y z>` 读检测仪同源数据
 
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
@@ -74,6 +75,7 @@
 /steelcloud industry coupling <x y z>     # 联轴器：输入 kJ/s / 输出 SU（需装了 Create，否则方块不存在）
 /steelcloud industry shaft <x y z>        # 传动轴端点：对端坐标 / 段长 / 本端缓存 / 转速 / 段内损耗
 /steelcloud industry press <x y z>        # 液压机：转速 / 缓存 / 每秒消耗 / 进度 / 输入输出槽
+/steelcloud industry probe <x y z>        # 检测仪同源数据（任意 DiagnosticProvider 装置）
 ```
 
 联轴器也可以直接右键：输出与命令同源；装了 Create 时轴上的护目镜（goggles）同样显示 SU。
@@ -101,6 +103,13 @@
 ```
 
 ## 最近变更
+
+### 2026-12-06 检测仪 + 直贴供能确认
+
+- 新增 `steelcloud-industry:detector`（钢云检测仪）：手持并对准装置，HUD 右上角显示其实时数据。数据由服务端 `DiagnosticProvider` 生成，经 `probe_request` / `probe_result` 回包（每玩家 4 tick 限流），客户端缓存 600 ms 后绘制。
+- 已接入检测仪：蒸汽机核心、飞轮、传动轴端点、液压机、机械联轴器；新装置只要实现 `DiagnosticProvider` 就自动支持。
+- 新增 `/steelcloud industry probe <x y z>`：与 HUD 同源的服务端读表命令。
+- 确认并实测：液压机**直接贴蒸汽机核心**（中间没有传动轴）可以工作——产出装置本身也是 `MechanicalEnergyProvider`，下游照常拉取，3 个钢锭压成 3 块钢板。
 
 ### 2026-12-06 传动轴取能口收紧 + 单格段修复
 
