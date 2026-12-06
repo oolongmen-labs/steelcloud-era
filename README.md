@@ -111,6 +111,14 @@
 
 ## 最近变更
 
+### 2026-12-06 修复：方块挖掘工具与掉落 / loader 统一 0.16.10
+
+- **修复：工业机器与竹合金块挖了不掉东西**。`requiresTool()` 与 `mineable/pickaxe` 标签必须成对出现：只写 `requiresTool()` 不进标签，1.20.1 会判定「工具不对」，镐子挖下去只碎不落。上一轮合并标签时只列了 5 个方块，`hydraulic_press`、`mechanical_coupling`、`bamboo_alloy_block` 三个漏在标签外。
+- 标签结构改为「核心一份 + 子模块子标签」：`data/minecraft/tags/blocks/*` 仍只在 `steelcloud-core` 一份，子模块方块通过 `steelcloud:` 命名空间的 `#steelcloud:blocks/pickaxe_industry`、`..._industry_create`、`..._survival` 引用进来。联轴器单独挂 `fabric:mod_loaded: create`——它本来就只有装了 Create 才注册，挂在通用子标签里会在没装 Create 时留下悬空 id。
+- 所有 11 个注册方块的 `Settings` 统一显式 `requiresTool()`，并全部进 `mineable/pickaxe` + `needs_stone_tool`（石镐及以上）；掉落表逐一核对，`<命名空间>:<方块名>` 一一对应，无缺漏。
+- `tools/gen_phase_a_assets.py` 同步改为生成子标签结构，避免重跑生成器把修复覆盖回旧版本。
+- **Fabric Loader 下界统一为 `>=0.16.10`**：五个模块的 `fabric.mod.json` 与 `gradle.properties` 的 `loader_version`（0.17.2 → 0.16.10）一起对齐，与 BottleCapMod、CaihongCity 同一口径。此前声明 `>=0.15.0`，而实际用的 Fabric API 0.92.6 要求 ≥0.16.10，声明与事实不符。
+
 ### 2026-12-06 修复：货币注册顺序 / 原版标签与竹系贴图同路径冲突
 
 - `RainbowCurrency.register()` 不再在「彩虹市已进包但还没跑初始化」时提前 `return`：改为先自行注册 `caihongcity:chb` 兜底（彩虹市随后 `registerOrReuse` 复用），钱包 `steelcloud:wallet`、`CurrencySpec`、货币物品栏一律无条件注册。

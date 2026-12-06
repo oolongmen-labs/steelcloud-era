@@ -37,7 +37,6 @@ public final class BambooMaterials {
         BAMBOO_FIBER = item("bamboo_fiber");
         BAMBOO_ALLOY_INGOT = item("bamboo_alloy_ingot");
 
-        // 与铝块/烧钢块同档：石镐及以上，标签见 data/steelcloud/tags/blocks/pickaxe_survival.json
         BAMBOO_ALLOY_BLOCK = Registry.register(
                 Registries.BLOCK,
                 SteelCloudRegistry.id("bamboo_alloy_block"),
