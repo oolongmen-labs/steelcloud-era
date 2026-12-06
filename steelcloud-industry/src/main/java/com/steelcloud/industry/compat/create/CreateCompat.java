@@ -31,9 +31,11 @@ public final class CreateCompat {
         if (MECHANICAL_COUPLING != null) {
             return;
         }
+        // 与其它机器一致：要求工具才能掉，配套标签见 data/steelcloud/tags/blocks/pickaxe_industry_create.json
         MECHANICAL_COUPLING = Registry.register(Registries.BLOCK, IndustryContent.id("mechanical_coupling"),
                 new MechanicalCouplingBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK)
                         .strength(4.0f, 6.5f)
+                        .requiresTool()
                         .suffocates((state, world, pos) -> false)
                         .blockVision((state, world, pos) -> false)));
         MECHANICAL_COUPLING_ITEM = Registry.register(Registries.ITEM, IndustryContent.id("mechanical_coupling"),
