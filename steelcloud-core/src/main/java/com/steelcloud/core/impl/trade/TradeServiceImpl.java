@@ -3,6 +3,9 @@ package com.steelcloud.core.impl.trade;
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.PaymentResult;
 import com.steelcloud.core.api.currency.PaymentService;
+import com.steelcloud.core.api.economy.EconomyService;
+import com.steelcloud.core.api.economy.PriceTableService;
+import com.steelcloud.core.api.market.ItemOwnershipService;
 import com.steelcloud.core.api.market.MarketPriceService;
 import com.steelcloud.core.api.trade.TradeCounter;
 import com.steelcloud.core.api.trade.TradeOutcome;
@@ -21,6 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.UUID;
 
 /** 无状态的交易引擎实现：读柜台接口，调核心的支付与市场价服务。 */
 public class TradeServiceImpl implements TradeService {
@@ -43,6 +47,13 @@ public class TradeServiceImpl implements TradeService {
         OptionalLong own = counter.companyPrice(item);
         if (own.isPresent()) {
             return Math.max(0L, own.getAsLong());
+        }
+        // 政府柜台：物价表就是终价，不读近期成交、也不回写市场
+        if (counter.usesPriceTable()) {
+            OptionalLong table = tableBuyPrice(item);
+            if (table.isPresent()) {
+                return table.getAsLong();
+            }
         }
         Optional<MarketPriceService> market = SteelCloudServices.find(MarketPriceService.class);
         OptionalLong price = market.isEmpty() ? OptionalLong.empty() : market.get().priceOf(item);
@@ -88,14 +99,139 @@ public class TradeServiceImpl implements TradeService {
         counter.setStock(item, available - count);
         deliver(player, item, count);
 
-        SteelCloudServices.find(MarketPriceService.class)
-                .ifPresent(market -> market.recordTrade(item, price));
+        // 政府不参与市场：物价表定价的柜台成交不回写「近期成交均价」
+        if (!counter.usesPriceTable()) {
+            SteelCloudServices.find(MarketPriceService.class)
+                    .ifPresent(market -> market.recordTrade(item, price));
+        }
 
         counter.receiveRevenue(total, "counter-sale");
 
         SteelCloudCore.LOGGER.debug("成交 {} ×{} @{} = {}（柜台 {}）",
                 Registries.ITEM.getId(item), count, price, total, counter.id());
         return new TradeOutcome(TradeStatus.SUCCESS, item, count, total, price, Text.empty());
+    }
+
+    @Override
+    public long sellPrice(TradeCounter counter, Item item) {
+        OptionalLong own = counter.sellPrice(item);
+        if (own.isPresent()) {
+            return Math.max(0L, own.getAsLong());
+        }
+        if (counter.usesPriceTable()) {
+            OptionalLong table = tableSellPrice(item);
+            if (table.isPresent()) {
+                return table.getAsLong();
+            }
+        }
+        return 0L;
+    }
+
+    @Override
+    public TradeOutcome sell(ServerPlayerEntity seller, TradeCounter counter, Item item, int count) {
+        if (count <= 0) {
+            return new TradeOutcome(TradeStatus.NOT_ENOUGH_ITEMS, item, count, 0L, 0L,
+                    Text.translatable("steelcloud.trade.qty.invalid"));
+        }
+        long price = sellPrice(counter, item);
+        if (price <= 0L) {
+            return new TradeOutcome(TradeStatus.NO_PRICE, item, count, 0L, 0L,
+                    Text.translatable("steelcloud.trade.no_buy_price"));
+        }
+        long total = price * count;
+        if (total > MAX_ORDER_VALUE) {
+            return new TradeOutcome(TradeStatus.TOO_EXPENSIVE, item, count, total, price,
+                    Text.translatable("steelcloud.trade.order_limit", MAX_ORDER_VALUE));
+        }
+        int held = countInInventory(seller, item);
+        if (held < count) {
+            return new TradeOutcome(TradeStatus.NOT_ENOUGH_ITEMS, item, count, total, price,
+                    Text.translatable("steelcloud.trade.not_enough", held));
+        }
+        // 门槛：必须曾经在背包里出现过（配方书见过不算）
+        Optional<ItemOwnershipService> ownership = SteelCloudServices.find(ItemOwnershipService.class);
+        if (ownership.isPresent() && !ownership.get().wasOwned(item)) {
+            return new TradeOutcome(TradeStatus.NOT_OWNED, item, count, total, price,
+                    Text.translatable("steelcloud.trade.not_owned"));
+        }
+
+        // 政府拿账面上的钱收，不允许凭空印钞；账上不够就拒收
+        UUID payer = counter.payerAccount();
+        EconomyService economy = SteelCloudServices.find(EconomyService.class).orElse(null);
+        if (payer != null && economy != null) {
+            economy.ensureAccount(payer);
+            if (!economy.hasAccount(payer) || economy.getBalance(payer) < total) {
+                return new TradeOutcome(TradeStatus.TREASURY_EMPTY, item, count, total, price,
+                        Text.translatable("steelcloud.trade.treasury_empty"));
+            }
+            if (!economy.withdraw(payer, total, "counter-purchase:" + counter.id())) {
+                return new TradeOutcome(TradeStatus.TREASURY_EMPTY, item, count, total, price,
+                        Text.translatable("steelcloud.trade.treasury_empty"));
+            }
+        }
+
+        removeFromInventory(seller, item, count);
+        PaymentService payments = SteelCloudServices.get(PaymentService.class);
+        PaymentResult paid = payments.refund(seller, counter.currencyId(), total,
+                "counter-purchase:" + counter.id());
+        if (!(paid instanceof PaymentResult.Success)) {
+            // 付款失败：货还回去，钱也退回政府账面
+            deliver(seller, item, count);
+            if (payer != null && economy != null) {
+                economy.deposit(payer, total, "counter-purchase-refund:" + counter.id());
+            }
+            return new TradeOutcome(TradeStatus.PAYMENT_FAILED, item, count, total, price,
+                    describe(paid));
+        }
+
+        counter.setStock(item, counter.stockOf(item) + count);
+        SteelCloudCore.LOGGER.debug("收购 {} ×{} @{} = {}（柜台 {}）",
+                Registries.ITEM.getId(item), count, price, total, counter.id());
+        return new TradeOutcome(TradeStatus.SUCCESS, item, count, total, price, Text.empty());
+    }
+
+    private static OptionalLong tableBuyPrice(Item item) {
+        Optional<PriceTableService> table = SteelCloudServices.find(PriceTableService.class);
+        return table.isEmpty() ? OptionalLong.empty()
+                : table.get().getBuyPrice(new ItemStack(item));
+    }
+
+    private static OptionalLong tableSellPrice(Item item) {
+        Optional<PriceTableService> table = SteelCloudServices.find(PriceTableService.class);
+        return table.isEmpty() ? OptionalLong.empty()
+                : table.get().getSellPrice(new ItemStack(item));
+    }
+
+    /** 背包里的件数（主背包 + 副手，不含护甲槽）。 */
+    private static int countInInventory(ServerPlayerEntity player, Item item) {
+        int total = 0;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack stack = inv.getStack(i);
+            if (stack.isOf(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    /** 从背包里精确扣掉 count 件；调用前必须已确认件数足够。 */
+    private static void removeFromInventory(ServerPlayerEntity player, Item item, int count) {
+        var inv = player.getInventory();
+        int remaining = count;
+        for (int i = 0; i < inv.size() && remaining > 0; i++) {
+            ItemStack stack = inv.getStack(i);
+            if (!stack.isOf(item)) {
+                continue;
+            }
+            int take = Math.min(remaining, stack.getCount());
+            stack.decrement(take);
+            remaining -= take;
+            if (stack.isEmpty()) {
+                inv.setStack(i, ItemStack.EMPTY);
+            }
+        }
+        inv.markDirty();
     }
 
     /** 把商品交到买家手里；背包塞不下时由原版逻辑掉在脚下，不会凭空消失。 */

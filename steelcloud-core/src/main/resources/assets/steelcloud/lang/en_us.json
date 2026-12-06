@@ -43,5 +43,13 @@
   "steelcloud.pay.invalid": "Invalid amount: %s",
   "steelcloud.pay.currency_missing": "Currency not registered: %s",
   "steelcloud.pay.failed_plain": "Payment failed",
-  "item.steelcloud.glorynight_stone": "Glorynight Stone"
+  "item.steelcloud.glorynight_stone": "Glorynight Stone",
+  "steelcloud.trade.no_buy_price": "The government does not buy this item",
+  "steelcloud.trade.not_enough": "You only have %s in your inventory",
+  "steelcloud.trade.not_owned": "The government only buys items you have owned before",
+  "steelcloud.trade.treasury_empty": "The treasury cannot afford this purchase",
+  "steelcloud.trade.sell_done": "Sold %s x%s for %s",
+  "steelcloud.trade.sell_hint": "Sneak-right-click a salesperson to sell the held item",
+  "steelcloud.trade.price_table": "Price table v%s with %s entries",
+  "steelcloud.trade.sell_empty": "Nothing in hand to sell"
 }

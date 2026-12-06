@@ -88,6 +88,9 @@
 /steelcloud society clerk list | restock <uuid> | remove <uuid>
 /steelcloud society trade [list]                    # 身边 8 格售货员的货架与单价
 /steelcloud society trade buy <itemId> <数量>        # 就近下单，与服务端 GUI 同一条路径
+/steelcloud society trade sell <itemId> <数量>       # 就近把背包里的物品卖给柜台（政府按物价表收购）
+/steelcloud society trade price <itemId>             # 就近柜台的买价 / 收购价
+/steelcloud society price <itemId>                   # 直接查物价表（买价 / 收购价 / 表版本），不需要玩家
 /steelcloud society company create <名称> <起始资金>
 /steelcloud society company create-free <名称> <资金>  # 同 create，但不从身上扣钱（管理员造测试企业）
 /steelcloud society company list | license <企业名|UUID>
@@ -98,11 +101,24 @@
 /steelcloud society policy add|remove <itemId> | list | reload
 /steelcloud society config | reload
 /steelcloud society debug known
+/steelcloud society debug know <itemId>             # 手动把一个物品标记为「已知」（测试补货 / 解锁）
+/steelcloud society unlock                          # 看定时解锁的候选数量
+/steelcloud society unlock force                    # 立刻抽一个候选解锁
 /steelcloud society debug sell [on|off]              # 打印补货时哪些物品进入了售卖列表
 /steelcloud society debug highlight [on|off]         # 只对自己生效：给售货员的工作方块/柜台罩附魔光泽
 ```
 
 ## 最近变更
+
+### 2026-12-06 社会：政府物价表 + 收购 + 定时解锁
+
+- 新增 `PriceTableService` 实现（`PriceTableServiceImpl`）与数据 `data/steelcloud/prices.json`（37 项，v1.0.0）：政府柜台买卖都只认这张表，**价格不再由近期成交均价生成、也不再随成交变化**。表项 `{buy, sell}` 两个价，`banned` 列表强制禁售；表里没有的物品政府不买不卖。
+- 政府柜台成交不再回写 `MarketPriceService.recordTrade`（政府直营不管市场）；企业自定价柜台仍按市场价样本走。
+- 新增政府收购：售货员**潜行 + 右键**卖出手中整组，或 `trade sell`。收购价 = 物价表 `sell`；门槛是「该物品曾经出现在玩家背包里」（新增 `ItemOwnershipService`，与配方书解锁无关）；货款从政府账面支出，账上不够则拒收；扣货后付款失败会把货和政府款都退回。
+- 新增定时解锁：`UnlockScheduler` 每 `unlock.interval_ticks`（默认 12000）随机把一个「白名单内、有价、未解锁、配方里已有已知原材料」的物品标为已知，让货架慢慢铺开；`unlock.enabled=false` 可关。
+- 售货员补货选品的价格判定改为「政府看物价表、企业看市场价」，与成交口径一致。
+- 新增调试命令：`society price|unlock|debug know`、`trade sell|price`，全部登记进本节上方「调试命令」。
+- 实测（开发服）：物价表加载 37 项 / 禁售 6 项；`trade price` 走表；把 `coal` 标为已知后定时器自动解锁 `minecraft:torch`（候选 1 项）。
 
 ### 2026-12-06 检测仪 + 直贴供能确认
 

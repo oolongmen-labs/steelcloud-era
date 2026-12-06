@@ -2,6 +2,7 @@ package com.steelcloud.society.impl;
 
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.market.ItemKnowledgeService;
+import com.steelcloud.core.api.market.ItemOwnershipService;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -61,12 +62,17 @@ public final class KnowledgeSampler {
     /** 扫描单个玩家背包，把没见过的物品记为已知。 */
     public static void scan(ServerPlayerEntity player) {
         ItemKnowledgeService knowledge = SteelCloudServices.get(ItemKnowledgeService.class);
+        // 收购门槛单独记：只有背包里真的出现过才算「拥有过」，配方书解锁不算
+        ItemOwnershipService ownership = SteelCloudServices.find(ItemOwnershipService.class).orElse(null);
         for (int i = 0; i < player.getInventory().size(); i++) {
             ItemStack stack = player.getInventory().getStack(i);
             if (stack.isEmpty()) {
                 continue;
             }
             mark(knowledge, player, stack);
+            if (ownership != null && !ownership.wasOwned(stack.getItem())) {
+                ownership.markOwned(stack.getItem());
+            }
         }
     }
 

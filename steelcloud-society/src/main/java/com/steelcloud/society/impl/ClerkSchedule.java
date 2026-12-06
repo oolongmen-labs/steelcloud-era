@@ -142,6 +142,9 @@ public final class ClerkSchedule {
 
     private static void restockStock(SalespersonEntity e, SocietyConfig cfg) {
         MarketPriceService prices = SteelCloudServices.get(MarketPriceService.class);
+        // 政府柜台只认物价表；企业柜台仍按市场价（企业自定价优先，由柜台自身提供）
+        var priceTable = SteelCloudServices.find(
+                com.steelcloud.core.api.economy.PriceTableService.class).orElse(null);
         SalePolicyService policy = SteelCloudServices.get(SalePolicyService.class);
         ItemKnowledgeService knowledge = SteelCloudServices.get(ItemKnowledgeService.class);
 
@@ -161,7 +164,10 @@ public final class ClerkSchedule {
                 rejectedUnknown++;
                 continue;
             }
-            if (prices.priceOf(item).isEmpty()) {
+            boolean priced = e.usesPriceTable() && priceTable != null
+                    ? priceTable.getBuyPrice(new ItemStack(item)).isPresent()
+                    : prices.priceOf(item).isPresent();
+            if (!priced) {
                 rejectedPrice++;
                 continue;
             }

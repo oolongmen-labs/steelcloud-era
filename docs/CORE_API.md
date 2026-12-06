@@ -179,7 +179,7 @@ Fabric 1.20.1 提示：数据持久化用 PersistentState 子类，存在主世�
  
 定位：物价表读取接口。
 解决什么问题：政府购买/售出、成就"我全都要"估值、调试命令都需要查价，但物价数据不应硬编码在多个模块。
-由谁实现：economy 模块，数据来自 data/steelcloud/prices.json。
+由谁实现：核心自带 `PriceTableServiceImpl`（`com.steelcloud.core.impl.economy`），数据来自 data/steelcloud/prices.json（内置资源，随 jar 走）。
 由谁调用：政府 GUI、交易逻辑、测试。
 
     public interface PriceTableService {
@@ -194,6 +194,28 @@ Fabric 1.20.1 提示：数据持久化用 PersistentState 子类，存在主世�
 • 禁售状态由 economy 实现层结合 ItemOriginService 判断，接口只暴露结果。
 • 物价表版本必须与 xlsx 源文件版本对应。
 • 对空栈（stack.isEmpty()）：getBuyPrice/getSellPrice 返回 OptionalLong.empty()，isTradeable 返回 false。 
+• 政府定价就是这张表，不参考市场成交价，成交也不会反过来改表（政府直营不管市场）。
+
+数据格式（`data/steelcloud/prices.json`）：
+
+    {
+      "version": "1.0.0",
+      "items": {
+        "minecraft:iron_ingot": { "buy": 24, "sell": 12 },
+        "steelcloud:steel_ingot": { "buy": 60, "sell": 30 }
+      },
+      "banned": ["minecraft:bedrock"]
+    }
+
+• `buy` = 政府卖给玩家的单价，`sell` = 政府从玩家收购的单价；缺省按 0 处理。
+• `banned` 里的物品不论价格一律不可交易。
+• 改表后需重启（实现类在构造时读表，另有 `reload()` 供后续接 `/steelcloud reload`）。
+
+2.4.1 ItemOwnershipService 
+
+定位：「曾经拥有过」记录，供政府收购设门槛。
+与 ItemKnowledgeService 分开：知识库会把配方书里见过的产物也算进去，收购只认背包里真的出现过。
+实现方：society 模块（落在统一存档的 `Owned` 段，单调只增）。
  
 2.5 HealthService
  

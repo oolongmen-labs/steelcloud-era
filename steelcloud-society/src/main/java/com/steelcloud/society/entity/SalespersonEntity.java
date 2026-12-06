@@ -109,8 +109,25 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
         if (!(player instanceof ServerPlayerEntity server)) {
             return ActionResult.PASS;
         }
-        SteelCloudServices.get(com.steelcloud.core.api.trade.TradeService.class)
-                .sendShelf(server, this);
+        var trade = SteelCloudServices.get(com.steelcloud.core.api.trade.TradeService.class);
+        // 潜行右键 = 把手里这一整组卖给柜台（政府按物价表 sell 价收购）
+        if (player.isSneaking()) {
+            var held = server.getMainHandStack();
+            if (held.isEmpty()) {
+                server.sendMessage(Text.translatable("steelcloud.trade.sell_empty"), true);
+                return ActionResult.SUCCESS;
+            }
+            var outcome = trade.sell(server, this, held.getItem(), held.getCount());
+            if (outcome.ok()) {
+                server.sendMessage(Text.translatable("steelcloud.trade.sell_done",
+                        held.getName(), outcome.count(), outcome.total()), true);
+            } else {
+                server.sendMessage(outcome.detail(), true);
+            }
+            return ActionResult.SUCCESS;
+        }
+        trade.sendShelf(server, this);
+        server.sendMessage(Text.translatable("steelcloud.trade.sell_hint"), false);
         return ActionResult.SUCCESS;
     }
 
@@ -207,7 +224,30 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
         }
     }
 
-    /** 企业自定价；政府柜台没有企业价，交给市场价。 */
+    /** 政府柜台只认物价表，不读市场成交价、成交也不回写市场。 */
+    @Override
+    public boolean usesPriceTable() {
+        return SocietyIds.DEPT_TREASURY.equals(department);
+    }
+
+    /** 收购价：政府按物价表 sell 价收；企业柜台暂不收购。 */
+    @Override
+    public OptionalLong sellPrice(Item item) {
+        if (!usesPriceTable()) {
+            return OptionalLong.empty();
+        }
+        var table = SteelCloudServices.find(com.steelcloud.core.api.economy.PriceTableService.class);
+        return table.isEmpty() ? OptionalLong.empty()
+                : table.get().getSellPrice(new net.minecraft.item.ItemStack(item));
+    }
+
+    /** 收购款从政府账面出（政府直营，不凭空印钞）。 */
+    @Override
+    public UUID payerAccount() {
+        return usesPriceTable() ? SocietyIds.GOVERNMENT_ACCOUNT : null;
+    }
+
+    /** 企业自定价；政府柜台没有企业价。 */
     @Override
     public OptionalLong companyPrice(Item item) {
         UUID owner = this.companyId;

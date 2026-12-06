@@ -24,7 +24,7 @@ public interface TradeService {
     /** 当前货架（按商品 ID 排序，便于 GUI 与命令列表稳定）。 */
     List<TradeQuote> quotes(TradeCounter counter);
 
-    /** 单价：柜台自定价优先，否则走市场价；都没有返回 0（不可售）。 */
+    /** 售价：柜台自定价优先，否则政府物价表，最后才退回市场价；都没有返回 0（不可售）。 */
     long unitPrice(TradeCounter counter, Item item);
 
     /**
@@ -34,6 +34,18 @@ public interface TradeService {
      * 付款失败时库存一件不动，付款成功后库存必减，不会出现钱货两空。
      */
     TradeOutcome buy(ServerPlayerEntity buyer, TradeCounter counter, Item item, int count);
+
+    /** 收购单价：柜台声明才有（政府走物价表 sell 价），否则 0。 */
+    long sellPrice(TradeCounter counter, Item item);
+
+    /**
+     * 玩家把物品卖给柜台（柜台收购）。
+     *
+     * <p>门槛：物品必须曾经出现在玩家背包里（{@link com.steelcloud.core.api.market.ItemOwnershipService}）；
+     * 政府柜台还要先从政府账面支出货款，账上不够则拒收。顺序仍是「先算后扣」：
+     * 数量、价格、拥有记录、财政余额全部过完才动背包，扣货后付款失败会把货还回去。
+     */
+    TradeOutcome sell(ServerPlayerEntity seller, TradeCounter counter, Item item, int count);
 
     /** 把货架打到聊天栏（右键柜台与 {@code trade list} 共用）。 */
     void sendShelf(ServerPlayerEntity player, TradeCounter counter);

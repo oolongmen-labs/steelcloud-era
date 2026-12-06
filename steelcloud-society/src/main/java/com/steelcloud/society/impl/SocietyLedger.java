@@ -116,6 +116,26 @@ public final class SocietyLedger {
         return root.getCompound("Known");
     }
 
+    public NbtCompound owned() {
+        NbtCompound root = market.root();
+        if (!root.contains("Owned")) {
+            root.put("Owned", new NbtCompound());
+        }
+        return root.getCompound("Owned");
+    }
+
+    public void markOwned(Identifier itemId) {
+        NbtCompound owned = owned();
+        if (!owned.getBoolean(itemId.toString())) {
+            owned.putBoolean(itemId.toString(), true);
+            marketDirty();
+        }
+    }
+
+    public boolean wasOwned(Identifier itemId) {
+        return owned().getBoolean(itemId.toString());
+    }
+
     public void markKnown(Identifier itemId) {
         known().putBoolean(itemId.toString(), true);
         marketDirty();

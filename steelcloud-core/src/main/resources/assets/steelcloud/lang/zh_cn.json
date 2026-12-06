@@ -43,5 +43,13 @@
   "steelcloud.pay.invalid": "金额无效：%s",
   "steelcloud.pay.currency_missing": "货币未注册：%s",
   "steelcloud.pay.failed_plain": "支付失败",
-  "item.steelcloud.glorynight_stone": "辉夜石"
+  "item.steelcloud.glorynight_stone": "辉夜石",
+  "steelcloud.trade.no_buy_price": "政府不收购这件物品",
+  "steelcloud.trade.not_enough": "背包里只有 %s 件",
+  "steelcloud.trade.not_owned": "政府只收购你曾经拥有过的物品",
+  "steelcloud.trade.treasury_empty": "政府账面资金不足，暂时无法收购",
+  "steelcloud.trade.sell_done": "已售出 %s ×%s，收入 %s",
+  "steelcloud.trade.sell_hint": "潜行右键售货员可出售手持物品",
+  "steelcloud.trade.price_table": "物价表版本 %s，共 %s 项",
+  "steelcloud.trade.sell_empty": "手里没有东西可以卖"
 }

@@ -82,6 +82,52 @@ public final class SocietyCommand {
                     "Config reloaded; whitelisted " + n + " items (market.window=" + cfg.marketWindow + ")"), false);
             return n;
         }));
+        society.then(CommandManager.literal("price")
+                .then(CommandManager.argument("item", StringArgumentType.string())
+                        .executes(ctx -> {
+                            Identifier id = Identifier.tryParse(
+                                    StringArgumentType.getString(ctx, "item"));
+                            Item item = id == null ? net.minecraft.item.Items.AIR
+                                    : Registries.ITEM.get(id);
+                            if (item == net.minecraft.item.Items.AIR) {
+                                ctx.getSource().sendError(bi("未知物品", "Unknown item"));
+                                return 0;
+                            }
+                            var table = SteelCloudServices.find(
+                                    com.steelcloud.core.api.economy.PriceTableService.class).orElse(null);
+                            if (table == null) {
+                                ctx.getSource().sendError(bi("物价表未加载", "Price table not loaded"));
+                                return 0;
+                            }
+                            var stack = new net.minecraft.item.ItemStack(item);
+                            long buy = table.getBuyPrice(stack).orElse(0L);
+                            long sell = table.getSellPrice(stack).orElse(0L);
+                            ctx.getSource().sendFeedback(() -> bi(
+                                    Registries.ITEM.getId(item) + "：买价 " + buy + " / 收购价 " + sell
+                                            + "（表 v" + table.getTableVersion() + "）",
+                                    Registries.ITEM.getId(item) + ": buy " + buy + " / sell " + sell
+                                            + " (table v" + table.getTableVersion() + ")"), false);
+                            return 1;
+                        })));
+        society.then(CommandManager.literal("unlock")
+                .executes(ctx -> {
+                    var server = ctx.getSource().getServer();
+                    var candidates = UnlockScheduler.candidates(server);
+                    ctx.getSource().sendFeedback(() -> bi(
+                            "候选 " + candidates.size() + " 项", candidates.size() + " candidates"), false);
+                    return candidates.size();
+                })
+                .then(CommandManager.literal("force").executes(ctx -> {
+                    var picked = UnlockScheduler.unlockOne(ctx.getSource().getServer());
+                    if (picked == null) {
+                        ctx.getSource().sendError(bi("没有可解锁的候选", "No candidates to unlock"));
+                        return 0;
+                    }
+                    ctx.getSource().sendFeedback(() -> bi(
+                            "已解锁 " + Registries.ITEM.getId(picked),
+                            "Unlocked " + Registries.ITEM.getId(picked)), false);
+                    return 1;
+                })));
         society.then(CommandManager.literal("config").executes(ctx -> {
             for (String line : SocietyConfig.get().describe()) {
                 ctx.getSource().sendFeedback(() -> Text.literal(line), false);
@@ -94,6 +140,24 @@ public final class SocietyCommand {
                     ctx.getSource().sendFeedback(() -> bi("已知物品：" + n, "Known items: " + n), false);
                     return n;
                 }))
+                .then(CommandManager.literal("know")
+                        .then(CommandManager.argument("item", StringArgumentType.string())
+                                .executes(ctx -> {
+                                    Identifier id = Identifier.tryParse(
+                                            StringArgumentType.getString(ctx, "item"));
+                                    Item item = id == null ? net.minecraft.item.Items.AIR
+                                            : Registries.ITEM.get(id);
+                                    if (item == net.minecraft.item.Items.AIR) {
+                                        ctx.getSource().sendError(bi("未知物品",
+                                                "Unknown item"));
+                                        return 0;
+                                    }
+                                    SteelCloudServices.get(ItemKnowledgeService.class).markKnown(item);
+                                    ctx.getSource().sendFeedback(() -> bi(
+                                            "已标记已知：" + Registries.ITEM.getId(item),
+                                            "Marked known: " + Registries.ITEM.getId(item)), false);
+                                    return 1;
+                                })))
                 .then(CommandManager.literal("sell")
                         .executes(ctx -> {
                             ctx.getSource().sendFeedback(() -> bi(
@@ -348,7 +412,22 @@ public final class SocietyCommand {
                                     return builder.buildFuture();
                                 })
                                 .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 4096))
-                                        .executes(SocietyCommand::buy))));
+                                        .executes(SocietyCommand::buy))))
+                .then(CommandManager.literal("sell")
+                        .then(CommandManager.argument("item", StringArgumentType.string())
+                                .suggests((ctx, builder) -> {
+                                    SalespersonEntity clerk = nearestClerkQuietly(ctx.getSource());
+                                    if (clerk != null) {
+                                        clerk.stock().keySet().forEach(item ->
+                                                builder.suggest(Registries.ITEM.getId(item).toString()));
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 4096))
+                                        .executes(SocietyCommand::sell))))
+                .then(CommandManager.literal("price")
+                        .then(CommandManager.argument("item", StringArgumentType.string())
+                                .executes(SocietyCommand::price)));
         return trade;
     }
 
@@ -389,6 +468,57 @@ public final class SocietyCommand {
                         + "（剩余库存 " + clerk.stockOf(item) + "）",
                 "Bought " + outcome.count() + " @ " + outcome.unitPrice()
                         + " = " + outcome.total() + " (stock left " + clerk.stockOf(item) + ")"), false);
+        return 1;
+    }
+
+    /** 收购：把背包里的物品按物价表 sell 价卖给柜台（会校验「曾经拥有过」与政府账面）。 */
+    private static int sell(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+        SalespersonEntity clerk = nearestClerk(ctx.getSource());
+        if (clerk == null) {
+            ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
+            return 0;
+        }
+        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
+        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
+        if (item == net.minecraft.item.Items.AIR) {
+            ctx.getSource().sendError(bi("未知物品：" + StringArgumentType.getString(ctx, "item"),
+                    "Unknown item: " + StringArgumentType.getString(ctx, "item")));
+            return 0;
+        }
+        int count = IntegerArgumentType.getInteger(ctx, "count");
+        TradeOutcome outcome = SteelCloudServices.get(TradeService.class)
+                .sell(player, clerk, item, count);
+        if (!outcome.ok()) {
+            ctx.getSource().sendError(biAppend("收购失败：", "Purchase failed: ", outcome.detail()));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> bi("收购 " + outcome.count() + " 件，单价 "
+                        + outcome.unitPrice() + "，合计 " + outcome.total(),
+                "Sold " + outcome.count() + " @ " + outcome.unitPrice()
+                        + " = " + outcome.total()), false);
+        return 1;
+    }
+
+    /** 查一件物品在柜台的买价 / 收购价（物价表口径）。 */
+    private static int price(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        SalespersonEntity clerk = nearestClerk(ctx.getSource());
+        if (clerk == null) {
+            ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
+            return 0;
+        }
+        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
+        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
+        if (item == net.minecraft.item.Items.AIR) {
+            ctx.getSource().sendError(bi("未知物品：" + StringArgumentType.getString(ctx, "item"),
+                    "Unknown item: " + StringArgumentType.getString(ctx, "item")));
+            return 0;
+        }
+        var trade = SteelCloudServices.get(TradeService.class);
+        long buyPrice = trade.unitPrice(clerk, item);
+        long sellPrice = trade.sellPrice(clerk, item);
+        ctx.getSource().sendFeedback(() -> bi("买价 " + buyPrice + " / 收购价 " + sellPrice,
+                "Buy " + buyPrice + " / Sell " + sellPrice), false);
         return 1;
     }
 

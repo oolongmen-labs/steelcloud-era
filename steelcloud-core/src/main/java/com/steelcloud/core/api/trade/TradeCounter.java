@@ -8,36 +8,38 @@ import java.util.Map;
 import java.util.OptionalLong;
 import java.util.UUID;
 
-/**
- * 一个「柜台」：交易引擎只认这个接口，不认具体实体或方块。
- *
- * <p>谁想卖东西——售货员、自动售货机、火车餐车——实现它即可获得整套交易能力
- * （货架、定价、扣款找零、入账、成交价回写市场价）。引擎不假设柜台归政府还是企业：
- * 自定价由 {@link #companyPrice} 提供，钱进哪儿由 {@link #receiveRevenue} 决定。
- *
- * <p>实现方须保证 {@link #stock()} 返回的是**活引用**（引擎直接读 Map 生成货架），
- * 修改库存走 {@link #setStock}。所有调用都在服务端线程上。
- */
+/** 一个可交易的柜台：货架、单价来源、收款归属。 */
 public interface TradeCounter {
-    /** 柜台标识，只用于流水与日志（"clerk-sale:&lt;id&gt;"）。 */
     UUID id();
 
-    /** 实时货架：商品 → 件数（件数 &le; 0 视为无货）。 */
+    /** 活引用：改库存必须写回柜台自身（实体字段 / 方块实体字段）。 */
     Map<Item, Integer> stock();
 
     int stockOf(Item item);
 
     void setStock(Item item, int count);
 
-    /** 柜台自定价；没定价就返回空，交给市场价兜底。 */
+    /** 柜台自定价（企业价）；没有则交给市场价格或物价表。 */
     OptionalLong companyPrice(Item item);
 
-    /** 收款币种。 */
+    /** 是否用政府物价表定价：为 true 时买卖都只认 {@code PriceTableService}，不读市场成交价。 */
+    default boolean usesPriceTable() {
+        return false;
+    }
+
+    /** 收购价（政府从玩家手里买）；没有收购能力的柜台返回 empty。 */
+    default OptionalLong sellPrice(Item item) {
+        return OptionalLong.empty();
+    }
+
     Identifier currencyId();
 
-    /** 收入归属：成交金额入谁的账。{@code reason} 供账本留痕。 */
     void receiveRevenue(long amount, String reason);
 
-    /** 货架标题里的归属名（如「政府柜台」「企业柜台」）。 */
+    /** 收购付款的支出方；返回 null 表示该柜台不设账（直接铸币支付）。 */
+    default java.util.UUID payerAccount() {
+        return null;
+    }
+
     Text shelfOwner();
 }

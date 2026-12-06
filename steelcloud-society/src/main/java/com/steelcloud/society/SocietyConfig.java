@@ -67,6 +67,10 @@ public final class SocietyConfig {
     public final long economyDailyPurchaseLimit;
     public final long economyDailySaleLimit;
 
+    /** 定时解锁：是否开启、每隔多少 tick 随机放出一个「对进度影响不大」的物品。 */
+    public final boolean unlockEnabled;
+    public final long unlockIntervalTicks;
+
     private SocietyConfig(Properties p) {
         this.companyMinCapital = readLong(p, "company.min_capital", 1000L);
         this.companyNameMinLength = (int) readLong(p, "company.name_min_length", 2L);
@@ -97,6 +101,9 @@ public final class SocietyConfig {
 
         this.economyDailyPurchaseLimit = readLong(p, "economy.daily_purchase_limit", 0L);
         this.economyDailySaleLimit = readLong(p, "economy.daily_sale_limit", 0L);
+
+        this.unlockEnabled = Boolean.parseBoolean(p.getProperty("unlock.enabled", "true"));
+        this.unlockIntervalTicks = Math.max(200L, readLong(p, "unlock.interval_ticks", 12000L));
     }
 
     private static long readLong(Properties p, String key, long def) {
@@ -148,6 +155,8 @@ public final class SocietyConfig {
         out.add("sale.whitelist_config_file=" + saleWhitelistConfigFile);
         out.add("economy.daily_purchase_limit=" + economyDailyPurchaseLimit);
         out.add("economy.daily_sale_limit=" + economyDailySaleLimit);
+        out.add("unlock.enabled=" + unlockEnabled);
+        out.add("unlock.interval_ticks=" + unlockIntervalTicks);
         return out;
     }
 
@@ -195,5 +204,7 @@ public final class SocietyConfig {
         p.setProperty("sale.whitelist_config_file", "steelcloud-society-sale-whitelist.json");
         p.setProperty("economy.daily_purchase_limit", "0");
         p.setProperty("economy.daily_sale_limit", "0");
+        p.setProperty("unlock.enabled", "true");
+        p.setProperty("unlock.interval_ticks", "12000");
     }
 }

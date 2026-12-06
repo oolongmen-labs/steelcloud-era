@@ -14,6 +14,8 @@ import com.steelcloud.society.impl.DebugFlags;
 import com.steelcloud.society.impl.CompanyServiceImpl;
 import com.steelcloud.society.impl.FirstJoinGrant;
 import com.steelcloud.society.impl.ItemKnowledgeServiceImpl;
+import com.steelcloud.society.impl.ItemOwnershipServiceImpl;
+import com.steelcloud.society.impl.UnlockScheduler;
 import com.steelcloud.society.impl.KnowledgeSampler;
 import com.steelcloud.society.impl.MarketPriceServiceImpl;
 import com.steelcloud.society.impl.SalePolicyServiceImpl;
@@ -41,6 +43,8 @@ public class SteelCloudSociety implements ModInitializer {
         SteelCloudServices.register(VirtualAccountService.class, new VirtualAccountServiceImpl());
         SteelCloudServices.register(SalespersonService.class, new SalespersonServiceImpl());
         SteelCloudServices.register(ItemKnowledgeService.class, new ItemKnowledgeServiceImpl());
+        SteelCloudServices.register(com.steelcloud.core.api.market.ItemOwnershipService.class,
+                new ItemOwnershipServiceImpl());
         SteelCloudServices.register(MarketPriceService.class, new MarketPriceServiceImpl());
         SalePolicyServiceImpl policy = new SalePolicyServiceImpl();
         SteelCloudServices.register(SalePolicyService.class, policy);
@@ -52,6 +56,7 @@ public class SteelCloudSociety implements ModInitializer {
         ClerkSchedule.register();
         FirstJoinGrant.register();
         KnowledgeSampler.register();
+        UnlockScheduler.register();
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             SocietyRuntime.setServer(server);

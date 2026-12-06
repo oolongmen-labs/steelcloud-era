@@ -32,6 +32,9 @@ public class SteelCloudCore implements ModInitializer {
         // 柜台交易引擎：任何模块实现 TradeCounter 即可复用整套买卖与找零
         SteelCloudServices.register(com.steelcloud.core.api.trade.TradeService.class,
                 new com.steelcloud.core.impl.trade.TradeServiceImpl());
+        // 政府物价表：只读，来自 data/steelcloud/prices.json（政府定价不随成交变化）
+        SteelCloudServices.register(com.steelcloud.core.api.economy.PriceTableService.class,
+                new com.steelcloud.core.impl.economy.PriceTableServiceImpl());
 
         // 纹饰：材料查询服务 + 4 种功能纹饰的结算
         SteelCloudServices.register(ModCompatService.class, new ModCompatServiceImpl());

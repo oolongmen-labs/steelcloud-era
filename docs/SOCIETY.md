@@ -58,13 +58,36 @@
 2. **收款**：`PaymentService.payToVoidWithChange()` —— 先试精确支付；凑不出时取“身上能凑出的最小金额 v ≥ 应付”，收走 v、由系统凭空铸造 `v − 应付` 作为找零
 3. **扣货 + 交货**：`entity.setStock(item, 库存 − 数量)`，同时把商品塞进买家背包（塞不下由原版逻辑掉在脚下）
 4. **入账**：政府柜台 → 政府账户；企业柜台 → 企业资产。**净额恒为“单价 × 数量”**
-5. **记录**：成交价写入 `MarketPriceService.recordTrade`，作为后续均价样本
+5. **记录**：只有**非政府**柜台才把成交价写入 `MarketPriceService.recordTrade`；政府柜台走物价表，成交不参与市场均价
 
 资金模型是「现收现熔」：玩家的钱被收进系统后不落到任何人手里，找零由系统铸造；营业收入以虚拟资产形式记账。所以现金消失 ≠ 资产减少，账本照常增加。
 
 - 找零求解：前缀可达性位图 + 逐面额回溯。位图一次移位覆盖 64 个金额，10 万上限下只有二十来次移位；重建时会校验每种面额实际张数，不会出现“同一张钱被算两次”。
 - 面额阶梯含 1 时任何差额都能找开；不含 1 且差额不可表示时按 `CannotMakeChange` 失败处理（宁可拒绝，不铸造错误零钱）。
-- 价格优先级：企业自定价（`company price`）→ 市场价（近期均价 → 村民基准价）→ 无价即不可售。
+- 价格优先级：**政府柜台**只认物价表（`PriceTableService`，数据 `data/steelcloud/prices.json`）；**企业柜台**先看自定价（`company price`），没有才退回市场价。无价即不可售。
+- 政府物价表是**终价**：不随成交变动、也不读近期成交均价（政府直营不管市场）。玩家卖出的钱来自政府账面，不在市面上形成新价格。
+
+## 3.1 政府收购（玩家卖给柜台）
+
+对售货员潜行 + 右键，把手里这一组卖给柜台；命令等价入口 `/steelcloud society trade sell <itemId> <数量>`。
+
+顺序同样是「先算后扣」：
+
+1. **价格**：`TradeService.sellPrice()` → 政府物价表的 `sell` 价；表里没有收购价就拒收
+2. **数量**：背包里（主背包 + 副手）必须够数
+3. **门槛**：该物品必须**曾经出现在玩家背包里**（`ItemOwnershipService`，与配方书解锁无关）
+4. **财政**：先从政府账面扣货款，账上不够 → `TREASURY_EMPTY`，一件不收
+5. **扣货 → 付款 → 入货架**：付款失败会把货和政府的钱都还回去
+
+## 3.2 定时解锁（慢慢把货架铺开）
+
+`UnlockScheduler` 每隔 `unlock.interval_ticks`（默认 12000 tick）随机放出一个「对游戏进度影响不大」的物品，标记为已知（于是进入补货候选）。判定口径：
+
+- 在白名单内、物价表有价、当前还不算已知；
+- 有合成配方，且**配方里至少一种原材料已经获取过**（`ItemKnowledgeService`）——只会沿玩家现有材料链往外扩一层；
+- 没有配方的物品不参与抽签。
+
+关掉：`unlock.enabled=false`；想手动检查候选：`/steelcloud society unlock`，立刻抽一次：`/steelcloud society unlock force`。
 
 ## 4. 探索知识（决定能卖什么）
 
@@ -173,6 +196,8 @@
 | `economy.daily_purchase_limit` | 0 | 每日购进限额（账面口径），0 = 不限 |
 | `economy.daily_sale_limit` | 0 | 每日售出限额（账面口径），0 = 不限 |
 | `sale.whitelist_config_file` | `steelcloud-society-sale-whitelist.json` | 白名单追加配置文件的名字（位于 `config/`） |
+| `unlock.enabled` | true | 是否开启定时解锁 |
+| `unlock.interval_ticks` | 12000 | 定时解锁周期（tick，最小 200） |
 
 命令（整棵 `/steelcloud` 命令树都要求 OP / 权限等级 2）：
 - `/steelcloud society clerk spawn treasury`｜`clerk spawn company <企业名|UUID>`｜`clerk list`｜`clerk restock <uuid>`｜`clerk remove <uuid>`
@@ -182,6 +207,11 @@
 - `license` 与执照面板的「领取」同样共用 `SocietyActions.issueLicense`（同一套 `CompanyAccess.canOperate` 校验与执照 NBT）
 - `/steelcloud society trade [list]`：打印身边 8 格内售货员的货架与单价
 - `/steelcloud society trade buy <itemId> <数量>`：就近下单，走与 GUI 相同的服务端逻辑（定价/收款/找零/扣货/交货/入账）
+- `/steelcloud society trade sell <itemId> <数量>`：就近把背包里的物品卖给柜台（校验收购价、数量、曾拥有、政府余额）
+- `/steelcloud society trade price <itemId>`：就近柜台报买价 / 收购价（政府为物价表口径）
+- `/steelcloud society price <itemId>`：不需要玩家和售货员，直接查物价表买价 / 收购价与表版本
+- `/steelcloud society unlock`｜`unlock force`：查看定时解锁的候选数量 / 立刻抽一个
+- `/steelcloud society debug know <itemId>`：把物品标记为已知（测试解锁与补货用）
 - `/steelcloud society money balance`｜`money treasury`｜`money give <数量>`：看自己账面+手上现金、看政府账户、领一笔测试现金
 - `/steelcloud society config` 打印当前生效值
 - `/steelcloud society reload` 重读配置 + 白名单（同时把 `debug.sell_list` 的**运行时**开关重置回配置值）

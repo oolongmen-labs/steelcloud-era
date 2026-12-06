@@ -2,5 +2,11 @@ package com.steelcloud.core.api.trade;
 
 /** 一次柜台交易的状态。 */
 public enum TradeStatus {
-    SUCCESS, NO_STOCK, NO_PRICE, TOO_EXPENSIVE, PAYMENT_FAILED
+    SUCCESS, NO_STOCK, NO_PRICE, TOO_EXPENSIVE, PAYMENT_FAILED,
+    /** 收购时玩家手里的数量不够。 */
+    NOT_ENOUGH_ITEMS,
+    /** 收购门槛：该物品从未在玩家背包里出现过。 */
+    NOT_OWNED,
+    /** 政府账面不足以支付收购款。 */
+    TREASURY_EMPTY
 }
