@@ -69,7 +69,13 @@
 
 ## 3.1 政府收购（玩家卖给柜台）
 
-对售货员潜行 + 右键，把手里这一组卖给柜台；命令等价入口 `/steelcloud society trade sell <itemId> <数量>`。
+右键售货员打开交易界面：左栏上方纵向排列**本轮售卖清单**（点一下买 1 件，Shift 买 8 件），下方纵向排列**本轮收购清单**（点一下卖 1 件，Shift 卖整组）。命令等价入口 `/steelcloud society trade sell <itemId> <数量>`。
+
+每个售货员实体每次补货都会重抽清单（补货相当于重建一次货架）：
+
+- **售卖**：`clerk.item_kinds`（默认 8）种，每种 `clerk.stock_per_item`（默认 64）件；
+- **收购**：`clerk.purchase_kinds`（默认 8）种，从「白名单 + 有收购价」的同类候选里抽，**只收清单里的物品**；
+- 收购价一律是买价的 **90%**（向下取整），规则写在代码里，数据文件只填买价。
 
 顺序同样是「先算后扣」：
 
@@ -81,7 +87,7 @@
 
 ## 3.2 定时解锁（慢慢把货架铺开）
 
-`UnlockScheduler` 每隔 `unlock.interval_ticks`（默认 12000 tick）随机放出一个「对游戏进度影响不大」的物品，标记为已知（于是进入补货候选）。判定口径：
+`UnlockScheduler` 每隔 `unlock.interval_ticks`（默认 36000 tick，管理员可用 `/steelcloud society unlock interval <ticks>` 改并写回配置）随机放出一个「对游戏进度影响不大」的物品，标记为已知（于是进入补货候选）。判定口径：
 
 - 在白名单内、物价表有价、当前还不算已知；
 - 有合成配方，且**配方里至少一种原材料已经获取过**（`ItemKnowledgeService`）——只会沿玩家现有材料链往外扩一层；
@@ -197,7 +203,8 @@
 | `economy.daily_sale_limit` | 0 | 每日售出限额（账面口径），0 = 不限 |
 | `sale.whitelist_config_file` | `steelcloud-society-sale-whitelist.json` | 白名单追加配置文件的名字（位于 `config/`） |
 | `unlock.enabled` | true | 是否开启定时解锁 |
-| `unlock.interval_ticks` | 12000 | 定时解锁周期（tick，最小 200） |
+| `unlock.interval_ticks` | 36000 | 定时解锁周期（tick，最小 200），`unlock interval` 命令会写回这里 |
+| `clerk.purchase_kinds` | 8 | 每个售货员每轮补货抽几种物品来收购 |
 
 命令（整棵 `/steelcloud` 命令树都要求 OP / 权限等级 2）：
 - `/steelcloud society clerk spawn treasury`｜`clerk spawn company <企业名|UUID>`｜`clerk list`｜`clerk restock <uuid>`｜`clerk remove <uuid>`
@@ -211,6 +218,7 @@
 - `/steelcloud society trade price <itemId>`：就近柜台报买价 / 收购价（政府为物价表口径）
 - `/steelcloud society price <itemId>`：不需要玩家和售货员，直接查物价表买价 / 收购价与表版本
 - `/steelcloud society unlock`｜`unlock force`：查看定时解锁的候选数量 / 立刻抽一个
+- `/steelcloud society unlock interval <ticks>`：改定时解锁周期（写回配置文件，立即生效）
 - `/steelcloud society debug know <itemId>`：把物品标记为已知（测试解锁与补货用）
 - `/steelcloud society money balance`｜`money treasury`｜`money give <数量>`：看自己账面+手上现金、看政府账户、领一笔测试现金
 - `/steelcloud society config` 打印当前生效值

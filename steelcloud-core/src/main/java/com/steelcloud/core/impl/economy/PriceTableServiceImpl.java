@@ -8,6 +8,8 @@ import com.steelcloud.core.impl.SteelCloudCore;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
 
 import java.io.InputStream;
@@ -25,20 +27,24 @@ import java.util.Set;
  * <pre>
  * {
  *   "version": "1.0.0",
- *   "items": {
- *     "minecraft:iron_ingot": { "buy": 24, "sell": 12 }
- *   },
+ *   "items": { "minecraft:iron_ingot": { "buy": 40 } },
+ *   "tag_prices": { "minecraft:logs": { "buy": 8 } },
  *   "banned": ["minecraft:bedrock"]
  * }
  * </pre>
  *
- * <p>{@code buy} = 政府卖给玩家的单价，{@code sell} = 政府从玩家收购的单价。
- * 政府不参考市场成交价，价格表就是终价；企业自定价由企业柜台另行提供。
+ * <p>只写买价 {@code buy}（政府卖给玩家）。收购价一律是它的 90%（向下取整），
+ * 规则写在代码里而不是数据里，避免有人把收购价配得比卖价还高。
+ * {@code tag_prices} 是物品标签的兜底价：表里没有单件条目时，按它所属的标签取价
+ * （原木、木板、羊毛这类整族同价的物品不必逐件列）。
  */
 public class PriceTableServiceImpl implements PriceTableService {
     private static final String RESOURCE = "/data/steelcloud/prices.json";
+    /** 收购价 = 卖价 × 90%（向下取整）。 */
+    private static final long SELL_PERCENT = 90L;
 
-    private final Map<Identifier, long[]> prices = new HashMap<>();
+    private final Map<Identifier, Long> buyPrices = new HashMap<>();
+    private final Map<TagKey<Item>, Long> tagPrices = new HashMap<>();
     private final Set<Identifier> banned = new HashSet<>();
     private String version = "0.0.0";
 
@@ -46,9 +52,10 @@ public class PriceTableServiceImpl implements PriceTableService {
         reload();
     }
 
-    /** 重新读表；供 {@code /steelcloud reload} 之类的入口调用。 */
+    /** 重新读表；供重载入口调用。 */
     public final void reload() {
-        prices.clear();
+        buyPrices.clear();
+        tagPrices.clear();
         banned.clear();
         try (InputStream in = PriceTableServiceImpl.class.getResourceAsStream(RESOURCE)) {
             if (in == null) {
@@ -65,8 +72,20 @@ public class PriceTableServiceImpl implements PriceTableService {
                     continue;
                 }
                 long buy = obj.has("buy") ? obj.get("buy").getAsLong() : 0L;
-                long sell = obj.has("sell") ? obj.get("sell").getAsLong() : 0L;
-                prices.put(id, new long[]{Math.max(0L, buy), Math.max(0L, sell)});
+                if (buy > 0L) {
+                    buyPrices.put(id, buy);
+                }
+            }
+            JsonObject tags = root.has("tag_prices") ? root.getAsJsonObject("tag_prices") : new JsonObject();
+            for (Map.Entry<String, JsonElement> entry : tags.entrySet()) {
+                Identifier id = Identifier.tryParse(entry.getKey());
+                if (id == null || !(entry.getValue() instanceof JsonObject obj)) {
+                    continue;
+                }
+                long buy = obj.has("buy") ? obj.get("buy").getAsLong() : 0L;
+                if (buy > 0L) {
+                    tagPrices.put(TagKey.of(RegistryKeys.ITEM, id), buy);
+                }
             }
             if (root.has("banned")) {
                 for (JsonElement element : root.getAsJsonArray("banned")) {
@@ -76,8 +95,8 @@ public class PriceTableServiceImpl implements PriceTableService {
                     }
                 }
             }
-            SteelCloudCore.LOGGER.info("物价表已加载：{} 项 / 禁售 {} 项（v{}）",
-                    prices.size(), banned.size(), version);
+            SteelCloudCore.LOGGER.info("物价表已加载：{} 项 + {} 组标签价 / 禁售 {} 项（v{}，收购价=卖价×{}%）",
+                    buyPrices.size(), tagPrices.size(), banned.size(), version, SELL_PERCENT);
         } catch (Exception e) {
             SteelCloudCore.LOGGER.warn("读取物价表失败：{}", e.toString());
         }
@@ -85,12 +104,24 @@ public class PriceTableServiceImpl implements PriceTableService {
 
     @Override
     public OptionalLong getBuyPrice(ItemStack stack) {
-        return stack == null || stack.isEmpty() ? OptionalLong.empty() : price(stack.getItem(), 0);
+        if (stack == null || stack.isEmpty()) {
+            return OptionalLong.empty();
+        }
+        long buy = buyPrice(stack.getItem());
+        return buy > 0L ? OptionalLong.of(buy) : OptionalLong.empty();
     }
 
     @Override
     public OptionalLong getSellPrice(ItemStack stack) {
-        return stack == null || stack.isEmpty() ? OptionalLong.empty() : price(stack.getItem(), 1);
+        if (stack == null || stack.isEmpty()) {
+            return OptionalLong.empty();
+        }
+        long buy = buyPrice(stack.getItem());
+        if (buy <= 0L) {
+            return OptionalLong.empty();
+        }
+        long sell = buy * SELL_PERCENT / 100L;
+        return sell > 0L ? OptionalLong.of(sell) : OptionalLong.empty();
     }
 
     @Override
@@ -98,12 +129,7 @@ public class PriceTableServiceImpl implements PriceTableService {
         if (stack == null || stack.isEmpty()) {
             return false;
         }
-        Identifier id = Registries.ITEM.getId(stack.getItem());
-        if (banned.contains(id)) {
-            return false;
-        }
-        long[] entry = prices.get(id);
-        return entry != null && (entry[0] > 0L || entry[1] > 0L);
+        return buyPrice(stack.getItem()) > 0L;
     }
 
     @Override
@@ -111,20 +137,29 @@ public class PriceTableServiceImpl implements PriceTableService {
         return version;
     }
 
-    /** 该物品在表里有没有条目（不管买卖价为不为 0）。 */
+    /** 该物品有没有价（含标签兜底价）。 */
     public boolean contains(Item item) {
-        return prices.containsKey(Registries.ITEM.getId(item));
+        return buyPrice(item) > 0L;
     }
 
-    private OptionalLong price(Item item, int index) {
+    private long buyPrice(Item item) {
         Identifier id = Registries.ITEM.getId(item);
         if (banned.contains(id)) {
-            return OptionalLong.empty();
+            return 0L;
         }
-        long[] entry = prices.get(id);
-        if (entry == null || entry[index] <= 0L) {
-            return OptionalLong.empty();
+        Long direct = buyPrices.get(id);
+        if (direct != null) {
+            return direct;
         }
-        return OptionalLong.of(entry[index]);
+        if (tagPrices.isEmpty()) {
+            return 0L;
+        }
+        var entry = item.getRegistryEntry();
+        for (Map.Entry<TagKey<Item>, Long> tag : tagPrices.entrySet()) {
+            if (entry.isIn(tag.getKey())) {
+                return tag.getValue();
+            }
+        }
+        return 0L;
     }
 }

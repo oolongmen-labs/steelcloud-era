@@ -42,7 +42,44 @@ public final class SocietyClientNet {
         ClientPlayNetworking.send(SocietyNet.LICENSE_REQUEST, buf);
     }
 
+    /** C2S：买/卖一次。{@code buyingFromClerk=true} 表示玩家买柜台的东西。 */
+    public static void requestTradeAction(int clerkId, String itemId, int count, boolean buyingFromClerk) {
+        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        buf.writeVarInt(clerkId);
+        buf.writeString(itemId, 128);
+        buf.writeVarInt(count);
+        buf.writeBoolean(buyingFromClerk);
+        ClientPlayNetworking.send(SocietyNet.TRADE_ACTION, buf);
+    }
+
     public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(SocietyNet.OPEN_TRADE,
+                (client, handler, buf, responseSender) -> {
+                    int clerkId = buf.readVarInt();
+                    int sellCount = buf.readVarInt();
+                    List<SocietyNet.SellQuote> sells = new ArrayList<>(sellCount);
+                    for (int i = 0; i < sellCount; i++) {
+                        String id = buf.readString(128);
+                        long price = buf.readLong();
+                        int stock = buf.readVarInt();
+                        sells.add(new SocietyNet.SellQuote(id, price, stock));
+                    }
+                    int buyCount = buf.readVarInt();
+                    List<SocietyNet.BuyQuote> buys = new ArrayList<>(buyCount);
+                    for (int i = 0; i < buyCount; i++) {
+                        String id = buf.readString(128);
+                        long price = buf.readLong();
+                        buys.add(new SocietyNet.BuyQuote(id, price));
+                    }
+                    client.execute(() -> {
+                        if (client.currentScreen instanceof TradeScreen screen) {
+                            screen.accept(clerkId, sells, buys);
+                        } else {
+                            client.setScreen(new TradeScreen(clerkId, sells, buys));
+                        }
+                    });
+                });
+
         ClientPlayNetworking.registerGlobalReceiver(SocietyNet.COMPANY_LIST,
                 (client, handler, buf, responseSender) -> {
                     int n = buf.readVarInt();

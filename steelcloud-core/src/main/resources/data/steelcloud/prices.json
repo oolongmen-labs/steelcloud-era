@@ -1,153 +1,173 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "_comment": "政府物价表。只写买价 buy（政府卖给玩家），收购价自动按 buy×90% 计算。tag_prices 是整族兜底价。",
   "items": {
-    "minecraft:coal": {
-      "buy": 16,
-      "sell": 8
-    },
-    "minecraft:charcoal": {
-      "buy": 16,
-      "sell": 8
-    },
-    "minecraft:iron_ingot": {
-      "buy": 24,
-      "sell": 12
-    },
-    "minecraft:copper_ingot": {
-      "buy": 20,
-      "sell": 10
-    },
-    "minecraft:gold_ingot": {
-      "buy": 48,
-      "sell": 24
-    },
-    "minecraft:redstone": {
-      "buy": 12,
-      "sell": 6
-    },
-    "minecraft:quartz": {
-      "buy": 16,
-      "sell": 8
-    },
-    "minecraft:glass": {
-      "buy": 8,
-      "sell": 4
-    },
-    "minecraft:sand": {
-      "buy": 4,
-      "sell": 2
-    },
-    "minecraft:clay_ball": {
-      "buy": 4,
-      "sell": 2
-    },
-    "minecraft:brick": {
-      "buy": 8,
-      "sell": 4
+    "minecraft:cobblestone": {
+      "buy": 2
     },
     "minecraft:stone": {
-      "buy": 2,
-      "sell": 1
+      "buy": 2
     },
-    "minecraft:cobblestone": {
-      "buy": 2,
-      "sell": 1
+    "minecraft:granite": {
+      "buy": 3
     },
-    "minecraft:oak_log": {
-      "buy": 6,
-      "sell": 3
+    "minecraft:diorite": {
+      "buy": 3
     },
-    "minecraft:oak_planks": {
-      "buy": 3,
-      "sell": 1
+    "minecraft:andesite": {
+      "buy": 3
     },
-    "minecraft:stick": {
-      "buy": 2,
-      "sell": 1
+    "minecraft:dirt": {
+      "buy": 1
     },
-    "minecraft:string": {
-      "buy": 10,
-      "sell": 5
+    "minecraft:grass_block": {
+      "buy": 2
     },
-    "minecraft:leather": {
-      "buy": 12,
-      "sell": 6
+    "minecraft:sand": {
+      "buy": 2
     },
-    "minecraft:paper": {
-      "buy": 6,
-      "sell": 3
+    "minecraft:red_sand": {
+      "buy": 3
     },
-    "minecraft:wheat": {
-      "buy": 6,
-      "sell": 3
+    "minecraft:gravel": {
+      "buy": 2
     },
-    "minecraft:bread": {
-      "buy": 12,
-      "sell": 6
+    "minecraft:clay_ball": {
+      "buy": 3
     },
-    "minecraft:apple": {
-      "buy": 8,
-      "sell": 4
-    },
-    "minecraft:egg": {
-      "buy": 6,
-      "sell": 3
-    },
-    "minecraft:torch": {
-      "buy": 4,
-      "sell": 2
+    "minecraft:glass": {
+      "buy": 8
     },
     "minecraft:glass_pane": {
-      "buy": 6,
-      "sell": 3
+      "buy": 4
     },
-    "minecraft:iron_plate": {
-      "buy": 36,
-      "sell": 18
+    "minecraft:brick": {
+      "buy": 10
     },
-    "minecraft:copper_plate": {
-      "buy": 30,
-      "sell": 15
+    "minecraft:torch": {
+      "buy": 4
     },
-    "steelcloud:steel_ingot": {
-      "buy": 60,
-      "sell": 30
+    "minecraft:lantern": {
+      "buy": 12
     },
-    "steelcloud:steel_plate": {
-      "buy": 36,
-      "sell": 18
+    "minecraft:ladder": {
+      "buy": 6
     },
-    "steelcloud:steel_bearing": {
-      "buy": 80,
-      "sell": 40
+    "minecraft:chest": {
+      "buy": 12
     },
-    "steelcloud:scorched_steel_ingot": {
-      "buy": 120,
-      "sell": 60
+    "minecraft:barrel": {
+      "buy": 12
     },
-    "steelcloud:scorched_steel_plate": {
-      "buy": 72,
-      "sell": 36
+    "minecraft:crafting_table": {
+      "buy": 8
     },
-    "steelcloud:hardened_copper_mesh": {
-      "buy": 90,
-      "sell": 45
+    "minecraft:furnace": {
+      "buy": 12
     },
-    "steelcloud:glorynight_stone": {
-      "buy": 200,
-      "sell": 100
+    "minecraft:stonecutter": {
+      "buy": 20
+    },
+    "minecraft:coal": {
+      "buy": 20
+    },
+    "minecraft:charcoal": {
+      "buy": 16
+    },
+    "minecraft:coal_block": {
+      "buy": 180
+    },
+    "minecraft:copper_ingot": {
+      "buy": 24
+    },
+    "minecraft:iron_ingot": {
+      "buy": 40
+    },
+    "minecraft:bread": {
+      "buy": 10
+    },
+    "minecraft:apple": {
+      "buy": 8
+    },
+    "minecraft:carrot": {
+      "buy": 6
+    },
+    "minecraft:potato": {
+      "buy": 6
+    },
+    "minecraft:baked_potato": {
+      "buy": 10
+    },
+    "minecraft:wheat": {
+      "buy": 6
+    },
+    "minecraft:wheat_seeds": {
+      "buy": 2
+    },
+    "minecraft:sugar": {
+      "buy": 6
+    },
+    "minecraft:paper": {
+      "buy": 8
+    },
+    "minecraft:book": {
+      "buy": 20
+    },
+    "minecraft:egg": {
+      "buy": 6
+    },
+    "minecraft:bucket": {
+      "buy": 40
     },
     "minecraft:diamond": {
-      "buy": 400,
-      "sell": 200
+      "buy": 900
     },
     "minecraft:emerald": {
-      "buy": 160,
-      "sell": 80
+      "buy": 400
     },
     "minecraft:lapis_lazuli": {
-      "buy": 40,
-      "sell": 20
+      "buy": 60
+    },
+    "steelcloud:steel_ingot": {
+      "buy": 160
+    },
+    "steelcloud:steel_plate": {
+      "buy": 96
+    },
+    "steelcloud:steel_bearing": {
+      "buy": 220
+    },
+    "steelcloud:scorched_steel_ingot": {
+      "buy": 320
+    },
+    "steelcloud:scorched_steel_plate": {
+      "buy": 192
+    },
+    "steelcloud:hardened_copper_mesh": {
+      "buy": 240
+    },
+    "steelcloud:glorynight_stone": {
+      "buy": 600
+    }
+  },
+  "tag_prices": {
+    "minecraft:logs": {
+      "buy": 8
+    },
+    "minecraft:planks": {
+      "buy": 4
+    },
+    "minecraft:wool": {
+      "buy": 10
+    },
+    "minecraft:coals": {
+      "buy": 18
+    },
+    "minecraft:base_stone_overworld": {
+      "buy": 2
+    },
+    "minecraft:saplings": {
+      "buy": 6
     }
   },
   "banned": [

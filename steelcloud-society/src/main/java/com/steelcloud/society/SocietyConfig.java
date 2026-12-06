@@ -68,6 +68,8 @@ public final class SocietyConfig {
     public final long economyDailySaleLimit;
 
     /** 定时解锁：是否开启、每隔多少 tick 随机放出一个「对进度影响不大」的物品。 */
+    public final int clerkPurchaseKinds;
+
     public final boolean unlockEnabled;
     public final long unlockIntervalTicks;
 
@@ -102,8 +104,10 @@ public final class SocietyConfig {
         this.economyDailyPurchaseLimit = readLong(p, "economy.daily_purchase_limit", 0L);
         this.economyDailySaleLimit = readLong(p, "economy.daily_sale_limit", 0L);
 
+        this.clerkPurchaseKinds = (int) readLong(p, "clerk.purchase_kinds", 8L);
+
         this.unlockEnabled = Boolean.parseBoolean(p.getProperty("unlock.enabled", "true"));
-        this.unlockIntervalTicks = Math.max(200L, readLong(p, "unlock.interval_ticks", 12000L));
+        this.unlockIntervalTicks = Math.max(200L, readLong(p, "unlock.interval_ticks", 36000L));
     }
 
     private static long readLong(Properties p, String key, long def) {
@@ -125,6 +129,32 @@ public final class SocietyConfig {
         return local;
     }
 
+    /** 管理员命令改定时解锁周期：写回 config 文件并立即生效。 */
+    public static SocietyConfig setUnlockInterval(long ticks) {
+        long value = Math.max(200L, ticks);
+        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+        Properties props = new Properties();
+        if (Files.exists(path)) {
+            try (InputStream in = Files.newInputStream(path)) {
+                props.load(in);
+            } catch (IOException e) {
+                SteelCloudSociety.LOGGER.warn("读取 {} 失败：{}", FILE_NAME, e.toString());
+            }
+        } else {
+            putDefault(props);
+        }
+        props.setProperty("unlock.interval_ticks", Long.toString(value));
+        try {
+            Files.createDirectories(path.getParent());
+            try (OutputStream out = Files.newOutputStream(path)) {
+                props.store(out, "steelcloud-society");
+            }
+        } catch (IOException e) {
+            SteelCloudSociety.LOGGER.warn("写入 {} 失败：{}", FILE_NAME, e.toString());
+        }
+        return reload();
+    }
+
     /** 重新读取配置文件，返回新配置；缺失的键仍按默认值补足，不会覆盖玩家已有设置。 */
     public static SocietyConfig reload() {
         SocietyConfig fresh = load();
@@ -140,6 +170,7 @@ public final class SocietyConfig {
         out.add("company.name_max_length=" + companyNameMaxLength);
         out.add("clerk.item_kinds=" + clerkItemKinds);
         out.add("clerk.stock_per_item=" + clerkStockPerItem);
+        out.add("clerk.purchase_kinds=" + clerkPurchaseKinds);
         out.add("clerk.restock_ticks=" + restockTicks);
         out.add("clerk.dawn_tick=" + clerkDawnTick);
         out.add("clerk.move_timeout_ticks=" + clerkMoveTimeoutTicks);
@@ -189,6 +220,7 @@ public final class SocietyConfig {
         p.setProperty("company.name_max_length", "20");
         p.setProperty("clerk.item_kinds", "8");
         p.setProperty("clerk.stock_per_item", "64");
+        p.setProperty("clerk.purchase_kinds", "8");
         p.setProperty("clerk.restock_ticks", "100");
         p.setProperty("clerk.dawn_tick", "23000");
         p.setProperty("clerk.move_timeout_ticks", "600");
@@ -205,6 +237,6 @@ public final class SocietyConfig {
         p.setProperty("economy.daily_purchase_limit", "0");
         p.setProperty("economy.daily_sale_limit", "0");
         p.setProperty("unlock.enabled", "true");
-        p.setProperty("unlock.interval_ticks", "12000");
+        p.setProperty("unlock.interval_ticks", "36000");
     }
 }

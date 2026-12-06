@@ -1,16 +1,20 @@
 package com.steelcloud.society.net;
 
+import com.steelcloud.society.entity.SalespersonEntity;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.item.Item;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /** 社会模块的客户端同步通道（1.20.1：Identifier 式频道 + PacketByteBuf）。 */
 public final class SocietyNet {
+
     /** S2C：单个玩家的方块高亮开关（布尔）。 */
     public static final Identifier DEBUG_HIGHLIGHT = new Identifier("steelcloud-society", "debug_highlight");
 
@@ -26,6 +30,11 @@ public final class SocietyNet {
     public static final Identifier COMPANY_RESULT = new Identifier("steelcloud-society", "company_result");
     /** S2C：打开营业执照面板。 */
     public static final Identifier OPEN_LICENSE = new Identifier("steelcloud-society", "open_license");
+
+    /** S2C：打开售货员交易界面（左栏：上售卖、下收购）。 */
+    public static final Identifier OPEN_TRADE = new Identifier("steelcloud-society", "open_trade");
+    /** C2S：交易操作（买 1 件 / 卖若干件）。 */
+    public static final Identifier TRADE_ACTION = new Identifier("steelcloud-society", "trade_action");
 
     private SocietyNet() {}
 
@@ -71,6 +80,45 @@ public final class SocietyNet {
             buf.writeBoolean(e.operable());
         }
         ServerPlayNetworking.send(player, COMPANY_LIST, buf);
+    }
+
+    /** 一条售卖报价：物品、单价、剩余库存。 */
+    public record SellQuote(String itemId, long price, int stock) {}
+
+    /** 一条收购报价：物品、单价（政府按物价表 sell 价收）。 */
+    public record BuyQuote(String itemId, long price) {}
+
+    /** 把售货员当前的售卖 / 收购清单推给客户端并打开界面。 */
+    public static void sendOpenTrade(ServerPlayerEntity player, SalespersonEntity clerk) {
+        if (player == null || clerk == null) {
+            return;
+        }
+        var trade = com.steelcloud.core.api.SteelCloudServices
+                .get(com.steelcloud.core.api.trade.TradeService.class);
+        PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+        buf.writeVarInt(clerk.getId());
+
+        var shelf = trade.quotes(clerk);
+        buf.writeVarInt(shelf.size());
+        for (var q : shelf) {
+            buf.writeString(net.minecraft.registry.Registries.ITEM.getId(q.item()).toString(), 128);
+            buf.writeLong(q.unitPrice());
+            buf.writeVarInt(q.stock());
+        }
+
+        var purchases = new ArrayList<Item>();
+        for (Item item : clerk.purchaseList()) {
+            purchases.add(item);
+        }
+        buf.writeVarInt(purchases.size());
+        for (Item item : purchases) {
+            buf.writeString(net.minecraft.registry.Registries.ITEM.getId(item).toString(), 128);
+            buf.writeLong(trade.sellPrice(clerk, item));
+        }
+
+        if (ServerPlayNetworking.canSend(player, OPEN_TRADE)) {
+            ServerPlayNetworking.send(player, OPEN_TRADE, buf);
+        }
     }
 
     public static void sendOpenLicense(ServerPlayerEntity player, UUID companyId, String name,

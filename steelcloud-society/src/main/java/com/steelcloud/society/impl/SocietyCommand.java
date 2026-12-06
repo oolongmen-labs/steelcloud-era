@@ -117,6 +117,19 @@ public final class SocietyCommand {
                             "候选 " + candidates.size() + " 项", candidates.size() + " candidates"), false);
                     return candidates.size();
                 })
+                .then(CommandManager.literal("interval")
+                        .then(CommandManager.argument("ticks", LongArgumentType.longArg(200L, 20_000_000L))
+                                .executes(ctx -> {
+                                    long ticks = LongArgumentType.getLong(ctx, "ticks");
+                                    SocietyConfig updated = SocietyConfig.setUnlockInterval(ticks);
+                                    UnlockScheduler.resetTimer();
+                                    ctx.getSource().sendFeedback(() -> bi(
+                                            "定时解锁周期已设为 " + updated.unlockIntervalTicks
+                                                    + " tick 并写入配置文件",
+                                            "Unlock interval set to " + updated.unlockIntervalTicks
+                                                    + " ticks (saved to config)"), true);
+                                    return 1;
+                                })))
                 .then(CommandManager.literal("force").executes(ctx -> {
                     var picked = UnlockScheduler.unlockOne(ctx.getSource().getServer());
                     if (picked == null) {

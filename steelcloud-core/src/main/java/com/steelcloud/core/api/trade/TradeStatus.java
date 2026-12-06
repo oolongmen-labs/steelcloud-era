@@ -8,5 +8,7 @@ public enum TradeStatus {
     /** 收购门槛：该物品从未在玩家背包里出现过。 */
     NOT_OWNED,
     /** 政府账面不足以支付收购款。 */
-    TREASURY_EMPTY
+    TREASURY_EMPTY,
+    /** 柜台本轮不收这件物品（收购清单是每轮抽的 8 项）。 */
+    NOT_WANTED
 }

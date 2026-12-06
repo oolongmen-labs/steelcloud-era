@@ -27,6 +27,11 @@ public interface TradeCounter {
         return false;
     }
 
+    /** 本轮柜台愿意收购的物品清单（售货员每次补货重抽）；空表示什么也不收。 */
+    default java.util.List<Item> purchaseList() {
+        return java.util.List.of();
+    }
+
     /** 收购价（政府从玩家手里买）；没有收购能力的柜台返回 empty。 */
     default OptionalLong sellPrice(Item item) {
         return OptionalLong.empty();

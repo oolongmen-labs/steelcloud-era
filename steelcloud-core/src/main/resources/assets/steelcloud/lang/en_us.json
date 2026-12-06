@@ -51,5 +51,15 @@
   "steelcloud.trade.sell_done": "Sold %s x%s for %s",
   "steelcloud.trade.sell_hint": "Sneak-right-click a salesperson to sell the held item",
   "steelcloud.trade.price_table": "Price table v%s with %s entries",
-  "steelcloud.trade.sell_empty": "Nothing in hand to sell"
+  "steelcloud.trade.sell_empty": "Nothing in hand to sell",
+  "steelcloud.trade.buy_done": "Bought %s x%s for %s",
+  "steelcloud.trade.clerk_gone": "The salesperson is gone",
+  "steelcloud.trade.too_far": "Too far from the salesperson",
+  "steelcloud.trade.unknown_item": "Unknown item",
+  "gui.steelcloud-society.trade.title": "Counter",
+  "gui.steelcloud-society.trade.sell": "For sale (click to buy, Shift buys 8)",
+  "gui.steelcloud-society.trade.buy": "Buying (click to sell 1, Shift sells stack)",
+  "gui.steelcloud-society.trade.empty": "(nothing this round)",
+  "gui.steelcloud-society.trade.hint": "Left: sell on top, buy below",
+  "steelcloud.trade.not_wanted": "The counter is not buying this item this round"
 }

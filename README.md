@@ -104,11 +104,21 @@
 /steelcloud society debug know <itemId>             # 手动把一个物品标记为「已知」（测试补货 / 解锁）
 /steelcloud society unlock                          # 看定时解锁的候选数量
 /steelcloud society unlock force                    # 立刻抽一个候选解锁
+/steelcloud society unlock interval <ticks>         # 改定时解锁周期（写回配置）
 /steelcloud society debug sell [on|off]              # 打印补货时哪些物品进入了售卖列表
 /steelcloud society debug highlight [on|off]         # 只对自己生效：给售货员的工作方块/柜台罩附魔光泽
 ```
 
 ## 最近变更
+
+### 2026-12-06 售货员交易界面 + 收购清单 + 价格表补全
+
+- 右键售货员直接打开交易界面：左栏上方纵向排售卖（点买 1 / Shift 买 8），下方纵向排收购（点卖 1 / Shift 卖整组）；不再需要潜行右键。
+- 每个售货员实体每轮补货抽 **8 种售卖（`clerk.item_kinds`）+ 8 种收购（新增 `clerk.purchase_kinds`）**，收购只收清单内物品；两个清单都随实体 NBT 存档。
+- 收购价统一为买价的 **90%**（`buy × 90 / 100`，向下取整），改规则只需改代码常量；数据文件只填 `buy`。
+- 物价表补全：白名单 39 件逐件定价，并支持 `tag_prices`（原木 8 / 木板 4 / 羊毛 10 / 煤炭类 18 / 基础石 2 / 树苗 6）兜底整族价格；`prices.json` 升到 v1.1.0（49 项 + 6 组标签价）。
+- 定时解锁默认周期改为 **36000 tick**，新增 `/steelcloud society unlock interval <ticks>` 写回配置并立即生效。
+- 实测（开发服）：物价表 `49 项 + 6 组标签价`；`iron_ingot` 买 40 / 收 36，`oak_log` 8/7（标签价），`white_wool` 10/9；`unlock interval 5000` 写入后 `config` 立即显示 5000。
 
 ### 2026-12-06 社会：政府物价表 + 收购 + 定时解锁
 

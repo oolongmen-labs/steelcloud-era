@@ -37,6 +37,11 @@ public final class UnlockScheduler {
 
     private UnlockScheduler() {}
 
+    /** 管理员改周期后调用：从下一个 tick 重新计时。 */
+    public static void resetTimer() {
+        nextTick = -1L;
+    }
+
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(UnlockScheduler::tick);
     }

@@ -51,5 +51,15 @@
   "steelcloud.trade.sell_done": "已售出 %s ×%s，收入 %s",
   "steelcloud.trade.sell_hint": "潜行右键售货员可出售手持物品",
   "steelcloud.trade.price_table": "物价表版本 %s，共 %s 项",
-  "steelcloud.trade.sell_empty": "手里没有东西可以卖"
+  "steelcloud.trade.sell_empty": "手里没有东西可以卖",
+  "steelcloud.trade.buy_done": "已买入 %s ×%s，支出 %s",
+  "steelcloud.trade.clerk_gone": "售货员已经不在了",
+  "steelcloud.trade.too_far": "离售货员太远了",
+  "steelcloud.trade.unknown_item": "未知物品",
+  "gui.steelcloud-society.trade.title": "柜台交易",
+  "gui.steelcloud-society.trade.sell": "售卖（点击买入，Shift 买 8 件）",
+  "gui.steelcloud-society.trade.buy": "收购（点击卖出 1 件，Shift 卖整组）",
+  "gui.steelcloud-society.trade.empty": "（本轮没有）",
+  "gui.steelcloud-society.trade.hint": "左：上售卖、下收购",
+  "steelcloud.trade.not_wanted": "柜台本轮不收这件物品"
 }

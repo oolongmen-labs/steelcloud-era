@@ -23,6 +23,15 @@ public final class SocietyServerNet {
     private SocietyServerNet() {}
 
     public static void register() {
+        ServerPlayNetworking.registerGlobalReceiver(SocietyNet.TRADE_ACTION,
+                (server, player, handler, buf, responseSender) -> {
+                    int clerkId = buf.readVarInt();
+                    String itemId = buf.readString(128);
+                    int count = buf.readVarInt();
+                    boolean buyingFromClerk = buf.readBoolean();
+                    server.execute(() -> tradeAction(player, clerkId, itemId, count, buyingFromClerk));
+                });
+
         ServerPlayNetworking.registerGlobalReceiver(SocietyNet.COMPANY_CREATE,
                 (server, player, handler, buf, responseSender) -> {
                     String name = buf.readString(64);
@@ -39,6 +48,42 @@ public final class SocietyServerNet {
                     UUID id = buf.readUuid();
                     server.execute(() -> issueLicense(player, id));
                 });
+    }
+
+    /** 买卖都走与命令、GUI 同一条服务端路径；成功后回推最新货架，界面不用重开。 */
+    private static void tradeAction(ServerPlayerEntity player, int clerkId, String itemId,
+                                    int count, boolean buyingFromClerk) {
+        var entity = player.getServerWorld().getEntityById(clerkId);
+        if (!(entity instanceof com.steelcloud.society.entity.SalespersonEntity clerk)) {
+            SocietyNet.sendResult(player, false,
+                    net.minecraft.text.Text.translatable("steelcloud.trade.clerk_gone"));
+            return;
+        }
+        if (clerk.squaredDistanceTo(player) > 64.0D) {
+            SocietyNet.sendResult(player, false,
+                    net.minecraft.text.Text.translatable("steelcloud.trade.too_far"));
+            return;
+        }
+        var id = net.minecraft.util.Identifier.tryParse(itemId);
+        var item = id == null ? net.minecraft.item.Items.AIR
+                : net.minecraft.registry.Registries.ITEM.get(id);
+        if (item == net.minecraft.item.Items.AIR) {
+            SocietyNet.sendResult(player, false,
+                    net.minecraft.text.Text.translatable("steelcloud.trade.unknown_item"));
+            return;
+        }
+        var trade = SteelCloudServices.get(com.steelcloud.core.api.trade.TradeService.class);
+        var outcome = buyingFromClerk
+                ? trade.buy(player, clerk, item, Math.max(1, Math.min(count, 4096)))
+                : trade.sell(player, clerk, item, Math.max(1, Math.min(count, 4096)));
+        if (outcome.ok()) {
+            SocietyNet.sendResult(player, true, net.minecraft.text.Text.translatable(
+                    buyingFromClerk ? "steelcloud.trade.buy_done" : "steelcloud.trade.sell_done",
+                    item.getName(), outcome.count(), outcome.total()));
+        } else {
+            SocietyNet.sendResult(player, false, outcome.detail());
+        }
+        SocietyNet.sendOpenTrade(player, clerk);
     }
 
     private static List<SocietyNet.CompanyEntry> operableCompanies(ServerPlayerEntity player) {

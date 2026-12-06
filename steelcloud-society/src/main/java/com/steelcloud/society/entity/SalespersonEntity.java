@@ -58,6 +58,8 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
             DataTracker.registerData(SalespersonEntity.class, TrackedDataHandlerRegistry.BLOCK_POS);
 
     private final Map<Item, Integer> stock = new LinkedHashMap<>();
+    /** 本轮补货抽中的收购清单（政府按物价表收这些物品）。 */
+    private final java.util.List<Item> purchaseList = new java.util.ArrayList<>();
 
     private Phase phase = Phase.IDLE;
     private long restockEndTick;
@@ -109,25 +111,8 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
         if (!(player instanceof ServerPlayerEntity server)) {
             return ActionResult.PASS;
         }
-        var trade = SteelCloudServices.get(com.steelcloud.core.api.trade.TradeService.class);
-        // 潜行右键 = 把手里这一整组卖给柜台（政府按物价表 sell 价收购）
-        if (player.isSneaking()) {
-            var held = server.getMainHandStack();
-            if (held.isEmpty()) {
-                server.sendMessage(Text.translatable("steelcloud.trade.sell_empty"), true);
-                return ActionResult.SUCCESS;
-            }
-            var outcome = trade.sell(server, this, held.getItem(), held.getCount());
-            if (outcome.ok()) {
-                server.sendMessage(Text.translatable("steelcloud.trade.sell_done",
-                        held.getName(), outcome.count(), outcome.total()), true);
-            } else {
-                server.sendMessage(outcome.detail(), true);
-            }
-            return ActionResult.SUCCESS;
-        }
-        trade.sendShelf(server, this);
-        server.sendMessage(Text.translatable("steelcloud.trade.sell_hint"), false);
+        // 右键直接打开交易界面：左侧上方是售卖、下方是收购，买/卖都在同一屏
+        com.steelcloud.society.net.SocietyNet.sendOpenTrade(server, this);
         return ActionResult.SUCCESS;
     }
 
@@ -208,6 +193,19 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
     @Override
     public Map<Item, Integer> stock() {
         return stock;
+    }
+
+    @Override
+    public java.util.List<Item> purchaseList() {
+        return purchaseList;
+    }
+
+    /** 补货时整表替换收购清单。 */
+    public void setPurchaseList(java.util.List<Item> items) {
+        purchaseList.clear();
+        if (items != null) {
+            purchaseList.addAll(items);
+        }
     }
 
     @Override
@@ -293,6 +291,14 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
         nbt.put(SocietyIds.NBT_WORKSTATION, writeBinding(workstation, workstationBlock, workstationState));
         nbt.put(SocietyIds.NBT_COUNTER, writeBinding(counter, counterBlock, counterState));
 
+        NbtList purchase = new NbtList();
+        for (Item item : purchaseList) {
+            NbtCompound c = new NbtCompound();
+            c.putString("Item", Registries.ITEM.getId(item).toString());
+            purchase.add(c);
+        }
+        nbt.put("Purchase", purchase);
+
         NbtList stockList = new NbtList();
         for (Map.Entry<Item, Integer> e : stock.entrySet()) {
             NbtCompound c = new NbtCompound();
@@ -337,6 +343,19 @@ public class SalespersonEntity extends PathAwareEntity implements TradeCounter {
             Item item = Registries.ITEM.get(id);
             if (item != Items.AIR) {
                 stock.put(item, c.getInt("Count"));
+            }
+        }
+
+        purchaseList.clear();
+        NbtList purchase = nbt.getList("Purchase", NbtElement.COMPOUND_TYPE);
+        for (int i = 0; i < purchase.size(); i++) {
+            Identifier id = Identifier.tryParse(purchase.getCompound(i).getString("Item"));
+            if (id == null) {
+                continue;
+            }
+            Item item = Registries.ITEM.get(id);
+            if (item != Items.AIR) {
+                purchaseList.add(item);
             }
         }
 

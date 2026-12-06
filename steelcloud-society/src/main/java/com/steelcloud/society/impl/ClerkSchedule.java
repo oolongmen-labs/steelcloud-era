@@ -149,6 +149,7 @@ public final class ClerkSchedule {
         ItemKnowledgeService knowledge = SteelCloudServices.get(ItemKnowledgeService.class);
 
         List<Item> candidates = new ArrayList<>();
+        List<Item> purchaseCandidates = new ArrayList<>();
         int rejectedPolicy = 0;
         int rejectedUnknown = 0;
         int rejectedPrice = 0;
@@ -172,6 +173,13 @@ public final class ClerkSchedule {
                 continue;
             }
             candidates.add(item);
+            // 收购候选：同一个白名单，但要求柜台真的有收购价（政府 = 物价表 sell 价）
+            boolean buying = e.usesPriceTable() && priceTable != null
+                    ? priceTable.getSellPrice(new ItemStack(item)).isPresent()
+                    : e.sellPrice(item).isPresent();
+            if (buying) {
+                purchaseCandidates.add(item);
+            }
         }
         DebugFlags.logSell("补货候选 {} 项；拒绝：白名单 {} / 未解锁 {} / 无价 {}",
                 candidates.size(), rejectedPolicy, rejectedUnknown, rejectedPrice);
@@ -193,5 +201,16 @@ public final class ClerkSchedule {
             DebugFlags.logSell("上架 {} ×{}（售货员 {}）",
                     Registries.ITEM.getId(item), cfg.clerkStockPerItem, e.getUuid());
         }
+
+        // 收购清单：每轮补货重抽，数量和售卖种类可分别配置
+        e.setPurchaseList(List.of());
+        int buyKinds = Math.min(cfg.clerkPurchaseKinds, purchaseCandidates.size());
+        List<Item> picked = new ArrayList<>();
+        for (int i = 0; i < buyKinds; i++) {
+            int index = random.nextInt(purchaseCandidates.size());
+            picked.add(purchaseCandidates.remove(index));
+        }
+        e.setPurchaseList(picked);
+        DebugFlags.logSell("收购清单 {} 项（售货员 {}）", picked.size(), e.getUuid());
     }
 }

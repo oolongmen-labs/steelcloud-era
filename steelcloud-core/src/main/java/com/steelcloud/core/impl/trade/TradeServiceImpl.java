@@ -133,6 +133,13 @@ public class TradeServiceImpl implements TradeService {
             return new TradeOutcome(TradeStatus.NOT_ENOUGH_ITEMS, item, count, 0L, 0L,
                     Text.translatable("steelcloud.trade.qty.invalid"));
         }
+        // 收购清单：柜台每轮只收抽中的那些物品（空清单 = 政府柜台还没补货）
+        java.util.List<Item> wanted = counter.purchaseList();
+        boolean restricted = !wanted.isEmpty() || counter.usesPriceTable();
+        if (restricted && !wanted.contains(item)) {
+            return new TradeOutcome(TradeStatus.NOT_WANTED, item, count, 0L, 0L,
+                    Text.translatable("steelcloud.trade.not_wanted"));
+        }
         long price = sellPrice(counter, item);
         if (price <= 0L) {
             return new TradeOutcome(TradeStatus.NO_PRICE, item, count, 0L, 0L,
