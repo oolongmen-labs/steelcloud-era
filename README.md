@@ -118,7 +118,7 @@
   - `steelcloud:random_enchant_book_t2`（二阶，20–29，青碧）
   - `steelcloud:random_enchant_book_t3`（三阶，30–39，金橙，宝藏附魔开放，可出经验修补）
 - 右键按档位抽一个附魔等级，用附魔台同款 `EnchantmentHelper.generateEnchantments(..., treasureAllowed=true)` 生成候选并随机取一条写入附魔书；不消耗经验、无冷却。
-- 贴图以原版附魔书为骨架重映射配色 + 同色系问号，脚本 `tools/gen_random_enchant_book.py`（一次出三张 + 并排预览）。
+- 贴图以原版附魔书为骨架重映射配色 + 问号：一阶金问号、二阶浅青问号、三阶暖白问号加深棕描边（金底上深色问号辨识度太低，已改），脚本 `tools/gen_random_enchant_book.py`（一次出三张 + 并排预览）。
 - 创造栏三档各一个；**获取方式待定**，暂不加入合成与掉落表。
 - 实测（开发服）：三个 id 召唤后分别显示 `Tier I / II / III`，无新报错。
 

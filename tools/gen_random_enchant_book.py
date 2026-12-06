@@ -24,16 +24,20 @@ STYLES = {
         "ramp": ["#1B1029", "#2C1A40", "#42285C", "#5B3A79", "#7A5298", "#9E75B9", "#C6A6DB"],
         "mark": (224, 178, 69, 255),
         "mark_dark": (150, 110, 32, 255),
+        "outline": None,
     },
     2: {
         "ramp": ["#06201D", "#0D3530", "#155047", "#1F6E60", "#2E9080", "#4FB3A1", "#8FD8C9"],
         "mark": (198, 244, 232, 255),
         "mark_dark": (56, 122, 110, 255),
+        "outline": None,
     },
     3: {
         "ramp": ["#2A1B05", "#4A3007", "#6E4809", "#96670F", "#C08A18", "#E3B23C", "#F7DA8A"],
-        "mark": (90, 30, 20, 255),
+        # 金色封面上的深色问号对比不足，改成暖白字 + 深棕描边
+        "mark": (255, 247, 226, 255),
         "mark_dark": (58, 18, 12, 255),
+        "outline": (52, 16, 8, 255),
     },
 }
 QUESTION = [
@@ -96,14 +100,25 @@ def build(jar: str, tier: int = 1) -> Image.Image:
             cr, cg, cb = ramp_color(t, style["ramp"])
             dst[x, y] = (cr, cg, cb, a)
 
-    # 金色问号：画在封面偏中位置，先画暗金描边再画亮金
+    # 问号：画在封面偏中位置；需要描边的档位先扩一圈深色再盖本体
     ox, oy = 5, 4
-    for dy, row in enumerate(QUESTION):
-        for dx, ch in enumerate(row):
-            if ch == "#":
-                x, y = ox + dx, oy + dy
-                if dst[x, y][3] != 0:
-                    dst[x, y] = style["mark"]
+    glyph = [(ox + dx, oy + dy)
+             for dy, row in enumerate(QUESTION)
+             for dx, ch in enumerate(row) if ch == "#"]
+    if style["outline"] is not None:
+        for x, y in glyph:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    nx, ny = x + dx, y + dy
+                    if not (0 <= nx < 16 and 0 <= ny < 16):
+                        continue
+                    if (nx, ny) in glyph:
+                        continue
+                    if dst[nx, ny][3] != 0:
+                        dst[nx, ny] = style["outline"]
+    for x, y in glyph:
+        if dst[x, y][3] != 0:
+            dst[x, y] = style["mark"]
     # 右下角一块小金扣，强调“随机/等级”
     for x, y in [(11, 11), (12, 11), (11, 12)]:
         dst[x, y] = style["mark_dark"]
