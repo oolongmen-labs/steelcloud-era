@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud-industry:copper_water_pipe",
+    "steelcloud-industry:drive_shaft",
+    "steelcloud-industry:flywheel",
+    "steelcloud-industry:hydraulic_press",
+    "steelcloud-industry:steam_engine_core"
+  ]
+}

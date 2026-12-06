@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud-industry:mechanical_coupling"
+  ],
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:mod_loaded",
+      "modid": "create"
+    }
+  ]
+}

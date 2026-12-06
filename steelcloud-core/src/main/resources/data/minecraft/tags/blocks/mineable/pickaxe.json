@@ -5,10 +5,10 @@
     "steelcloud:deepslate_aluminum_ore",
     "steelcloud:aluminum_block",
     "steelcloud:aluminum_alloy_block",
-    "steelcloud-industry:copper_water_pipe",
-    "steelcloud-industry:drive_shaft",
-    "steelcloud-industry:flywheel",
-    "steelcloud-industry:steam_engine_core"
+    "steelcloud:scorched_steel_block",
+    "#steelcloud:blocks/pickaxe_industry",
+    "#steelcloud:blocks/pickaxe_industry_create",
+    "#steelcloud:blocks/pickaxe_survival"
   ],
   "fabric:load_conditions": [
     {

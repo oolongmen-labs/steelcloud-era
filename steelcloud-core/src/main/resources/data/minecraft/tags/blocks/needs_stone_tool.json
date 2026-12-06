@@ -4,7 +4,11 @@
     "steelcloud:aluminum_ore",
     "steelcloud:deepslate_aluminum_ore",
     "steelcloud:aluminum_block",
-    "steelcloud:aluminum_alloy_block"
+    "steelcloud:aluminum_alloy_block",
+    "steelcloud:scorched_steel_block",
+    "#steelcloud:blocks/stone_tool_industry",
+    "#steelcloud:blocks/stone_tool_industry_create",
+    "#steelcloud:blocks/stone_tool_survival"
   ],
   "fabric:load_conditions": [
     {
