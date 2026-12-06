@@ -98,6 +98,28 @@ policy.unregisterSource(new Identifier("yourmod", "tools"));
 
 要扩：改配置文件；要缩：从配置文件里删（内置条目用命令 remove 临时顶掉）。
 
+## 其它模组怎么加
+
+白名单（运行期）：
+
+```java
+SalePolicyService policy = SteelCloudServices.get(SalePolicyService.class);
+policy.registerSource(new Identifier("mymod", "materials"), 100,
+        stack -> stack.isOf(MyItems.ALLOY_INGOT));   // 谓词命中即视为白名单
+policy.addItem(new Identifier("mymod", "alloy_ingot"));  // 或直接加单个 id（不持久化）
+```
+
+物价（运行期补价，收购价自动按 90% 算）：
+
+```java
+PriceTableExtension prices = SteelCloudServices.get(PriceTableExtension.class);
+prices.addItemPrice(new Identifier("mymod", "alloy_ingot"), 120);
+prices.addTagPrice(TagKey.of(RegistryKeys.ITEM, new Identifier("mymod", "alloys")), 100);
+```
+
+整合包/服主不写代码时，改 `config/steelcloud-society-sale-whitelist.json` 加白名单、
+改 `data/steelcloud/prices.json`（数据包覆盖）加价即可。
+
 ## 收购侧
 
 - 每个售货员每轮补货从「白名单 + 有收购价（物价表 sell 价）」的候选里随机抽 `clerk.purchase_kinds`（默认 8）种作为收购清单，**只收清单内物品**。

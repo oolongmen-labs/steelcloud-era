@@ -3,6 +3,7 @@ package com.steelcloud.core.impl.economy;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steelcloud.core.api.economy.PriceTableExtension;
 import com.steelcloud.core.api.economy.PriceTableService;
 import com.steelcloud.core.impl.SteelCloudCore;
 import net.minecraft.item.Item;
@@ -38,7 +39,7 @@ import java.util.Set;
  * {@code tag_prices} 是物品标签的兜底价：表里没有单件条目时，按它所属的标签取价
  * （原木、木板、羊毛这类整族同价的物品不必逐件列）。
  */
-public class PriceTableServiceImpl implements PriceTableService {
+public class PriceTableServiceImpl implements PriceTableService, PriceTableExtension {
     private static final String RESOURCE = "/data/steelcloud/prices.json";
     /** 收购价 = 卖价 × 90%（向下取整）。 */
     private static final long SELL_PERCENT = 90L;
@@ -46,6 +47,9 @@ public class PriceTableServiceImpl implements PriceTableService {
     private final Map<Identifier, Long> buyPrices = new HashMap<>();
     private final Map<TagKey<Item>, Long> tagPrices = new HashMap<>();
     private final Set<Identifier> banned = new HashSet<>();
+    /** 其它模组运行期补的价：不随 reload 清空，且优先于数据文件。 */
+    private final Map<Identifier, Long> runtimeItemPrices = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<TagKey<Item>, Long> runtimeTagPrices = new java.util.concurrent.ConcurrentHashMap<>();
     private String version = "0.0.0";
 
     public PriceTableServiceImpl() {
@@ -142,19 +146,57 @@ public class PriceTableServiceImpl implements PriceTableService {
         return buyPrice(item) > 0L;
     }
 
+    @Override
+    public void addItemPrice(Identifier itemId, long buy) {
+        if (itemId == null) {
+            return;
+        }
+        if (buy <= 0L) {
+            runtimeItemPrices.remove(itemId);
+        } else {
+            runtimeItemPrices.put(itemId, buy);
+        }
+    }
+
+    @Override
+    public void addTagPrice(TagKey<Item> tag, long buy) {
+        if (tag == null) {
+            return;
+        }
+        if (buy <= 0L) {
+            runtimeTagPrices.remove(tag);
+        } else {
+            runtimeTagPrices.put(tag, buy);
+        }
+    }
+
+    @Override
+    public boolean removeItemPrice(Identifier itemId) {
+        return itemId != null && runtimeItemPrices.remove(itemId) != null;
+    }
+
     private long buyPrice(Item item) {
         Identifier id = Registries.ITEM.getId(item);
         if (banned.contains(id)) {
             return 0L;
         }
+        Long runtime = runtimeItemPrices.get(id);
+        if (runtime != null) {
+            return runtime;
+        }
         Long direct = buyPrices.get(id);
         if (direct != null) {
             return direct;
         }
-        if (tagPrices.isEmpty()) {
+        if (tagPrices.isEmpty() && runtimeTagPrices.isEmpty()) {
             return 0L;
         }
         var entry = item.getRegistryEntry();
+        for (Map.Entry<TagKey<Item>, Long> tag : runtimeTagPrices.entrySet()) {
+            if (entry.isIn(tag.getKey())) {
+                return tag.getValue();
+            }
+        }
         for (Map.Entry<TagKey<Item>, Long> tag : tagPrices.entrySet()) {
             if (entry.isIn(tag.getKey())) {
                 return tag.getValue();
