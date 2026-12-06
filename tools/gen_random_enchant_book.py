@@ -18,9 +18,24 @@ import zipfile
 
 from PIL import Image
 
-RAMP = ["#1B1029", "#2C1A40", "#42285C", "#5B3A79", "#7A5298", "#9E75B9", "#C6A6DB"]
-GOLD = (224, 178, 69, 255)
-GOLD_DARK = (150, 110, 32, 255)
+# 三档各一套色阶：一阶深紫、二阶青碧、三阶金橙；问号颜色与封面色形成对比。
+STYLES = {
+    1: {
+        "ramp": ["#1B1029", "#2C1A40", "#42285C", "#5B3A79", "#7A5298", "#9E75B9", "#C6A6DB"],
+        "mark": (224, 178, 69, 255),
+        "mark_dark": (150, 110, 32, 255),
+    },
+    2: {
+        "ramp": ["#06201D", "#0D3530", "#155047", "#1F6E60", "#2E9080", "#4FB3A1", "#8FD8C9"],
+        "mark": (198, 244, 232, 255),
+        "mark_dark": (56, 122, 110, 255),
+    },
+    3: {
+        "ramp": ["#2A1B05", "#4A3007", "#6E4809", "#96670F", "#C08A18", "#E3B23C", "#F7DA8A"],
+        "mark": (90, 30, 20, 255),
+        "mark_dark": (58, 18, 12, 255),
+    },
+}
 QUESTION = [
     ".###.",
     "#...#",
@@ -41,8 +56,8 @@ def lerp(a, b, t):
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
 
-def ramp_color(t):
-    cols = [hexc(c) for c in RAMP]
+def ramp_color(t, ramp):
+    cols = [hexc(c) for c in ramp]
     t = max(0.0, min(1.0, t))
     x = t * (len(cols) - 1)
     i = int(x)
@@ -60,7 +75,8 @@ def default_jar():
     return sorted(hits)[-1]
 
 
-def build(jar: str) -> Image.Image:
+def build(jar: str, tier: int = 1) -> Image.Image:
+    style = STYLES[tier]
     with zipfile.ZipFile(jar) as z:
         raw = z.read("assets/minecraft/textures/item/enchanted_book.png")
     src = Image.open(io.BytesIO(raw)).convert("RGBA")
@@ -77,7 +93,7 @@ def build(jar: str) -> Image.Image:
             t = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
             # 原版书偏亮，压暗一点更像深紫皮革
             t = t * 0.88
-            cr, cg, cb = ramp_color(t)
+            cr, cg, cb = ramp_color(t, style["ramp"])
             dst[x, y] = (cr, cg, cb, a)
 
     # 金色问号：画在封面偏中位置，先画暗金描边再画亮金
@@ -87,10 +103,10 @@ def build(jar: str) -> Image.Image:
             if ch == "#":
                 x, y = ox + dx, oy + dy
                 if dst[x, y][3] != 0:
-                    dst[x, y] = GOLD
+                    dst[x, y] = style["mark"]
     # 右下角一块小金扣，强调“随机/等级”
     for x, y in [(11, 11), (12, 11), (11, 12)]:
-        dst[x, y] = GOLD_DARK
+        dst[x, y] = style["mark_dark"]
     return out
 
 
@@ -100,16 +116,26 @@ def main():
     ap.add_argument("--preview", action="store_true")
     args = ap.parse_args()
 
-    img = build(args.jar)
-    out = os.path.join("steelcloud-survival", "src", "main", "resources", "assets",
-                       "steelcloud", "textures", "item", "random_enchant_book.png")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    img.save(out)
-    print("wrote", out)
+    tex_dir = os.path.join("steelcloud-survival", "src", "main", "resources", "assets",
+                           "steelcloud", "textures", "item")
+    os.makedirs(tex_dir, exist_ok=True)
+    images = {}
+    for tier, name in ((1, "random_enchant_book.png"),
+                       (2, "random_enchant_book_t2.png"),
+                       (3, "random_enchant_book_t3.png")):
+        img = build(args.jar, tier)
+        images[tier] = img
+        out = os.path.join(tex_dir, name)
+        img.save(out)
+        print("wrote", out)
     if args.preview:
-        prev = img.resize((16 * 10, 16 * 10), Image.NEAREST)
-        bg = Image.new("RGBA", prev.size, (24, 20, 30, 255))
-        bg.alpha_composite(prev)
+        gap = 8
+        cell = 16 * 10
+        width = cell * 3 + gap * 4
+        bg = Image.new("RGBA", (width, cell + gap * 2), (24, 20, 30, 255))
+        for i, tier in enumerate((1, 2, 3)):
+            prev = images[tier].resize((cell, cell), Image.NEAREST)
+            bg.alpha_composite(prev, (gap + i * (cell + gap), gap))
         p = "random_enchant_book_preview.png"
         bg.save(p)
         print("wrote", p)

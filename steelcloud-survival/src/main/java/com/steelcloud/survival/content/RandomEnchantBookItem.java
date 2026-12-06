@@ -7,7 +7,6 @@ import net.minecraft.item.EnchantedBookItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -29,38 +28,24 @@ import java.util.List;
  *   <li>三阶：30–39（经验修补落在这个区间，需要允许宝藏附魔）</li>
  * </ul>
  *
- * <p>等级不写死在物品 id 里，而是存在 NBT {@code Tier}（1–3），没有则按一阶处理；
- * 这样后续加掉落、合成或兑换时只要改 NBT。
+ * <p>三个品阶是三个独立物品 id，而不是一个 id + NBT：这样贴图、`/give`、战利品表都对得上，
+ * 也不存在“NBT 写了档位但模型没切”的问题。
  */
 public class RandomEnchantBookItem extends Item {
-    public static final String TIER_KEY = "Tier";
     public static final int MIN_TIER = 1;
     public static final int MAX_TIER = 3;
 
-    public RandomEnchantBookItem(Settings settings) {
+    private final int tier;
+
+    public RandomEnchantBookItem(int tier, Settings settings) {
         super(settings);
+        this.tier = Math.max(MIN_TIER, Math.min(MAX_TIER, tier));
     }
 
-    public static ItemStack withTier(ItemStack stack, int tier) {
-        int clamped = Math.max(MIN_TIER, Math.min(MAX_TIER, tier));
-        NbtCompound nbt = stack.getOrCreateNbt();
-        nbt.putInt(TIER_KEY, clamped);
-        return stack;
+    public int tier() {
+        return tier;
     }
 
-    public static ItemStack create(int tier) {
-        return withTier(new ItemStack(SteelCloudSurvivalItems.RANDOM_ENCHANT_BOOK), tier);
-    }
-
-    public static int tierOf(ItemStack stack) {
-        NbtCompound nbt = stack.getNbt();
-        if (nbt == null || !nbt.contains(TIER_KEY)) {
-            return MIN_TIER;
-        }
-        return Math.max(MIN_TIER, Math.min(MAX_TIER, nbt.getInt(TIER_KEY)));
-    }
-
-    /** 该品阶对应的附魔等级下限/上限（闭区间）。 */
     public static int minPower(int tier) {
         return switch (tier) {
             case 2 -> 20;
@@ -79,7 +64,8 @@ public class RandomEnchantBookItem extends Item {
 
     /** 用附魔台的算法随机一本书；允许宝藏附魔，所以三阶有可能出经验修补。 */
     public static ItemStack rollBook(Random random, int tier) {
-        int power = minPower(tier) + random.nextInt(maxPower(tier) - minPower(tier) + 1);
+        int clamped = Math.max(MIN_TIER, Math.min(MAX_TIER, tier));
+        int power = minPower(clamped) + random.nextInt(maxPower(clamped) - minPower(clamped) + 1);
         List<EnchantmentLevelEntry> candidates = EnchantmentHelper.generateEnchantments(
                 random, new ItemStack(Items.BOOK), power, true);
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
@@ -95,7 +81,6 @@ public class RandomEnchantBookItem extends Item {
         if (world.isClient) {
             return TypedActionResult.success(stack);
         }
-        int tier = tierOf(stack);
         ItemStack book = rollBook(world.getRandom(), tier);
         user.setStackInHand(hand, book);
         world.playSound(null, user.getBlockPos(), SoundEvents.ITEM_BOOK_PAGE_TURN,
@@ -104,13 +89,7 @@ public class RandomEnchantBookItem extends Item {
     }
 
     @Override
-    public String getTranslationKey(ItemStack stack) {
-        return "item.steelcloud.random_enchant_book.t" + tierOf(stack);
-    }
-
-    @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        int tier = tierOf(stack);
         tooltip.add(Text.translatable("item.steelcloud.random_enchant_book.tooltip.t" + tier)
                 .formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("item.steelcloud.random_enchant_book.tooltip.hint")

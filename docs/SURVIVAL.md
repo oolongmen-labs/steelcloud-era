@@ -51,34 +51,37 @@ Gradle 子项目 `steelcloud-survival`，模组 id `steelcloud-survival`，目�
 
 放置光源的时机很关键：mixin 注入在 `ServerPlayerInteractionManager#interactBlock` 的 **RETURN**，只有这次交互最终结果是 `PASS`（没有任何原版或其它模组操作接手）才放置，然后把结果改成 `SUCCESS`。所以箱子、按钮、工作台、瓶盖模组的「弹瓶盖」等操作都优先执行，不会被附魔抢走。只放相邻格、不替换被点击的方块，目标格不可替换时直接放弃。
 
-## 2.2 随机附魔书（`steelcloud:random_enchant_book`）
+## 2.2 随机附魔书（三档独立物品）
 
-一个物品 + NBT `Tier`（1–3），不是三个 id：这样以后加掉落、兑换、商店条目只改 NBT，不增注册项。
+三个品阶是三个独立 id，而不是「一个 id + NBT 档位」：贴图、`/give`、战利品表都能直接对上，也不会出现
+「NBT 写了档位但客户端模型没切」的错位。
 
-| 品阶 | `Tier` | 附魔等级区间 | 说明 |
+| 品阶 | 物品 id | 附魔等级区间 | 贴图 |
 |---|---|---|---|
-| 一阶 | 1（缺省） | 5–19 | 大致相当于生物自然装备上会出现的附魔等级 |
-| 二阶 | 2 | 20–29 | 开始出现高等级附魔 |
-| 三阶 | 3 | 30–39 | 允许宝藏附魔，经验修补落在这一档 |
+| 一阶 | `steelcloud:random_enchant_book` | 5–19 | 深紫皮革 `textures/item/random_enchant_book.png` |
+| 二阶 | `steelcloud:random_enchant_book_t2` | 20–29 | 青碧 `textures/item/random_enchant_book_t2.png` |
+| 三阶 | `steelcloud:random_enchant_book_t3` | 30–39 | 金橙 `textures/item/random_enchant_book_t3.png` |
 
+- 一阶区间大致相当于生物自然装备上会出现的附魔等级；三阶允许宝藏附魔，经验修补落在这一档。
 - 右键（`use`）时按品阶在区间内均匀抽一个「附魔等级」，用原版附魔台同样的算法
   `EnchantmentHelper.generateEnchantments(random, BOOK, power, true)` 生成候选，再等概率取一条写进附魔书
   （`EnchantedBookItem.addEnchantment`）。`treasureAllowed = true` 是三阶能出经验修补的前提。
-- 物品本身永远只是「随机附魔书」，转换后原物品消失、手上直接变成生成的那本附魔书；无冷却、不消耗经验。
-- 名称按品阶走 `getTranslationKey(ItemStack)`：`item.steelcloud.random_enchant_book.t1/t2/t3`；tooltip 显示对应区间与提示。
-- 贴图 `assets/steelcloud/textures/item/random_enchant_book.png`：以原版附魔书为骨架重映射为深紫皮革色 + 金色问号，生成脚本 `tools/gen_random_enchant_book.py`。
-- 创造栏：三档各放一个（`Tier` 已写好）。
-- **获取方式待定**：暂不做合成、掉落表或战利品注入，等后续再定。
+- 转换后原物品消失、手上直接变成生成的那本附魔书；无冷却、不消耗经验。
+- 三张贴图都以原版附魔书为骨架重映射色阶，再叠一个同色系对比色的问号；生成脚本 `tools/gen_random_enchant_book.py`
+  （一次出三张，`--preview` 额外输出并排预览图 `random_enchant_book_preview.png`）。
+- 创造栏三档各一个；**获取方式待定**，暂不做合成、掉落表或战利品注入。
 
 服务端等效验证（无玩家也能跑）：
 
 ```mcfunction
-summon minecraft:item 0 -59 0 {Item:{id:"steelcloud:random_enchant_book",Count:1b,tag:{Tier:3}},Tags:["bookitem"]}
-data get entity @e[tag=bookitem,limit=1] Item
-# 返回 Random Enchanted Book (Tier III) … {Tier: 3}；去掉 tag 则显示 Tier I；Tier 超出 1–3 读取时按边界钳制
+summon minecraft:item 0 -59 0 {Item:{id:"steelcloud:random_enchant_book",Count:1b}}
+summon minecraft:item 0 -59 1 {Item:{id:"steelcloud:random_enchant_book_t2",Count:1b}}
+summon minecraft:item 0 -59 2 {Item:{id:"steelcloud:random_enchant_book_t3",Count:1b}}
+data get entity @e[type=item,limit=1,sort=nearest] Item
+# 分别返回 Tier I / Tier II / Tier III
 ```
 
-> 生成附魔书这一步需要玩家右键，服务端无玩家时无法触发；`Tier` 越界只在读取时钳制，原始 NBT 不主动改写。
+> 生成附魔书这一步需要玩家右键，服务端无玩家时无法触发。
 
 ## 3. 已裁定的文档冲突
 

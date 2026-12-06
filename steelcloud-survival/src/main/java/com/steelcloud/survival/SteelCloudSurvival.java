@@ -34,9 +34,9 @@ public class SteelCloudSurvival implements ModInitializer {
             entries.add(BambooMaterials.BAMBOO_FIBER);
             entries.add(BambooMaterials.BAMBOO_ALLOY_INGOT);
             entries.add(BambooMaterials.BAMBOO_ALLOY_BLOCK);
-            entries.add(RandomEnchantBookItem.create(1));
-            entries.add(RandomEnchantBookItem.create(2));
-            entries.add(RandomEnchantBookItem.create(3));
+            entries.add(SteelCloudSurvivalItems.RANDOM_ENCHANT_BOOK);
+            entries.add(SteelCloudSurvivalItems.RANDOM_ENCHANT_BOOK_T2);
+            entries.add(SteelCloudSurvivalItems.RANDOM_ENCHANT_BOOK_T3);
 
             // 盔甲与防护服
             ArmorItems.addToGroup(entries);

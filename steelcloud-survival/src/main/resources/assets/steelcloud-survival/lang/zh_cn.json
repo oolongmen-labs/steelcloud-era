@@ -21,12 +21,11 @@
   "item.steelcloud.protection_suit": "普通防护服",
   "item.steelcloud.scorched_suit": "烧钢防护服",
   "enchantment.steelcloud.radiance": "光辉",
-  "item.steelcloud.random_enchant_book": "随机附魔书",
-  "item.steelcloud.random_enchant_book.t1": "随机附魔书 · 一阶",
-  "item.steelcloud.random_enchant_book.t2": "随机附魔书 · 二阶",
-  "item.steelcloud.random_enchant_book.t3": "随机附魔书 · 三阶",
+  "item.steelcloud.random_enchant_book": "随机附魔书 · 一阶",
   "item.steelcloud.random_enchant_book.tooltip.t1": "右键使用：随机一本附魔等级 5–19 的附魔书",
   "item.steelcloud.random_enchant_book.tooltip.t2": "右键使用：随机一本附魔等级 20–29 的附魔书",
   "item.steelcloud.random_enchant_book.tooltip.t3": "右键使用：随机一本附魔等级 30–39 的附魔书（可出经验修补）",
-  "item.steelcloud.random_enchant_book.tooltip.hint": "附魔等级越高，出来的附魔越强"
+  "item.steelcloud.random_enchant_book.tooltip.hint": "附魔等级越高，出来的附魔越强",
+  "item.steelcloud.random_enchant_book_t2": "随机附魔书 · 二阶",
+  "item.steelcloud.random_enchant_book_t3": "随机附魔书 · 三阶"
 }

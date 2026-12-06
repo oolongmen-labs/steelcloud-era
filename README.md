@@ -113,20 +113,14 @@
 
 ### 2026-12-06 生存：随机附魔书
 
-- 新增 `steelcloud:random_enchant_book`（随机附魔书），单物品 + NBT `Tier` 三档：一阶 5–19、二阶 20–29、三阶 30–39（宝藏附魔开放，经验修补在三阶）。
-- 右键按品阶抽一个附魔等级，用附魔台同款 `EnchantmentHelper.generateEnchantments(..., treasureAllowed=true)` 生成候选并随机取一条写入附魔书；不消耗经验、无冷却。
-- 名称随品阶变化（一/二/三阶），tooltip 标明区间；深紫皮革 + 金色问号贴图，脚本 `tools/gen_random_enchant_book.py`。
+- 新增三档随机附魔书（三个独立 id，贴图直接对应，避免 NBT 档位与模型错位）：
+  - `steelcloud:random_enchant_book`（一阶，附魔等级 5–19，深紫）
+  - `steelcloud:random_enchant_book_t2`（二阶，20–29，青碧）
+  - `steelcloud:random_enchant_book_t3`（三阶，30–39，金橙，宝藏附魔开放，可出经验修补）
+- 右键按档位抽一个附魔等级，用附魔台同款 `EnchantmentHelper.generateEnchantments(..., treasureAllowed=true)` 生成候选并随机取一条写入附魔书；不消耗经验、无冷却。
+- 贴图以原版附魔书为骨架重映射配色 + 同色系问号，脚本 `tools/gen_random_enchant_book.py`（一次出三张 + 并排预览）。
 - 创造栏三档各一个；**获取方式待定**，暂不加入合成与掉落表。
-- 实测（开发服）：`summon … random_enchant_book {Tier:3}` 后 `/data get` 显示 `Random Enchanted Book (Tier III)`，缺省 `Tier` 显示 Tier I，`Tier:99` 读取钳制为 Tier III。
-
-### 2026-12-06 生存：附魔「光辉」
-
-- 新增 `steelcloud:radiance`（光辉），剑专属、单级、稀有度 RARE，可正常出现在附魔台与附魔书里；与经验修补互斥（双向拦截，实测「先经验修补再加光辉」也会被拒）。
-- 手持时持续夜视（已有更长夜视则不动），离开手后自然消退。
-- 对空气右键放置亮度 15 的 `minecraft:light`，消耗 1 点耐久；mixin 挂在 `interactBlock` 的 RETURN，只有交互结果为 `PASS`（没人接手）才放置，箱子/按钮/瓶盖模组的弹瓶盖等操作优先。
-- 击杀发光鱿鱼回 6 点耐久，击杀烈焰人回 24 点，修复不超过耐久上限。
-- 生存模块新增 `steelcloud-survival.mixins.json`（此前没有 mixin）。
-- 实测（开发服）：`enchant … steelcloud:radiance` 成功写入 `Enchantments`；对已带 Mending 的剑再加光辉被拒；反向同样被拒；服务端启动无 mixin 报错。
+- 实测（开发服）：三个 id 召唤后分别显示 `Tier I / II / III`，无新报错。
 
 ### 2026-12-06 各子模块自己登记政府交易条目
 
