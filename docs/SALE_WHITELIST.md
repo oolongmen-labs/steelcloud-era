@@ -122,5 +122,6 @@ prices.addTagPrice(TagKey.of(RegistryKeys.ITEM, new Identifier("mymod", "alloys"
 
 ## 收购侧
 
+- 白名单现有 83 件（含 8 件「只收不卖」的工业产物）。
 - 每个售货员每轮补货从「白名单 + 有收购价（物价表 sell 价）」的候选里随机抽 `clerk.purchase_kinds`（默认 8）种作为收购清单，**只收清单内物品**。
 - 收购价固定为买价的 90%（向下取整）。

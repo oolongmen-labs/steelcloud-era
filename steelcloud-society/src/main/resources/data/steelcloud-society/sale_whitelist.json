@@ -75,7 +75,15 @@
     "minecraft:bone",
     "minecraft:feather",
     "minecraft:ink_sac",
-    "minecraft:clay"
+    "minecraft:clay",
+    "steelcloud:steel_ingot",
+    "steelcloud:steel_plate",
+    "steelcloud:steel_bearing",
+    "steelcloud:copper_plate",
+    "steelcloud:iron_plate",
+    "steelcloud:scorched_steel_ingot",
+    "steelcloud:scorched_steel_plate",
+    "steelcloud:hardened_copper_mesh"
   ],
   "tags": [
     "minecraft:logs",

@@ -50,9 +50,7 @@ public final class SocietyConfig {
     /** 市场均价窗口（保留最近多少笔成交）。 */
     public final int marketWindow;
     /** 村民基准价换算：1 绿宝石 = 多少 CHB。 */
-    public final int chbPerEmerald;
     /** 找村民报价的扫描半径（方块）。 */
-    public final int villagerScanRadius;
 
     /** 调试：把「物品进入售卖列表」的过程打到日志（/steelcloud society debug sell 可运行时切换）。 */
     public final boolean debugSellList;
@@ -69,6 +67,10 @@ public final class SocietyConfig {
 
     /** 定时解锁：是否开启、每隔多少 tick 随机放出一个「对进度影响不大」的物品。 */
     public final int clerkPurchaseKinds;
+
+    /** 政府每日清晨的随机拨款区间（彩虹币）。 */
+    public final int treasuryIncomeMin;
+    public final int treasuryIncomeMax;
 
     public final boolean unlockEnabled;
     public final long unlockIntervalTicks;
@@ -91,8 +93,6 @@ public final class SocietyConfig {
         this.grantNoteCount = (int) readLong(p, "grant.note_count", 50L);
 
         this.marketWindow = (int) readLong(p, "market.window", 10L);
-        this.chbPerEmerald = (int) readLong(p, "market.chb_per_emerald", 10L);
-        this.villagerScanRadius = (int) readLong(p, "market.villager_scan_radius", 128L);
 
         this.debugSellList = Boolean.parseBoolean(p.getProperty("debug.sell_list", "false"));
 
@@ -105,6 +105,9 @@ public final class SocietyConfig {
         this.economyDailySaleLimit = readLong(p, "economy.daily_sale_limit", 0L);
 
         this.clerkPurchaseKinds = (int) readLong(p, "clerk.purchase_kinds", 8L);
+
+        this.treasuryIncomeMin = (int) readLong(p, "treasury.daily_income_min", 1L);
+        this.treasuryIncomeMax = (int) readLong(p, "treasury.daily_income_max", 200L);
 
         this.unlockEnabled = Boolean.parseBoolean(p.getProperty("unlock.enabled", "true"));
         this.unlockIntervalTicks = Math.max(200L, readLong(p, "unlock.interval_ticks", 36000L));
@@ -179,13 +182,13 @@ public final class SocietyConfig {
         out.add("grant.note_value=" + grantNoteValue);
         out.add("grant.note_count=" + grantNoteCount);
         out.add("market.window=" + marketWindow);
-        out.add("market.chb_per_emerald=" + chbPerEmerald);
-        out.add("market.villager_scan_radius=" + villagerScanRadius);
         out.add("debug.sell_list=" + debugSellList);
         out.add("society.day_length_ticks=" + dayLengthTicks);
         out.add("sale.whitelist_config_file=" + saleWhitelistConfigFile);
         out.add("economy.daily_purchase_limit=" + economyDailyPurchaseLimit);
         out.add("economy.daily_sale_limit=" + economyDailySaleLimit);
+        out.add("treasury.daily_income_min=" + treasuryIncomeMin);
+        out.add("treasury.daily_income_max=" + treasuryIncomeMax);
         out.add("unlock.enabled=" + unlockEnabled);
         out.add("unlock.interval_ticks=" + unlockIntervalTicks);
         return out;
@@ -229,13 +232,13 @@ public final class SocietyConfig {
         p.setProperty("grant.note_value", "100");
         p.setProperty("grant.note_count", "50");
         p.setProperty("market.window", "10");
-        p.setProperty("market.chb_per_emerald", "10");
-        p.setProperty("market.villager_scan_radius", "128");
         p.setProperty("debug.sell_list", "false");
         p.setProperty("society.day_length_ticks", "24000");
         p.setProperty("sale.whitelist_config_file", "steelcloud-society-sale-whitelist.json");
         p.setProperty("economy.daily_purchase_limit", "0");
         p.setProperty("economy.daily_sale_limit", "0");
+        p.setProperty("treasury.daily_income_min", "1");
+        p.setProperty("treasury.daily_income_max", "200");
         p.setProperty("unlock.enabled", "true");
         p.setProperty("unlock.interval_ticks", "36000");
     }

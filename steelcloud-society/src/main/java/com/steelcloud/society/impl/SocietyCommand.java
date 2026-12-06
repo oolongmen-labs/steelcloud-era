@@ -100,12 +100,16 @@ public final class SocietyCommand {
                                 return 0;
                             }
                             var stack = new net.minecraft.item.ItemStack(item);
-                            long buy = table.getBuyPrice(stack).orElse(0L);
-                            long sell = table.getSellPrice(stack).orElse(0L);
+                            var buyOpt = table.getBuyPrice(stack);
+                            var sellOpt = table.getSellPrice(stack);
+                            String buyText = buyOpt.isPresent() ? Long.toString(buyOpt.getAsLong()) : "不卖";
+                            String sellText = sellOpt.isPresent() ? Long.toString(sellOpt.getAsLong()) : "不收";
                             ctx.getSource().sendFeedback(() -> bi(
-                                    Registries.ITEM.getId(item) + "：买价 " + buy + " / 收购价 " + sell
+                                    Registries.ITEM.getId(item) + "：政府卖价 " + buyText
+                                            + " / 收购价 " + sellText
                                             + "（表 v" + table.getTableVersion() + "）",
-                                    Registries.ITEM.getId(item) + ": buy " + buy + " / sell " + sell
+                                    Registries.ITEM.getId(item) + ": gov sells " + buyText
+                                            + " / buys " + sellText
                                             + " (table v" + table.getTableVersion() + ")"), false);
                             return 1;
                         })));

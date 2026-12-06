@@ -45,6 +45,8 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
     private static final long SELL_PERCENT = 90L;
 
     private final Map<Identifier, Long> buyPrices = new HashMap<>();
+    /** 显式收购价覆盖：>0 生效，-1 表示「只卖不收」（数据里写 sell=-1）。 */
+    private final Map<Identifier, Long> sellOverrides = new HashMap<>();
     private final Map<TagKey<Item>, Long> tagPrices = new HashMap<>();
     private final Set<Identifier> banned = new HashSet<>();
     /** 其它模组运行期补的价：不随 reload 清空，且优先于数据文件。 */
@@ -79,6 +81,9 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
                 if (buy > 0L) {
                     buyPrices.put(id, buy);
                 }
+                if (obj.has("sell")) {
+                    sellOverrides.put(id, obj.get("sell").getAsLong());
+                }
             }
             JsonObject tags = root.has("tag_prices") ? root.getAsJsonObject("tag_prices") : new JsonObject();
             for (Map.Entry<String, JsonElement> entry : tags.entrySet()) {
@@ -99,8 +104,9 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
                     }
                 }
             }
-            SteelCloudCore.LOGGER.info("物价表已加载：{} 项 + {} 组标签价 / 禁售 {} 项（v{}，收购价=卖价×{}%）",
-                    buyPrices.size(), tagPrices.size(), banned.size(), version, SELL_PERCENT);
+            SteelCloudCore.LOGGER.info("物价表已加载：{} 项 + {} 组标签价 + {} 项显式收购价 / 禁售 {} 项（v{}，默认收购价=卖价×{}%）",
+                    buyPrices.size(), tagPrices.size(), sellOverrides.size(), banned.size(), version,
+                    SELL_PERCENT);
         } catch (Exception e) {
             SteelCloudCore.LOGGER.warn("读取物价表失败：{}", e.toString());
         }
@@ -120,7 +126,12 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
         if (stack == null || stack.isEmpty()) {
             return OptionalLong.empty();
         }
-        long buy = buyPrice(stack.getItem());
+        Item item = stack.getItem();
+        Long override = sellOverrides.get(Registries.ITEM.getId(item));
+        if (override != null) {
+            return override > 0L ? OptionalLong.of(override) : OptionalLong.empty();
+        }
+        long buy = buyPrice(item);
         if (buy <= 0L) {
             return OptionalLong.empty();
         }
@@ -133,7 +144,7 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
         if (stack == null || stack.isEmpty()) {
             return false;
         }
-        return buyPrice(stack.getItem()) > 0L;
+        return getBuyPrice(stack).isPresent() || getSellPrice(stack).isPresent();
     }
 
     @Override

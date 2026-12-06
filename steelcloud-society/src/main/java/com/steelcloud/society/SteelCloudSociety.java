@@ -15,6 +15,7 @@ import com.steelcloud.society.impl.CompanyServiceImpl;
 import com.steelcloud.society.impl.FirstJoinGrant;
 import com.steelcloud.society.impl.ItemKnowledgeServiceImpl;
 import com.steelcloud.society.impl.ItemOwnershipServiceImpl;
+import com.steelcloud.society.impl.TreasuryIncome;
 import com.steelcloud.society.impl.UnlockScheduler;
 import com.steelcloud.society.impl.KnowledgeSampler;
 import com.steelcloud.society.impl.MarketPriceServiceImpl;
@@ -57,6 +58,7 @@ public class SteelCloudSociety implements ModInitializer {
         FirstJoinGrant.register();
         KnowledgeSampler.register();
         UnlockScheduler.register();
+        TreasuryIncome.register();
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             SocietyRuntime.setServer(server);

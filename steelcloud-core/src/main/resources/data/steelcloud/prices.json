@@ -1,11 +1,23 @@
 {
-  "version": "1.2.0",
-  "_comment": "政府物价表。只写买价 buy（政府卖给玩家），收购价自动按 buy×90% 计算。tag_prices 是整族兜底价。",
+  "version": "2.0.0",
+  "_comment": "政府物价表。buy = 政府卖价（-1 表示只收不卖）；sell = 收购价，缺省按 buy×90% 计算，写 -1 表示只卖不收。绿宝石/辉夜石/彩虹币分属不同货币体系，互不兑换，故不在表内。",
   "items": {
     "minecraft:cobblestone": {
       "buy": 2
     },
     "minecraft:stone": {
+      "buy": 2
+    },
+    "minecraft:dirt": {
+      "buy": 2
+    },
+    "minecraft:sand": {
+      "buy": 2
+    },
+    "minecraft:gravel": {
+      "buy": 2
+    },
+    "minecraft:tuff": {
       "buy": 2
     },
     "minecraft:granite": {
@@ -17,74 +29,116 @@
     "minecraft:andesite": {
       "buy": 3
     },
-    "minecraft:dirt": {
-      "buy": 2
-    },
-    "minecraft:grass_block": {
-      "buy": 2
-    },
-    "minecraft:sand": {
-      "buy": 2
-    },
-    "minecraft:red_sand": {
+    "minecraft:deepslate": {
       "buy": 3
     },
-    "minecraft:gravel": {
+    "minecraft:cobbled_deepslate": {
+      "buy": 3
+    },
+    "minecraft:basalt": {
+      "buy": 3
+    },
+    "minecraft:calcite": {
+      "buy": 4
+    },
+    "minecraft:mossy_cobblestone": {
+      "buy": 4
+    },
+    "minecraft:smooth_stone": {
+      "buy": 5
+    },
+    "minecraft:polished_andesite": {
+      "buy": 6
+    },
+    "minecraft:polished_granite": {
+      "buy": 6
+    },
+    "minecraft:polished_diorite": {
+      "buy": 6
+    },
+    "minecraft:stone_bricks": {
+      "buy": 8
+    },
+    "minecraft:mossy_stone_bricks": {
+      "buy": 9
+    },
+    "minecraft:chiseled_stone_bricks": {
+      "buy": 9
+    },
+    "minecraft:sandstone": {
+      "buy": 8
+    },
+    "minecraft:red_sandstone": {
+      "buy": 12
+    },
+    "minecraft:mud_bricks": {
+      "buy": 9
+    },
+    "minecraft:packed_mud": {
+      "buy": 7
+    },
+    "minecraft:moss_block": {
+      "buy": 8
+    },
+    "minecraft:glass": {
+      "buy": 5
+    },
+    "minecraft:glass_pane": {
       "buy": 2
     },
     "minecraft:clay_ball": {
       "buy": 3
     },
-    "minecraft:glass": {
-      "buy": 8
-    },
-    "minecraft:glass_pane": {
-      "buy": 4
+    "minecraft:clay": {
+      "buy": 12
     },
     "minecraft:brick": {
-      "buy": 10
+      "buy": 15
+    },
+    "minecraft:coal": {
+      "buy": 24
+    },
+    "minecraft:charcoal": {
+      "buy": 20
+    },
+    "minecraft:coal_block": {
+      "buy": 216
+    },
+    "minecraft:copper_ingot": {
+      "buy": 18
+    },
+    "minecraft:iron_ingot": {
+      "buy": 36
     },
     "minecraft:torch": {
-      "buy": 4
-    },
-    "minecraft:lantern": {
-      "buy": 12
-    },
-    "minecraft:ladder": {
       "buy": 6
     },
+    "minecraft:lantern": {
+      "buy": 38
+    },
+    "minecraft:ladder": {
+      "buy": 9
+    },
     "minecraft:chest": {
-      "buy": 12
+      "buy": 18
     },
     "minecraft:barrel": {
-      "buy": 12
+      "buy": 14
     },
     "minecraft:crafting_table": {
       "buy": 8
     },
     "minecraft:furnace": {
-      "buy": 12
-    },
-    "minecraft:stonecutter": {
-      "buy": 20
-    },
-    "minecraft:coal": {
-      "buy": 20
-    },
-    "minecraft:charcoal": {
       "buy": 16
     },
-    "minecraft:coal_block": {
-      "buy": 180
+    "minecraft:stonecutter": {
+      "buy": 42
     },
-    "minecraft:copper_ingot": {
-      "buy": 24
-    },
-    "minecraft:iron_ingot": {
-      "buy": 40
+    "minecraft:bucket": {
+      "buy": 108
     },
     "minecraft:bread": {
-      "buy": 10
+      "buy": 18
     },
     "minecraft:apple": {
       "buy": 8
@@ -96,7 +150,7 @@
       "buy": 6
     },
     "minecraft:baked_potato": {
-      "buy": 10
+      "buy": 9
     },
     "minecraft:wheat": {
       "buy": 6
@@ -105,115 +159,19 @@
       "buy": 2
     },
     "minecraft:sugar": {
-      "buy": 6
+      "buy": 2
     },
     "minecraft:paper": {
-      "buy": 8
+      "buy": 6
     },
     "minecraft:book": {
-      "buy": 20
+      "buy": 30
     },
     "minecraft:egg": {
       "buy": 6
     },
-    "minecraft:bucket": {
-      "buy": 40
-    },
-    "minecraft:diamond": {
-      "buy": 900
-    },
-    "minecraft:emerald": {
-      "buy": 400
-    },
-    "minecraft:lapis_lazuli": {
-      "buy": 60
-    },
-    "steelcloud:steel_ingot": {
-      "buy": 160
-    },
-    "steelcloud:steel_plate": {
-      "buy": 96
-    },
-    "steelcloud:steel_bearing": {
-      "buy": 220
-    },
-    "steelcloud:scorched_steel_ingot": {
-      "buy": 320
-    },
-    "steelcloud:scorched_steel_plate": {
-      "buy": 192
-    },
-    "steelcloud:hardened_copper_mesh": {
-      "buy": 240
-    },
-    "steelcloud:glorynight_stone": {
-      "buy": 600
-    },
-    "minecraft:stone_bricks": {
-      "buy": 4
-    },
-    "minecraft:mossy_cobblestone": {
-      "buy": 3
-    },
-    "minecraft:polished_andesite": {
-      "buy": 4
-    },
-    "minecraft:polished_granite": {
-      "buy": 4
-    },
-    "minecraft:polished_diorite": {
-      "buy": 4
-    },
-    "minecraft:deepslate": {
-      "buy": 3
-    },
-    "minecraft:cobbled_deepslate": {
-      "buy": 3
-    },
-    "minecraft:tuff": {
-      "buy": 2
-    },
-    "minecraft:calcite": {
-      "buy": 3
-    },
-    "minecraft:basalt": {
-      "buy": 3
-    },
-    "minecraft:smooth_stone": {
-      "buy": 3
-    },
-    "minecraft:sandstone": {
-      "buy": 4
-    },
-    "minecraft:red_sandstone": {
-      "buy": 5
-    },
-    "minecraft:mud_bricks": {
-      "buy": 6
-    },
-    "minecraft:packed_mud": {
-      "buy": 3
-    },
-    "minecraft:moss_block": {
-      "buy": 5
-    },
     "minecraft:hay_block": {
-      "buy": 12
-    },
-    "minecraft:dried_kelp_block": {
-      "buy": 12
-    },
-    "minecraft:bamboo": {
-      "buy": 2
-    },
-    "minecraft:sugar_cane": {
-      "buy": 2
-    },
-    "minecraft:kelp": {
-      "buy": 2
-    },
-    "minecraft:dried_kelp": {
-      "buy": 2
+      "buy": 54
     },
     "minecraft:pumpkin": {
       "buy": 8
@@ -222,7 +180,7 @@
       "buy": 2
     },
     "minecraft:cookie": {
-      "buy": 4
+      "buy": 2
     },
     "minecraft:beetroot": {
       "buy": 5
@@ -232,6 +190,21 @@
     },
     "minecraft:glow_berries": {
       "buy": 6
+    },
+    "minecraft:sugar_cane": {
+      "buy": 2
+    },
+    "minecraft:bamboo": {
+      "buy": 2
+    },
+    "minecraft:kelp": {
+      "buy": 2
+    },
+    "minecraft:dried_kelp": {
+      "buy": 5
+    },
+    "minecraft:dried_kelp_block": {
+      "buy": 45
     },
     "minecraft:honeycomb": {
       "buy": 12
@@ -254,49 +227,72 @@
     "minecraft:ink_sac": {
       "buy": 8
     },
-    "minecraft:clay": {
-      "buy": 10
+    "minecraft:diamond": {
+      "buy": 900
     },
-    "minecraft:smooth_stone_slab": {
-      "buy": 3
+    "minecraft:lapis_lazuli": {
+      "buy": 60
     },
-    "minecraft:stone_brick_slab": {
-      "buy": 3
+    "steelcloud:steel_ingot": {
+      "buy": -1,
+      "sell": 45
     },
-    "minecraft:mossy_stone_bricks": {
-      "buy": 5
+    "steelcloud:steel_plate": {
+      "buy": -1,
+      "sell": 52
     },
-    "minecraft:chiseled_stone_bricks": {
-      "buy": 6
+    "steelcloud:steel_bearing": {
+      "buy": -1,
+      "sell": 260
+    },
+    "steelcloud:copper_plate": {
+      "buy": -1,
+      "sell": 22
+    },
+    "steelcloud:iron_plate": {
+      "buy": -1,
+      "sell": 44
+    },
+    "steelcloud:scorched_steel_ingot": {
+      "buy": -1,
+      "sell": 120
+    },
+    "steelcloud:scorched_steel_plate": {
+      "buy": -1,
+      "sell": 128
+    },
+    "steelcloud:hardened_copper_mesh": {
+      "buy": -1,
+      "sell": 48
     }
   },
   "tag_prices": {
     "minecraft:logs": {
-      "buy": 8
-    },
-    "minecraft:planks": {
-      "buy": 4
-    },
-    "minecraft:wool": {
-      "buy": 10
-    },
-    "minecraft:coals": {
-      "buy": 18
-    },
-    "minecraft:base_stone_overworld": {
-      "buy": 2
-    },
-    "minecraft:saplings": {
       "buy": 6
     },
+    "minecraft:planks": {
+      "buy": 2
+    },
     "minecraft:wooden_stairs": {
-      "buy": 5
+      "buy": 4
     },
     "minecraft:wooden_slabs": {
       "buy": 3
     },
-    "minecraft:stone_bricks": {
+    "minecraft:saplings": {
       "buy": 4
+    },
+    "minecraft:wool": {
+      "buy": 12
+    },
+    "minecraft:coals": {
+      "buy": 24
+    },
+    "minecraft:base_stone_overworld": {
+      "buy": 2
+    },
+    "minecraft:stone_bricks": {
+      "buy": 8
     },
     "minecraft:terracotta": {
       "buy": 6
