@@ -21,6 +21,7 @@ public class SteelCloudIndustry implements ModInitializer {
     @Override
     public void onInitialize() {
         IndustryContent.register();
+        com.steelcloud.industry.content.IndustryTradeEntries.register();
         com.steelcloud.industry.content.IndustryRecipes.register();
         IndustryCommand.register();
         com.steelcloud.industry.net.IndustryProbe.registerServer();

@@ -81,6 +81,8 @@ public final class SteelCloudMaterials {
         boolean metals = needsAnyModule(MATERIAL_CONSUMERS);
         if (metals) {
             registerMetals();
+            // 铝系交给政府柜台（社会模块装着才会真正生效）
+            MaterialTradeEntries.register();
         }
 
         MATERIALS_GROUP = FabricItemGroup.builder()

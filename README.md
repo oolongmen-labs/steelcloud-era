@@ -111,6 +111,18 @@
 
 ## 最近变更
 
+### 2026-12-06 各子模块自己登记政府交易条目
+
+- 新增登记通道：物品所属模块在初始化时把价格与白名单报给社会模块，不再由社会模块硬编码别人的物品。
+  - 价格：`PriceTableExtension.addItemPrice(id, buy, sell)`（新增带收购价的重载，`sell=-1` = 政府不收）。
+  - 白名单：`SteelCloudServices.onAvailable(SalePolicyService.class, p -> p.registerSource(...))`——社会模块没装就不执行，装了但更晚初始化就在它注册那一刻补上，`reload()` 后也保留。
+- 已登记条目：
+  - 核心铝系（双向）：铝矿 14/11、深层铝矿 16/13、铝锭 22/18、铝块 196/160、铝合金锭 60/50、铝合金块 540/450。
+  - 生存竹系（双向）：竹纤维 4/3、竹合金锭 60/50、竹合金块 540/450。
+  - 工业机械（只卖不收）：铜水管 4、传动轴 110、蒸汽机核心 220、飞轮 420、液压机 800、检测仪 220、机械联轴器 420（仅 Create）。
+- 装备/工具/食物、辉夜石仍不登记：前者是玩家进度，后者是独立货币材料。
+- 实测（开发服）：白名单外部来源 3（core_materials / survival materials / industry machines）；`aluminum_ingot` 卖 22 / 收 18；`bamboo_alloy_ingot` 卖 60 / 收 50；`hydraulic_press` 卖 800 / 不收、每日买 6；`drive_shaft` 卖 110 / 不收、每日买 45；钢锭仍是只收 45、上限 96。
+
 ### 2026-12-06 只装核心 + 社会也能启动：材料数据按模块归属
 
 - 修掉“只装 `steelcloud-core` + `steelcloud-society` 时服务端直接起不来”的问题：核心原先随包带 15 个材料配方、5 个方块掉落表、37 个材料标签，但钢/铝/烧钢材料是**按需注册**的（只装 survival 或 industry 才注册），于是配方解析硬报 `Item: steelcloud:steel_ingot does not exist`，服务器停在 `Failed to load datapacks`。

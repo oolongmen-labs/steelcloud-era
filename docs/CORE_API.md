@@ -195,6 +195,7 @@ Fabric 1.20.1 提示：数据持久化用 PersistentState 子类，存在主世�
 • 禁售状态由 economy 实现层结合 ItemOriginService 判断，接口只暴露结果。
 • 物价表版本必须与 xlsx 源文件版本对应。
 • 对空栈（stack.isEmpty()）：getBuyPrice/getSellPrice 返回 OptionalLong.empty()，isTradeable 返回 false。
+• `PriceTableExtension` 是运行期补价的唯一入口：`addItemPrice(id, buy)` 只补买价（收购价 = 90%）；`addItemPrice(id, buy, sell)` 可显式指定收购价，`sell=-1` 表示政府不收（只卖不收）。补价不随数据重载丢失。
 • `getDailyCap` 是限额服务选用的可选信息：返回 empty 表示该物品没配件数上限，由限额实现按金额折算。 
 • 政府定价就是这张表，不参考市场成交价，成交也不会反过来改表（政府直营不管市场）。
 
@@ -768,6 +769,14 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
 2. 配置 config/steelcloud-society-sale-whitelist.json
 3. 其它模组 registerSource / addItem
 
+`registerSource` 注册的判定器在 `reload()`（重读内置名单与配置）后仍然保留，适合模组在初始化阶段长期登记自己的物品；`addItem` 只加到运行期集合，会被重载清掉，适合调试。子模块登记示例：
+
+    SteelCloudServices.find(PriceTableExtension.class)
+            .ifPresent(t -> t.addItemPrice(id, buy, sell));
+    SteelCloudServices.onAvailable(SalePolicyService.class,
+            p -> p.registerSource(id("mymod", "items"), 30,
+                    stack -> !stack.isEmpty() && MY_ITEMS.contains(stack.getItem())));
+
 硬性拒绝（任何来源都放不过）：已注册货币物品、路径以 wallet 结尾、附魔物品/附魔书、空气。
 详见 docs/SALE_WHITELIST.md。
  
@@ -1011,13 +1020,16 @@ public final class SteelCloudServices {
     // 整合包启动自检：缺任一服务则 abort 并输出缺失列表
     public static void requireAll(Class<?>... types);
 
+    // 服务注册前排队，注册成功那一刻按注册顺序回调；已注册则立即执行
+    public static <T> void onAvailable(Class<T> type, Consumer<T> callback);
+
     // 仅测试/关机清理用
     public static void clear();
 }
  
 调用方规范：
 • 必需依赖 → get()，fail-fast，错误清晰可诊断。
-• 可选依赖 → find()，自行降级。
+• 可选依赖 → find()，自行降级；需要在「服务出现时自动登记」的用 onAvailable()（典型：子模块把物品登记进社会模块的白名单，但不知道该模块是否安装、谁先初始化）。
 • 任何 addListener 必须配对 removeListener，模块卸载时清理。 
 stub 策略：核心不自动注册任何 stub。开发环境如需 stub，在 impl 模块显式调用 registerStub；生产环境由整合包启动自检 requireAll 保证所有必需服务就位。
  

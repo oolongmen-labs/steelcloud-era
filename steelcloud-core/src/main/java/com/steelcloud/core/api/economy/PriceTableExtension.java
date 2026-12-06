@@ -12,8 +12,16 @@ import net.minecraft.util.Identifier;
  * 运行期补的价不会因为重载数据文件被清掉。
  */
 public interface PriceTableExtension {
-    /** 给单个物品补买价；buy ≤ 0 视为移除。 */
+    /** 给单个物品补买价；buy ≤ 0 视为移除。收购价仍按默认 90% 计算。 */
     void addItemPrice(Identifier itemId, long buy);
+
+    /**
+     * 给单个物品补买价与收购价。
+     *
+     * @param sell 收购价：{@code > 0} 直接覆盖（不再按 90% 折算）；{@code -1} 表示政府不收（只卖不收）；
+     *             其它非正数表示走默认 90%。{@code buy ≤ 0} 时整条移除。
+     */
+    void addItemPrice(Identifier itemId, long buy, long sell);
 
     /** 给物品标签补买价（整族同价，优先级低于单件价）。 */
     void addTagPrice(TagKey<Item> tag, long buy);

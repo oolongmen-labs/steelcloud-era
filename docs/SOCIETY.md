@@ -165,23 +165,60 @@
 
 社会模块只依赖核心；core + society 就能跑（材料物品不注册，货架只有原版）。
 
-政府能碰的钢云物品只有物价表列出的 8 项工业/共享材料，全部**只收不卖**（`buy: -1`）：
+### 钢云材料（社会模块之外登记，政府按物价表收）
 
-| 物品 | 收购价 | 每人每日上限 |
+| 物品 | 政府卖价 | 政府收购价 | 每人每日上限（买/卖） |
+| --- | --- | --- | --- |
+| `steelcloud:steel_ingot` | 不卖 | 45 | 0 / 96 |
+| `steelcloud:steel_plate` | 不卖 | 52 | 0 / 64 |
+| `steelcloud:steel_bearing` | 不卖 | 260 | 0 / 20 |
+| `steelcloud:copper_plate` | 不卖 | 22 | 0 / 96 |
+| `steelcloud:iron_plate` | 不卖 | 44 | 0 / 96 |
+| `steelcloud:scorched_steel_ingot` | 不卖 | 120 | 0 / 48 |
+| `steelcloud:scorched_steel_plate` | 不卖 | 128 | 0 / 32 |
+| `steelcloud:hardened_copper_mesh` | 不卖 | 48 | 0 / 64 |
+
+### 核心铝系（核心登记，双向）
+
+| 物品 | 卖价 | 收购价 |
 | --- | --- | --- |
-| `steelcloud:steel_ingot` | 45 | 96 |
-| `steelcloud:steel_plate` | 52 | 64 |
-| `steelcloud:steel_bearing` | 260 | 20 |
-| `steelcloud:copper_plate` | 22 | 96 |
-| `steelcloud:iron_plate` | 44 | 96 |
-| `steelcloud:scorched_steel_ingot` | 120 | 48 |
-| `steelcloud:scorched_steel_plate` | 128 | 32 |
-| `steelcloud:hardened_copper_mesh` | 48 | 64 |
+| `steelcloud:aluminum_ore` | 14 | 11 |
+| `steelcloud:deepslate_aluminum_ore` | 16 | 13 |
+| `steelcloud:aluminum_ingot` | 22 | 18 |
+| `steelcloud:aluminum_block` | 196 | 160 |
+| `steelcloud:aluminum_alloy_ingot` | 60 | 50 |
+| `steelcloud:aluminum_alloy_block` | 540 | 450 |
 
-这些材料由核心「按需注册」（装 survival 或 industry 任意一个才出现），所以：
-- 装了 survival 或 industry → 上述 8 项存在，政府会按表收购。
-- 只装 core + society → 它们不注册，白名单里的 8 个 id 解析不到物品，政府既不收也不卖（不影响启动）。
-- 铝系、竹系、辉夜石、盔甲/防护服、蒸汽机等机械、联轴器、检测仪、营业执照都**没有定价也不在白名单**，政府一律不收不卖；需要的话用 `PriceTableExtension` 或数据包覆盖补价。
+### 生存竹系（生存模块登记，双向）
+
+| 物品 | 卖价 | 收购价 |
+| --- | --- | --- |
+| `steelcloud:bamboo_fiber` | 4 | 3 |
+| `steelcloud:bamboo_alloy_ingot` | 60 | 50 |
+| `steelcloud:bamboo_alloy_block` | 540 | 450 |
+
+### 工业机械（工业模块登记，**只卖不收**）
+
+| 物品 | 卖价 | 每人每日买 |
+| --- | --- | --- |
+| `steelcloud-industry:copper_water_pipe` | 4 | 按金额折算 |
+| `steelcloud-industry:drive_shaft` | 110 | 45 |
+| `steelcloud-industry:steam_engine_core` | 220 | 22 |
+| `steelcloud-industry:flywheel` | 420 | 11 |
+| `steelcloud-industry:hydraulic_press` | 800 | 6 |
+| `steelcloud-industry:detector` | 220 | 22 |
+| `steelcloud-industry:mechanical_coupling`（需 Create） | 420 | 11 |
+
+机械写成「只卖不收」是因为政府若按 90% 回收，会出现「造机器卖给政府」的套利；装备、工具、食物同理不登记。
+
+### 注册方式
+
+条目**不在社会模块里写死**，而是由物品所属模块自己登记：
+
+- 价格：`PriceTableExtension.addItemPrice(id, buy, sell)`（核心物价表的运行期扩展口，`sell=-1` = 政府不收）；
+- 白名单：`SteelCloudServices.onAvailable(SalePolicyService.class, p -> p.registerSource(...))`——社会模块没装就不执行，装了但后初始化也会在它注册那一刻补上。
+
+因此只装 core + society 时：铝/竹/机械都不存在，也不会有人来登记；只装 survival 时：钢材料与竹材料都在，政府按表收购；只装 industry 时：钢材料与机械都在。辉夜石属于独立货币材料，任何模块都不登记，永不参与政府买卖。
 
 ## 7. 公司
 

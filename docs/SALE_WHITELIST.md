@@ -117,6 +117,16 @@ prices.addItemPrice(new Identifier("mymod", "alloy_ingot"), 120);
 prices.addTagPrice(TagKey.of(RegistryKeys.ITEM, new Identifier("mymod", "alloys")), 100);
 ```
 
+其它模组也可以在自己的初始化阶段登记（比数据包更灵活，能跟着物品是否存在走）：
+
+    SteelCloudServices.find(PriceTableExtension.class)
+            .ifPresent(t -> t.addItemPrice(id, buy, sell)); // sell = -1 表示只卖不收
+    SteelCloudServices.onAvailable(SalePolicyService.class,
+            p -> p.registerSource(id("mymod", "items"), 30,
+                    stack -> !stack.isEmpty() && MY_ITEMS.contains(stack.getItem())));
+
+`registerSource` 的条目在 `/steelcloud society policy reload` 之后仍保留；`addItem` 会被重载清掉，只适合调试。
+
 整合包/服主不写代码时，改 `config/steelcloud-society-sale-whitelist.json` 加白名单、
 改 `data/steelcloud/prices.json`（数据包覆盖）加价即可。
 

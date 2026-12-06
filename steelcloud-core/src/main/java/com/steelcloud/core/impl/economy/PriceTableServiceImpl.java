@@ -216,6 +216,21 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
     }
 
     @Override
+    public void addItemPrice(Identifier itemId, long buy, long sell) {
+        addItemPrice(itemId, buy);
+        if (itemId == null || buy <= 0L) {
+            return;
+        }
+        if (sell > 0L) {
+            sellOverrides.put(itemId, sell);
+        } else if (sell == -1L) {
+            sellOverrides.put(itemId, -1L);
+        } else {
+            sellOverrides.remove(itemId);
+        }
+    }
+
+    @Override
     public void addTagPrice(TagKey<Item> tag, long buy) {
         if (tag == null) {
             return;
@@ -229,7 +244,11 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
 
     @Override
     public boolean removeItemPrice(Identifier itemId) {
-        return itemId != null && runtimeItemPrices.remove(itemId) != null;
+        if (itemId == null) {
+            return false;
+        }
+        sellOverrides.remove(itemId);
+        return runtimeItemPrices.remove(itemId) != null;
     }
 
     private long buyPrice(Item item) {
