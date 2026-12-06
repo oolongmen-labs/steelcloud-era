@@ -10,5 +10,7 @@ public enum TradeStatus {
     /** 政府账面不足以支付收购款。 */
     TREASURY_EMPTY,
     /** 柜台本轮不收这件物品（收购清单是每轮抽的 8 项）。 */
-    NOT_WANTED
+    NOT_WANTED,
+    /** 超过该玩家今天对这件物品的买卖限额。 */
+    LIMIT_REACHED
 }

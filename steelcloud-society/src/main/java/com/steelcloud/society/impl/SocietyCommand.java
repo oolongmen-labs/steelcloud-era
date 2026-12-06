@@ -82,6 +82,35 @@ public final class SocietyCommand {
                     "Config reloaded; whitelisted " + n + " items (market.window=" + cfg.marketWindow + ")"), false);
             return n;
         }));
+        society.then(CommandManager.literal("limits")
+                .then(CommandManager.argument("item", StringArgumentType.string())
+                        .executes(ctx -> {
+                            ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+                            Identifier id = Identifier.tryParse(
+                                    StringArgumentType.getString(ctx, "item"));
+                            Item item = id == null ? net.minecraft.item.Items.AIR
+                                    : Registries.ITEM.get(id);
+                            var quota = SteelCloudServices.find(
+                                    com.steelcloud.core.api.trade.TradeQuotaService.class).orElse(null);
+                            if (quota == null || item == net.minecraft.item.Items.AIR) {
+                                ctx.getSource().sendError(bi("名额服务未加载或物品未知",
+                                        "Quota service missing or unknown item"));
+                                return 0;
+                            }
+                            int capBuy = quota.dailyLimitBuy(item);
+                            int capSell = quota.dailyLimitSell(item);
+                            int usedBuy = TradeQuotaServiceImpl.usedToday(player, item, true);
+                            int usedSell = TradeQuotaServiceImpl.usedToday(player, item, false);
+                            ctx.getSource().sendFeedback(() -> bi(
+                                    Registries.ITEM.getId(item) + " 第 " + TradeQuotaServiceImpl.today(
+                                            ctx.getSource().getServer()) + " 日：买 "
+                                            + usedBuy + "/" + capBuy + "，卖 " + usedSell + "/" + capSell,
+                                    Registries.ITEM.getId(item) + " day "
+                                            + TradeQuotaServiceImpl.today(ctx.getSource().getServer())
+                                            + ": bought " + usedBuy + "/" + capBuy
+                                            + ", sold " + usedSell + "/" + capSell), false);
+                            return 1;
+                        })));
         society.then(CommandManager.literal("price")
                 .then(CommandManager.argument("item", StringArgumentType.string())
                         .executes(ctx -> {

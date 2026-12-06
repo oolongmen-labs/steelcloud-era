@@ -42,13 +42,17 @@ public final class TreasuryIncome {
         ledger.root().putLong(LAST_DAY_KEY, day);
         ledger.metaDirty();
 
-        int min = Math.max(1, Math.min(cfg.treasuryIncomeMin, cfg.treasuryIncomeMax));
-        int max = Math.max(min, cfg.treasuryIncomeMax);
-        int amount = min + server.getOverworld().getRandom().nextInt(max - min + 1);
+        // 上限 = 每人 200 × 当前在线人数；没人上线就不拨款
+        int online = server.getPlayerManager().getCurrentPlayerCount();
+        int max = Math.max(0, cfg.treasuryIncomePerPlayer) * online;
+        if (max <= 0) {
+            return;
+        }
+        int amount = server.getOverworld().getRandom().nextInt(max + 1);
         EconomyService economy = SteelCloudServices.get(EconomyService.class);
         economy.ensureAccount(SocietyIds.GOVERNMENT);
         economy.deposit(SocietyIds.GOVERNMENT, amount, "treasury:daily-income");
-        SteelCloudSociety.logInfo("政府清晨拨款 " + amount + " CHB（第 " + day + " 日，余额 "
+        SteelCloudSociety.logInfo("政府清晨拨款 " + amount + " CHB（第 " + day + " 日，在线 " + online + "，余额 "
                 + economy.getBalance(SocietyIds.GOVERNMENT) + "）");
         paidThisBoot = true;
     }

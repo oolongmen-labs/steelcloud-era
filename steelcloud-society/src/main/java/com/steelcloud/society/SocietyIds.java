@@ -20,7 +20,7 @@ public final class SocietyIds {
     public static final UUID GOVERNMENT_ACCOUNT = GOVERNMENT;
 
     /** 政府账户的初始账面资金。 */
-    public static final long GOVERNMENT_INITIAL_BALANCE = 1000L;
+    public static final long GOVERNMENT_INITIAL_BALANCE = 2500L;
 
     public static final String DEPT_TREASURY = "treasury";
     public static final String DEPT_COMPANY = "company";

@@ -11,6 +11,7 @@ import com.steelcloud.core.api.trade.TradeCounter;
 import com.steelcloud.core.api.trade.TradeOutcome;
 import com.steelcloud.core.api.trade.TradeQuote;
 import com.steelcloud.core.api.trade.TradeService;
+import com.steelcloud.core.api.trade.TradeQuotaService;
 import com.steelcloud.core.api.trade.TradeStatus;
 import com.steelcloud.core.impl.SteelCloudCore;
 import net.minecraft.item.Item;
@@ -87,6 +88,15 @@ public class TradeServiceImpl implements TradeService {
                     Text.translatable("steelcloud.trade.order_limit", MAX_ORDER_VALUE));
         }
 
+        Optional<TradeQuotaService> quota = SteelCloudServices.find(TradeQuotaService.class);
+        if (quota.isPresent()) {
+            int left = quota.get().remainingBuy(player, item);
+            if (left >= 0 && count > left) {
+                return new TradeOutcome(TradeStatus.LIMIT_REACHED, item, count, total, price,
+                        Text.translatable("steelcloud.trade.limit_buy", left));
+            }
+        }
+
         PaymentService payments = SteelCloudServices.get(PaymentService.class);
         PaymentResult paid = payments.payToVoidWithChange(player, counter.currencyId(), total,
                 "counter-sale:" + counter.id());
@@ -105,6 +115,7 @@ public class TradeServiceImpl implements TradeService {
                     .ifPresent(market -> market.recordTrade(item, price));
         }
 
+        quota.ifPresent(q -> q.consumeBuy(player, item, count));
         counter.receiveRevenue(total, "counter-sale");
 
         SteelCloudCore.LOGGER.debug("成交 {} ×{} @{} = {}（柜台 {}）",
@@ -162,6 +173,15 @@ public class TradeServiceImpl implements TradeService {
                     Text.translatable("steelcloud.trade.not_owned"));
         }
 
+        Optional<TradeQuotaService> quota = SteelCloudServices.find(TradeQuotaService.class);
+        if (quota.isPresent()) {
+            int left = quota.get().remainingSell(seller, item);
+            if (left >= 0 && count > left) {
+                return new TradeOutcome(TradeStatus.LIMIT_REACHED, item, count, total, price,
+                        Text.translatable("steelcloud.trade.limit_sell", left));
+            }
+        }
+
         // 政府拿账面上的钱收，不允许凭空印钞；账上不够就拒收
         UUID payer = counter.payerAccount();
         EconomyService economy = SteelCloudServices.find(EconomyService.class).orElse(null);
@@ -191,6 +211,7 @@ public class TradeServiceImpl implements TradeService {
                     describe(paid));
         }
 
+        quota.ifPresent(q -> q.consumeSell(seller, item, count));
         counter.setStock(item, counter.stockOf(item) + count);
         SteelCloudCore.LOGGER.debug("收购 {} ×{} @{} = {}（柜台 {}）",
                 Registries.ITEM.getId(item), count, price, total, counter.id());

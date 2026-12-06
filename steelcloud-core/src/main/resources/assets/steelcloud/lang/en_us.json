@@ -61,5 +61,7 @@
   "gui.steelcloud-society.trade.buy": "Buying (click to sell 1, Shift sells stack)",
   "gui.steelcloud-society.trade.empty": "(nothing this round)",
   "gui.steelcloud-society.trade.hint": "Left: sell on top, buy below",
-  "steelcloud.trade.not_wanted": "The counter is not buying this item this round"
+  "steelcloud.trade.not_wanted": "The counter is not buying this item this round",
+  "steelcloud.trade.limit_buy": "Daily limit: %s more available",
+  "steelcloud.trade.limit_sell": "Daily limit: %s more you can sell"
 }

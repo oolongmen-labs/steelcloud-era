@@ -46,6 +46,8 @@ public class SteelCloudSociety implements ModInitializer {
         SteelCloudServices.register(ItemKnowledgeService.class, new ItemKnowledgeServiceImpl());
         SteelCloudServices.register(com.steelcloud.core.api.market.ItemOwnershipService.class,
                 new ItemOwnershipServiceImpl());
+        SteelCloudServices.register(com.steelcloud.core.api.trade.TradeQuotaService.class,
+                new com.steelcloud.society.impl.TradeQuotaServiceImpl());
         SteelCloudServices.register(MarketPriceService.class, new MarketPriceServiceImpl());
         SalePolicyServiceImpl policy = new SalePolicyServiceImpl();
         SteelCloudServices.register(SalePolicyService.class, policy);

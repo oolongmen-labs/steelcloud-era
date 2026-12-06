@@ -69,8 +69,10 @@ public final class SocietyConfig {
     public final int clerkPurchaseKinds;
 
     /** 政府每日清晨的随机拨款区间（彩虹币）。 */
-    public final int treasuryIncomeMin;
-    public final int treasuryIncomeMax;
+    public final int treasuryIncomePerPlayer;
+    /** 每人每物品每日可成交金额（0 = 不限额）。 */
+    public final long limitBuyValue;
+    public final long limitSellValue;
 
     public final boolean unlockEnabled;
     public final long unlockIntervalTicks;
@@ -106,8 +108,9 @@ public final class SocietyConfig {
 
         this.clerkPurchaseKinds = (int) readLong(p, "clerk.purchase_kinds", 8L);
 
-        this.treasuryIncomeMin = (int) readLong(p, "treasury.daily_income_min", 1L);
-        this.treasuryIncomeMax = (int) readLong(p, "treasury.daily_income_max", 200L);
+        this.treasuryIncomePerPlayer = (int) readLong(p, "treasury.daily_income_per_player", 200L);
+        this.limitBuyValue = readLong(p, "limit.daily_value.buy", 5000L);
+        this.limitSellValue = readLong(p, "limit.daily_value.sell", 5000L);
 
         this.unlockEnabled = Boolean.parseBoolean(p.getProperty("unlock.enabled", "true"));
         this.unlockIntervalTicks = Math.max(200L, readLong(p, "unlock.interval_ticks", 36000L));
@@ -187,8 +190,9 @@ public final class SocietyConfig {
         out.add("sale.whitelist_config_file=" + saleWhitelistConfigFile);
         out.add("economy.daily_purchase_limit=" + economyDailyPurchaseLimit);
         out.add("economy.daily_sale_limit=" + economyDailySaleLimit);
-        out.add("treasury.daily_income_min=" + treasuryIncomeMin);
-        out.add("treasury.daily_income_max=" + treasuryIncomeMax);
+        out.add("treasury.daily_income_per_player=" + treasuryIncomePerPlayer);
+        out.add("limit.daily_value.buy=" + limitBuyValue);
+        out.add("limit.daily_value.sell=" + limitSellValue);
         out.add("unlock.enabled=" + unlockEnabled);
         out.add("unlock.interval_ticks=" + unlockIntervalTicks);
         return out;
@@ -237,8 +241,9 @@ public final class SocietyConfig {
         p.setProperty("sale.whitelist_config_file", "steelcloud-society-sale-whitelist.json");
         p.setProperty("economy.daily_purchase_limit", "0");
         p.setProperty("economy.daily_sale_limit", "0");
-        p.setProperty("treasury.daily_income_min", "1");
-        p.setProperty("treasury.daily_income_max", "200");
+        p.setProperty("treasury.daily_income_per_player", "200");
+        p.setProperty("limit.daily_value.buy", "5000");
+        p.setProperty("limit.daily_value.sell", "5000");
         p.setProperty("unlock.enabled", "true");
         p.setProperty("unlock.interval_ticks", "36000");
     }

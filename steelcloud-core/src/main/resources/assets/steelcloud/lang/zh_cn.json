@@ -61,5 +61,7 @@
   "gui.steelcloud-society.trade.buy": "收购（点击卖出 1 件，Shift 卖整组）",
   "gui.steelcloud-society.trade.empty": "（本轮没有）",
   "gui.steelcloud-society.trade.hint": "左：上售卖、下收购",
-  "steelcloud.trade.not_wanted": "柜台本轮不收这件物品"
+  "steelcloud.trade.not_wanted": "柜台本轮不收这件物品",
+  "steelcloud.trade.limit_buy": "今天还能买 %s 件",
+  "steelcloud.trade.limit_sell": "今天还能卖 %s 件"
 }

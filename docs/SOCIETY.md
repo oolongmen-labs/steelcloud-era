@@ -109,9 +109,24 @@
 - 定价：只看成交均价，**没有成交就是没有市场价**（政府侧只认物价表，不受影响）
 - 已删除「村民报价 × 绿宝石汇率」的兜底：绿宝石、辉夜石、彩虹币是三套独立货币体系，任何折算都等于隐形兑换，不做。
 
+## 5.5 每人每物品每日限额
+
+- 由 `TradeQuotaService` 在交易引擎里统一把关：买、卖都先查剩余额度，超了直接 `LIMIT_REACHED`，不动背包也不扣钱。
+- 额度按**金额**折算，所以每种物品天然有各自的件数上限：
+
+```
+每天可买件数 = max(1, limit.daily_value.buy  ÷ 政府卖价)
+每天可卖件数 = max(1, limit.daily_value.sell ÷ 政府收购价)
+```
+
+默认每天每种物品 5000 CHB 额度：铁锭（收 32）≈ 156 件/天，钻石（收 810）≈ 6 件/天。`limit.*=0` 关闭限额。
+- 计数存在统一存档 `Limits` 段（玩家 UUID → `{Day, Buy, Sell}`），跨游戏日自动清零。
+- 成效：刷铁机哪怕日产上万铁锭，单人每天最多按额度换成固定金额，剩下的只能留在箱子里。
+
 ## 6. 政府财政
 
-- 每个游戏日清晨（`clerk.dawn_tick`，默认 23000）政府账上随机进账 `treasury.daily_income_min` ~ `treasury.daily_income_max`（默认 1~200 CHB）
+- 起始资金 2500 CHB（`SocietyIds.GOVERNMENT_INITIAL_BALANCE`，只对新存档生效）
+- 每个游戏日清晨（`clerk.dawn_tick`，默认 23000）政府账上随机进账 **0 ~ 200 × 在线玩家数**（`treasury.daily_income_per_player`，默认 200）；没有玩家在线就不拨款
 - 已发款的游戏日记在存档 `TreasuryIncomeDay`，重启不重复发
 - 这笔钱是政府收购玩家的资金来源；收购支出从政府账面扣，不够就拒收
 
@@ -127,6 +142,11 @@
 - 内置默认名单只放基础物资：石类/土/沙/沙砾/黏土、玻璃、火把、梯子、箱子/木桶/工作台/熔炉/切石机、原木与木板、羊毛、煤炭与木炭、铜锭与铁锭、面包/苹果/胡萝卜/马铃薯/小麦等易获取食物。
 - 不设黑名单：想让某个物品不卖，就别把它放进白名单；需要临时撤下已加的条目用 `/steelcloud society policy remove <itemId>`。
 - 刷新：改完配置文件执行 `/steelcloud society policy reload`（只重读白名单）或 `/steelcloud society reload`（连配置一起重读），无需重启。
+
+## 6.2 铁傀儡掉落
+
+- 覆盖原版战利品表：铁傀儡不再掉 3~5 个铁锭，改为 **1~2 个粗铁**（+ 原有虞美人）。
+- 粗铁必须烧炼成锭，等于每次产出都要付燃料钱；刷铁机的产量和利润同时被压低，配合每日限额基本堵死「量产 → 变现」的链路。
 
 ## 7. 公司
 
@@ -224,6 +244,7 @@
 - `/steelcloud society trade sell <itemId> <数量>`：就近把背包里的物品卖给柜台（校验收购价、数量、曾拥有、政府余额）
 - `/steelcloud society trade price <itemId>`：就近柜台报买价 / 收购价（政府为物价表口径）
 - `/steelcloud society price <itemId>`：不需要玩家和售货员，直接查物价表买价 / 收购价与表版本
+- `/steelcloud society limits <itemId>`：看自己今天对这件物品的买卖额度与已用件数
 - `/steelcloud society unlock`｜`unlock force`：查看定时解锁的候选数量 / 立刻抽一个
 - `/steelcloud society unlock interval <ticks>`：改定时解锁周期（写回配置文件，立即生效）
 - `/steelcloud society debug know <itemId>`：把物品标记为已知（测试解锁与补货用）
