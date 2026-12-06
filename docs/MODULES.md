@@ -32,7 +32,14 @@
 
 - **配方 / 掉落表**（`data/steelcloud/recipes`、`loot_tables/blocks`）：留在核心，加 `fabric:load_conditions` + `fabric:any_mod_loaded`（survival / industry 任一）。
 - **物品标签**：标签不支持加载条件，放在 `steelcloud-core/material-tags`（survival + industry 都打包）与 `steelcloud-core/survival-tags`（只 survival，竹系），由两个模块的 `processResources` 拷进各自 jar。
-- `minecraft:mineable/pickaxe`、`minecraft:needs_stone_tool` 这类原版命名空间标签只在**核心**声明一份（铝矿/铝块 + 工业方块的并集，用 `fabric:any_mod_loaded` 门控 industry / survival）。数据包不合并同路径文件：任何一个模块自己再放一份，都会在装了两个模块时整体覆盖对方，导致另一半方块丢标签。
+- `minecraft:mineable/pickaxe`、`minecraft:needs_stone_tool` 这类原版命名空间标签只在**核心**声明一份，用 `fabric:any_mod_loaded` 门控 industry / survival。数据包不合并同路径文件：任何一个模块自己再放一份，都会在装了两个模块时整体覆盖对方，导致另一半方块丢标签。
+- 子模块的方块通过 `steelcloud:` 命名空间下的子标签聚合进来（主标签写 `#steelcloud:blocks/pickaxe_industry` 这样的引用）：
+  - `steelcloud-industry` → `data/steelcloud/tags/blocks/{pickaxe,stone_tool}_industry.json`（五台机器）
+  - `steelcloud-industry` → `.../pickaxe_industry_create.json`、`stone_tool_industry_create.json`（联轴器，`fabric:mod_loaded: create` 门控，没装 Create 时该方块根本不注册）
+  - `steelcloud-survival` → `data/steelcloud/tags/blocks/{pickaxe,stone_tool}_survival.json`（竹合金块）
+  
+  模块没装时子标签文件不存在，主标签里那条引用自然为空，不需要额外的加载条件。
+- 每个注册方块的 `Settings` 都显式写了 `requiresTool()`（core 的铝系/烧钢块 + industry 六件 + survival 竹合金块），与标签一一对应：只进标签不写 `requiresTool()` 等于没写，反之只写 `requiresTool()` 不进标签则方块挖了不掉。
 
 因此 `steelcloud-core` + `steelcloud-society` 可以独立启动，只是没有金属材料可交易。
 

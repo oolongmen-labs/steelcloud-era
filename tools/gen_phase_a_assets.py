@@ -5,6 +5,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = "steelcloud-core/src/main/resources"
+INDU = "steelcloud-industry/src/main/resources"
 SURV = "steelcloud-survival/src/main/resources"
 
 
@@ -47,20 +48,36 @@ def gen_json():
     write(f"{CORE}/data/steelcloud/recipes/aluminum_alloy_ingot.json", {"type": "minecraft:crafting_shaped", "pattern": ["AA", "AA"], "key": {"A": {"item": "steelcloud:aluminum_ingot"}}, "result": {"item": "steelcloud:aluminum_alloy_ingot"}})
 
     # 原版方块标签只在核心放一份：数据包不合并同路径文件，两个模块各放一份会互相覆盖。
-    # 装了两个模块时，后加载者会整体生效，另一半方块就丢镐标签。
-    tag_values = [f"steelcloud:{n}" for n in blocks] + [
-        "steelcloud-industry:copper_water_pipe",
-        "steelcloud-industry:drive_shaft",
-        "steelcloud-industry:flywheel",
-        "steelcloud-industry:steam_engine_core",
-    ]
+    # 子模块的方块走 steelcloud: 命名空间下的子标签聚合；模块没装时子标签不存在，主标签里那一条自然为空。
+    core_tag = [f"steelcloud:{n}" for n in blocks] + ["steelcloud:scorched_steel_block"]
     tag_conditions = [{"condition": "fabric:any_mod_loaded",
                        "values": ["steelcloud-industry", "steelcloud-survival"]}]
+    module_tags = ["#steelcloud:blocks/pickaxe_industry",
+                   "#steelcloud:blocks/pickaxe_industry_create",
+                   "#steelcloud:blocks/pickaxe_survival"]
     write(f"{CORE}/data/minecraft/tags/blocks/mineable/pickaxe.json",
-          {"replace": False, "values": tag_values, "fabric:load_conditions": tag_conditions})
+          {"replace": False, "values": core_tag + module_tags, "fabric:load_conditions": tag_conditions})
+    stone_tags = ["#steelcloud:blocks/stone_tool_industry",
+                  "#steelcloud:blocks/stone_tool_industry_create",
+                  "#steelcloud:blocks/stone_tool_survival"]
     write(f"{CORE}/data/minecraft/tags/blocks/needs_stone_tool.json",
-          {"replace": False, "values": [f"steelcloud:{n}" for n in blocks],
-           "fabric:load_conditions": tag_conditions})
+          {"replace": False, "values": core_tag + stone_tags, "fabric:load_conditions": tag_conditions})
+
+    # 子模块的子标签：方块 id 与注册它们的模块一一对应，模块没装就不会有这份文件
+    industry_blocks = ["copper_water_pipe", "drive_shaft", "flywheel", "hydraulic_press", "steam_engine_core"]
+    industry_ids = [f"steelcloud-industry:{n}" for n in industry_blocks]
+    write(f"{INDU}/data/steelcloud/tags/blocks/pickaxe_industry.json", {"replace": False, "values": industry_ids})
+    write(f"{INDU}/data/steelcloud/tags/blocks/stone_tool_industry.json", {"replace": False, "values": industry_ids})
+    # 联轴器要装 Create 才注册，单独挂条件，避免没装 Create 时标签里出现悬空 id
+    create_cond = [{"condition": "fabric:mod_loaded", "modid": "create"}]
+    coupling = ["steelcloud-industry:mechanical_coupling"]
+    write(f"{INDU}/data/steelcloud/tags/blocks/pickaxe_industry_create.json",
+          {"replace": False, "values": coupling, "fabric:load_conditions": create_cond})
+    write(f"{INDU}/data/steelcloud/tags/blocks/stone_tool_industry_create.json",
+          {"replace": False, "values": coupling, "fabric:load_conditions": create_cond})
+    bamboo = ["steelcloud:bamboo_alloy_block"]
+    write(f"{SURV}/data/steelcloud/tags/blocks/pickaxe_survival.json", {"replace": False, "values": bamboo})
+    write(f"{SURV}/data/steelcloud/tags/blocks/stone_tool_survival.json", {"replace": False, "values": bamboo})
 
     write(f"{CORE}/data/steelcloud/worldgen/configured_feature/aluminum_ore.json", {"type": "minecraft:ore", "config": {"size": 9, "discard_chance_on_air_exposure": 0.0, "targets": [
         {"target": {"predicate_type": "minecraft:tag_match", "tag": "minecraft:stone_ore_replaceables"}, "state": {"Name": "steelcloud:aluminum_ore"}},
