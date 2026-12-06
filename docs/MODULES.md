@@ -26,6 +26,16 @@
 - `compileJava.dependsOn tasks.getByPath(':steelcloud-core:classes')`（Loom 不会自动串编译任务）
 - `depends` 里声明 `"steelcloud-core": ">=0.1.0"`，否则前置未安装时不会给出清晰报错
 
+## 共享材料的按需注册
+
+核心的钢/烧钢/铝/板材材料只在装了 `steelcloud-survival` 或 `steelcloud-industry` 时注册（见 `SteelCloudMaterials`），避免只装核心时凭空多出一堆物品。相应地，引用这些材料的数据文件必须跟着模块走：
+
+- **配方 / 掉落表**（`data/steelcloud/recipes`、`loot_tables/blocks`）：留在核心，加 `fabric:load_conditions` + `fabric:any_mod_loaded`（survival / industry 任一）。
+- **物品标签**：标签不支持加载条件，放在 `steelcloud-core/material-tags`（survival + industry 都打包）与 `steelcloud-core/survival-tags`（只 survival，竹系），由两个模块的 `processResources` 拷进各自 jar。
+- `minecraft:mineable/pickaxe`、`minecraft:needs_stone_tool` 这类原版命名空间标签由各模块自己声明并列出铝矿/铝块，避免同路径文件在构建期冲突。
+
+因此 `steelcloud-core` + `steelcloud-society` 可以独立启动，只是没有金属材料可交易。
+
 ## 物品归属判据
 
 一个物品只属于一个模块 → 注册在那个模块；被两个及以上模块引用、且没有专属玩法归属 → 注册在核心。

@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud:aluminum_ore",
+    "steelcloud:deepslate_aluminum_ore"
+  ],
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-survival",
+        "steelcloud-industry"
+      ]
+    }
+  ]
+}

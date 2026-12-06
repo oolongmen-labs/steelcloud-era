@@ -1,9 +1,13 @@
 {
   "replace": false,
   "values": [
-    "steelcloud-industry:steam_engine_core",
     "steelcloud-industry:copper_water_pipe",
     "steelcloud-industry:drive_shaft",
-    "steelcloud-industry:flywheel"
+    "steelcloud-industry:flywheel",
+    "steelcloud-industry:steam_engine_core",
+    "steelcloud:aluminum_alloy_block",
+    "steelcloud:aluminum_block",
+    "steelcloud:aluminum_ore",
+    "steelcloud:deepslate_aluminum_ore"
   ]
 }

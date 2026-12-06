@@ -161,6 +161,28 @@
 - 覆盖原版战利品表：铁傀儡不再掉 3~5 个铁锭，改为 **1~2 个粗铁**（+ 原有虞美人）。
 - 粗铁必须烧炼成锭，等于每次产出都要付燃料钱；刷铁机的产量和利润同时被压低，配合每日限额基本堵死「量产 → 变现」的链路。
 
+## 6.3 模块组合与可交易物品
+
+社会模块只依赖核心；core + society 就能跑（材料物品不注册，货架只有原版）。
+
+政府能碰的钢云物品只有物价表列出的 8 项工业/共享材料，全部**只收不卖**（`buy: -1`）：
+
+| 物品 | 收购价 | 每人每日上限 |
+| --- | --- | --- |
+| `steelcloud:steel_ingot` | 45 | 96 |
+| `steelcloud:steel_plate` | 52 | 64 |
+| `steelcloud:steel_bearing` | 260 | 20 |
+| `steelcloud:copper_plate` | 22 | 96 |
+| `steelcloud:iron_plate` | 44 | 96 |
+| `steelcloud:scorched_steel_ingot` | 120 | 48 |
+| `steelcloud:scorched_steel_plate` | 128 | 32 |
+| `steelcloud:hardened_copper_mesh` | 48 | 64 |
+
+这些材料由核心「按需注册」（装 survival 或 industry 任意一个才出现），所以：
+- 装了 survival 或 industry → 上述 8 项存在，政府会按表收购。
+- 只装 core + society → 它们不注册，白名单里的 8 个 id 解析不到物品，政府既不收也不卖（不影响启动）。
+- 铝系、竹系、辉夜石、盔甲/防护服、蒸汽机等机械、联轴器、检测仪、营业执照都**没有定价也不在白名单**，政府一律不收不卖；需要的话用 `PriceTableExtension` 或数据包覆盖补价。
+
 ## 7. 公司
 
 - 数据：统一存档 `Companies` —— 名称、简介、所有者、创建时间、账面资产、仓库、自定价格、现钞

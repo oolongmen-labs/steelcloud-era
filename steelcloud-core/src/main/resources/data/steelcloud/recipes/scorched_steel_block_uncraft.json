@@ -8,5 +8,14 @@
   "result": {
     "item": "steelcloud:scorched_steel_ingot",
     "count": 9
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-survival",
+        "steelcloud-industry"
+      ]
+    }
+  ]
 }

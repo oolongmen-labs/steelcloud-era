@@ -111,6 +111,13 @@
 
 ## 最近变更
 
+### 2026-12-06 只装核心 + 社会也能启动：材料数据按模块归属
+
+- 修掉“只装 `steelcloud-core` + `steelcloud-society` 时服务端直接起不来”的问题：核心原先随包带 15 个材料配方、5 个方块掉落表、37 个材料标签，但钢/铝/烧钢材料是**按需注册**的（只装 survival 或 industry 才注册），于是配方解析硬报 `Item: steelcloud:steel_ingot does not exist`，服务器停在 `Failed to load datapacks`。
+- 配方与掉落表加 `fabric:any_mod_loaded`（`steelcloud-survival` / `steelcloud-industry` 任一）加载条件；材料标签则移到 `steelcloud-core/material-tags`（随 survival + industry 打进 jar）与 `steelcloud-core/survival-tags`（只随 survival），两个模块的 `processResources` 各取所需——标签不支持加载条件，只能跟着“会注册材料的模块”走。
+- 顺带把 `minecraft:mineable/pickaxe`、`minecraft:needs_stone_tool` 里的铝矿/铝块条目并进 survival 与 industry 自己的标签，避免构建期同路径文件冲突。
+- 结果：**只装 core + society** 可正常启动，白名单 83 件、货架只出原版物品，`price steelcloud:steel_ingot` 报「未知物品」；**装齐所有模块**时日志恢复干净（仅剩一条原版对自定义实体的 `No data fixer` 提示）。政府可收购的钢云物品与价格见 `docs/SOCIETY.md` §6.3。
+
 ### 2026-12-06 物价表条目级上限 daily_cap + 命令支持直接写 ID
 
 - `prices.json` 每个条目新增**可选** `daily_cap`：写数字表示买卖同额，写对象分别设 `{ "buy": a, "sell": b }`；只给「只收不卖」的物品写 `sell` 即可。

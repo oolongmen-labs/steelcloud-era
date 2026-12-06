@@ -92,3 +92,14 @@ javap -cp "$JAR" net.minecraft.item.ArmorMaterial
 
 - `.github/workflows/build.yml` 只在 `pull_request` 与手动 `workflow_dispatch` 时跑；普通推送分支不触发，不会给你发失败邮件
 - 需要一次性生成贴图/资源时，开一个用完自删的工作流：生成步骤 `continue-on-error`，其余步骤 `if: always()`，跑完 `git rm` 自己，这样即使失败也不会产生失败通知
+
+## 材料标签为什么不在核心 jar 里
+
+`steelcloud-core/src/main/resources` 里不再放引用钢/铝/烧钢材料的物品标签，而是放在：
+
+- `steelcloud-core/material-tags/`：survival 与 industry 都会 `processResources.from(...)`，随任意一个模块发布；
+- `steelcloud-core/survival-tags/`：只含竹系，随 survival 发布。
+
+原因：材料物品按需注册，而 Fabric 的 `fabric:load_conditions` 对**标签文件**不生效（1.20.1 的 `fabric-resource-conditions-api` 只对配方/掉落表等生效），标签若留在核心，只装 core + society 时会出现几十条 `Couldn't load tag ... missing references`。移动后标签只在材料确实注册时存在。
+
+注意：两个模块同时安装时同一 tag id 会被合并（同一个 tag 的多份文件按 pack 叠加），不要在其中一份里写 `"replace": true`。

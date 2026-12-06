@@ -13,5 +13,14 @@
   "result": {
     "item": "steelcloud:scorched_steel_block",
     "count": 1
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-survival",
+        "steelcloud-industry"
+      ]
+    }
+  ]
 }

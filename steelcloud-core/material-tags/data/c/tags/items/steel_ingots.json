@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud:steel_ingot"
+  ],
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-survival",
+        "steelcloud-industry"
+      ]
+    }
+  ]
+}

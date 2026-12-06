@@ -5,5 +5,14 @@
   },
   "result": "steelcloud:aluminum_ingot",
   "experience": 0.7,
-  "cookingtime": 200
+  "cookingtime": 200,
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-survival",
+        "steelcloud-industry"
+      ]
+    }
+  ]
 }

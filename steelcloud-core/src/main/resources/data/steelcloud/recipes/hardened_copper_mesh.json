@@ -14,5 +14,14 @@
   "result": {
     "item": "steelcloud:hardened_copper_mesh",
     "count": 1
-  }
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-survival",
+        "steelcloud-industry"
+      ]
+    }
+  ]
 }

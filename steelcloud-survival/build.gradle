@@ -27,6 +27,9 @@ processResources {
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
+    // 材料标签随“会注册材料”的模块走；核心只在装了这些模块时注册材料，避免标签缺引用。
+    from(project(':steelcloud-core').file('material-tags'))
+    from(project(':steelcloud-core').file('survival-tags'))
 }
 
 // Loom 的项目依赖不会自动把编译任务串起来，多模块同构建必须显式声明
