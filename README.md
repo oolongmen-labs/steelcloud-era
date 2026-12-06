@@ -111,6 +111,15 @@
 
 ## 最近变更
 
+### 2026-12-06 修复：货币注册顺序 / 原版标签与竹系贴图同路径冲突
+
+- `RainbowCurrency.register()` 不再在「彩虹市已进包但还没跑初始化」时提前 `return`：改为先自行注册 `caihongcity:chb` 兜底（彩虹市随后 `registerOrReuse` 复用），钱包 `steelcloud:wallet`、`CurrencySpec`、货币物品栏一律无条件注册。
+  修掉 `steelcloud-core` 先于 `caihongcity-currency` 初始化时钱包缺失、`FirstJoinGrant` 拿 `AIR` 拼出空物品栈、新玩家启动资金被吞却仍标记「已发放」的问题。
+- 原版方块标签收归核心：`data/minecraft/tags/blocks/mineable/pickaxe.json`、`needs_stone_tool.json` 只在 `steelcloud-core` 保留一份（铝矿/铝块 + 工业四件套的并集，`fabric:any_mod_loaded` 门控 industry / survival），删掉 survival、industry 里的同名副本。
+  数据包不会合并同路径文件，两个模块各放一份时后加载者会整体覆盖，另一半方块就丢镐标签。
+- 删掉 `steelcloud-core` 里与 `steelcloud-survival` 重名且内容不同的 `bamboo_fiber.png` / `bamboo_alloy_ingot.png`：竹系物品贴图只由 survival 提供，不再取决于加载顺序。
+- `tools/gen_phase_a_assets.py` 同步改为写合并后的标签（含工业方块与加载条件），避免重新生成资源时把上面的修复覆盖回去。
+
 ### 2026-12-06 版本：全部模块统一为 1.0.0 + 版本号规则
 
 - `mod_version` 与 `core_api_version` 由 0.1.0 升到 1.0.0；四个子模块 `fabric.mod.json` 的前置下界同步为 `>=1.0.0`。
