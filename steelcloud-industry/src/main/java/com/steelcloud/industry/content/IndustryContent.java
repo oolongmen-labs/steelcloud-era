@@ -54,25 +54,29 @@ public final class IndustryContent {
         }
         registered = true;
 
+        // 六台机器都显式要求工具才能掉：只写 requiresTool() 而方块不在 mineable/pickaxe 里，
+        // 1.20.1 会判定「工具不对」，镐子挖也只碎不落。标签见 data/steelcloud/tags/blocks/。
         STEAM_ENGINE_CORE = registerBlock("steam_engine_core",
-                new SteamEngineCoreBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.0f, 6.0f)));
+                new SteamEngineCoreBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.0f, 6.0f).requiresTool()));
         // 注意：不能用 nonOpaque()——它会把方块标成非固体，流动水会把管道当成空位直接覆盖。
         // 这里只关掉遮光与窒息，保留 solid，水才不会灌进管道方块。
         COPPER_WATER_PIPE = registerBlock("copper_water_pipe",
                 new WaterPipeBlock(FabricBlockSettings.copyOf(Blocks.COPPER_BLOCK)
                         .strength(2.5f, 4.0f)
+                        .requiresTool()
                         .suffocates((state, world, pos) -> false)
                         .blockVision((state, world, pos) -> false)));
 
         DRIVE_SHAFT = registerBlock("drive_shaft",
                 new DriveShaftBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK)
                         .strength(3.0f, 5.0f)
+                        .requiresTool()
                         .suffocates((state, world, pos) -> false)
                         .blockVision((state, world, pos) -> false)));
         FLYWHEEL = registerBlock("flywheel",
-                new FlywheelBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.5f, 7.0f)));
+                new FlywheelBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.5f, 7.0f).requiresTool()));
         HYDRAULIC_PRESS = registerBlock("hydraulic_press",
-                new HydraulicPressBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.0f, 6.0f)));
+                new HydraulicPressBlock(FabricBlockSettings.copyOf(Blocks.IRON_BLOCK).strength(4.0f, 6.0f).requiresTool()));
 
         STEAM_ENGINE_CORE_ITEM = registerBlockItem("steam_engine_core", STEAM_ENGINE_CORE);
         COPPER_WATER_PIPE_ITEM = registerBlockItem("copper_water_pipe", COPPER_WATER_PIPE);
