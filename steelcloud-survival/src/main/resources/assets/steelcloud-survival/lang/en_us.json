@@ -20,5 +20,13 @@
   "item.steelcloud.quartz_boots": "Quartz Boots",
   "item.steelcloud.protection_suit": "Protection Suit",
   "item.steelcloud.scorched_suit": "Scorched Steel Suit",
-  "enchantment.steelcloud.radiance": "Radiance"
+  "enchantment.steelcloud.radiance": "Radiance",
+  "item.steelcloud.random_enchant_book": "Random Enchanted Book",
+  "item.steelcloud.random_enchant_book.t1": "Random Enchanted Book (Tier I)",
+  "item.steelcloud.random_enchant_book.t2": "Random Enchanted Book (Tier II)",
+  "item.steelcloud.random_enchant_book.t3": "Random Enchanted Book (Tier III)",
+  "item.steelcloud.random_enchant_book.tooltip.t1": "Use: rolls a random enchanted book at enchant power 5–19",
+  "item.steelcloud.random_enchant_book.tooltip.t2": "Use: rolls a random enchanted book at enchant power 20–29",
+  "item.steelcloud.random_enchant_book.tooltip.t3": "Use: rolls a random enchanted book at enchant power 30–39 (Mending possible)",
+  "item.steelcloud.random_enchant_book.tooltip.hint": "Higher tier means stronger enchantments"
 }

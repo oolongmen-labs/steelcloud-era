@@ -111,6 +111,14 @@
 
 ## 最近变更
 
+### 2026-12-06 生存：随机附魔书
+
+- 新增 `steelcloud:random_enchant_book`（随机附魔书），单物品 + NBT `Tier` 三档：一阶 5–19、二阶 20–29、三阶 30–39（宝藏附魔开放，经验修补在三阶）。
+- 右键按品阶抽一个附魔等级，用附魔台同款 `EnchantmentHelper.generateEnchantments(..., treasureAllowed=true)` 生成候选并随机取一条写入附魔书；不消耗经验、无冷却。
+- 名称随品阶变化（一/二/三阶），tooltip 标明区间；深紫皮革 + 金色问号贴图，脚本 `tools/gen_random_enchant_book.py`。
+- 创造栏三档各一个；**获取方式待定**，暂不加入合成与掉落表。
+- 实测（开发服）：`summon … random_enchant_book {Tier:3}` 后 `/data get` 显示 `Random Enchanted Book (Tier III)`，缺省 `Tier` 显示 Tier I，`Tier:99` 读取钳制为 Tier III。
+
 ### 2026-12-06 生存：附魔「光辉」
 
 - 新增 `steelcloud:radiance`（光辉），剑专属、单级、稀有度 RARE，可正常出现在附魔台与附魔书里；与经验修补互斥（双向拦截，实测「先经验修补再加光辉」也会被拒）。

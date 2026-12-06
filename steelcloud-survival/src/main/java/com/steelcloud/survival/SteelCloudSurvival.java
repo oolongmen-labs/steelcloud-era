@@ -3,6 +3,8 @@ package com.steelcloud.survival;
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
 import com.steelcloud.survival.content.ArmorItems;
 import com.steelcloud.survival.content.BambooMaterials;
+import com.steelcloud.survival.content.RandomEnchantBookItem;
+import com.steelcloud.survival.content.SteelCloudSurvivalItems;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import org.slf4j.Logger;
@@ -22,6 +24,7 @@ public class SteelCloudSurvival implements ModInitializer {
     public void onInitialize() {
         BambooMaterials.register();
         ArmorItems.register();
+        SteelCloudSurvivalItems.register();
         com.steelcloud.survival.content.SurvivalTradeEntries.register();
         com.steelcloud.survival.enchant.SteelCloudEnchantments.register();
         com.steelcloud.survival.enchant.RadianceHandler.register();
@@ -31,6 +34,9 @@ public class SteelCloudSurvival implements ModInitializer {
             entries.add(BambooMaterials.BAMBOO_FIBER);
             entries.add(BambooMaterials.BAMBOO_ALLOY_INGOT);
             entries.add(BambooMaterials.BAMBOO_ALLOY_BLOCK);
+            entries.add(RandomEnchantBookItem.create(1));
+            entries.add(RandomEnchantBookItem.create(2));
+            entries.add(RandomEnchantBookItem.create(3));
 
             // 盔甲与防护服
             ArmorItems.addToGroup(entries);
