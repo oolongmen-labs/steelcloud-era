@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "steelcloud:aluminum_ore",
+    "steelcloud:deepslate_aluminum_ore",
+    "steelcloud:aluminum_block",
+    "steelcloud:aluminum_alloy_block",
+    "steelcloud-industry:copper_water_pipe",
+    "steelcloud-industry:drive_shaft",
+    "steelcloud-industry:flywheel",
+    "steelcloud-industry:steam_engine_core"
+  ],
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:any_mod_loaded",
+      "values": [
+        "steelcloud-industry",
+        "steelcloud-survival"
+      ]
+    }
+  ]
+}

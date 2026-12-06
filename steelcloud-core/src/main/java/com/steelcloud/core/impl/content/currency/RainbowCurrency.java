@@ -33,6 +33,10 @@ import java.util.List;
  *   <li>钱包 id 相似但命名空间不同：钢云纪元是 {@code steelcloud:wallet}，
  *       彩虹市是 {@code caihongcity:wallet}；功能相同、NBT 格式相同，可以同时存在。</li>
  *   <li>「完全重复的部分」优先启用彩虹市：即彩虹币物品本身。</li>
+ *   <li>注册与初始化顺序无关：Fabric 不保证两个模组谁先跑 {@code onInitialize}。
+ *       若彩虹市已进包但还没注册 {@code caihongcity:chb}，本模组先注册该物品兜底，
+ *       彩虹市随后会用 {@code registerOrReuse} 复用；钱包、CurrencySpec、物品栏
+ *       无论如何都会注册，不会因为顺序问题缺失。</li>
  * </ul>
  *
  * <p>面额走 NBT（{@link NbtKeys#DENOMINATION}），阶梯见 {@link #LADDER}。
@@ -64,13 +68,17 @@ public final class RainbowCurrency {
         if (rainbowCityLoaded) {
             CHB = Registries.ITEM.get(CHB_ID);
             chbFromRainbowCity = CHB != Items.AIR;
-            if (!chbFromRainbowCity) {
-                SteelCloudCore.LOGGER.warn(
-                        "caihongcity-currency 已加载但找不到物品 {}，跳过彩虹币注册", CHB_ID);
-                return;
+            if (chbFromRainbowCity) {
+                SteelCloudCore.LOGGER.info("彩虹市已安装：复用 {} / {}，钢云纪元不重复注册彩虹币",
+                        CHB_ID, RAINBOW_WALLET_ID);
+            } else {
+                // 彩虹市已进包但还没跑 onInitialize：这里先把物品注册上，
+                // 彩虹市那边 registerOrReuse 会复用，不会重复注册崩 Registry。
+                CHB = Registry.register(Registries.ITEM, CHB_ID, new Item(new Item.Settings()));
+                chbFromRainbowCity = false;
+                SteelCloudCore.LOGGER.info(
+                        "caihongcity-currency 尚未初始化：钢云纪元先注册 {} 兜底，彩虹市随后复用", CHB_ID);
             }
-            SteelCloudCore.LOGGER.info("彩虹市已安装：复用 {} / {}，钢云纪元不重复注册彩虹币",
-                    CHB_ID, RAINBOW_WALLET_ID);
         } else {
             CHB = Registry.register(Registries.ITEM, CHB_ID, new Item(new Item.Settings()));
             chbFromRainbowCity = false;
