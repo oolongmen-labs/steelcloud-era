@@ -19,5 +19,6 @@
   "item.steelcloud.quartz_leggings": "石英护腿",
   "item.steelcloud.quartz_boots": "石英靴子",
   "item.steelcloud.protection_suit": "普通防护服",
-  "item.steelcloud.scorched_suit": "烧钢防护服"
+  "item.steelcloud.scorched_suit": "烧钢防护服",
+  "enchantment.steelcloud.radiance": "光辉"
 }

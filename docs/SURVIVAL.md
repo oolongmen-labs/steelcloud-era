@@ -37,6 +37,20 @@ Gradle 子项目 `steelcloud-survival`，模组 id `steelcloud-survival`，目�
 | 烧钢板 | `steelcloud:scorched_steel_plate` | 无（烧钢液压机，第三阶补） |
 | 烧钢块 | `steelcloud:scorched_steel_block` | 9 锭 ↔ 1 块 |
 
+## 2.1 附魔「光辉」（`steelcloud:radiance`）
+
+剑专属附魔，单级，稀有度 RARE，可被附魔台/附魔书正常抽到。行为全部由 `RadianceHandler` 结算：
+
+| 场景 | 效果 |
+|---|---|
+| 手持（主手或副手） | 持续夜视（玩家已有更长夜视时不覆盖） |
+| 对空气右键 | 在点击面的相邻格放置亮度 15 的光源方块（`minecraft:light`），消耗 1 点耐久 |
+| 击杀发光鱿鱼 | 回复 6 点耐久 |
+| 击杀烈焰人 | 回复 24 点耐久 |
+| 与经验修补 | 互斥（`canAccept` 拒绝 Mending，双向都拦） |
+
+放置光源的时机很关键：mixin 注入在 `ServerPlayerInteractionManager#interactBlock` 的 **RETURN**，只有这次交互最终结果是 `PASS`（没有任何原版或其它模组操作接手）才放置，然后把结果改成 `SUCCESS`。所以箱子、按钮、工作台、瓶盖模组的「弹瓶盖」等操作都优先执行，不会被附魔抢走。只放相邻格、不替换被点击的方块，目标格不可替换时直接放弃。
+
 ## 3. 已裁定的文档冲突
 
 | 冲突 | 裁定 | 落地方式 |

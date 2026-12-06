@@ -23,6 +23,8 @@ public class SteelCloudSurvival implements ModInitializer {
         BambooMaterials.register();
         ArmorItems.register();
         com.steelcloud.survival.content.SurvivalTradeEntries.register();
+        com.steelcloud.survival.enchant.SteelCloudEnchantments.register();
+        com.steelcloud.survival.enchant.RadianceHandler.register();
 
         // 把生存侧物品追加到核心定义的「钢云纪元：材料」创造栏
         ItemGroupEvents.modifyEntriesEvent(SteelCloudMaterials.MATERIALS_GROUP_KEY).register(entries -> {
