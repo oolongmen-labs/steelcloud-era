@@ -32,7 +32,7 @@
 
 - **配方 / 掉落表**（`data/steelcloud/recipes`、`loot_tables/blocks`）：留在核心，加 `fabric:load_conditions` + `fabric:any_mod_loaded`（survival / industry 任一）。
 - **物品标签**：标签不支持加载条件，放在 `steelcloud-core/material-tags`（survival + industry 都打包）与 `steelcloud-core/survival-tags`（只 survival，竹系），由两个模块的 `processResources` 拷进各自 jar。
-- `minecraft:mineable/pickaxe`、`minecraft:needs_stone_tool` 这类原版命名空间标签由各模块自己声明并列出铝矿/铝块，避免同路径文件在构建期冲突。
+- `minecraft:mineable/pickaxe`、`minecraft:needs_stone_tool` 这类原版命名空间标签只在**核心**声明一份（铝矿/铝块 + 工业方块的并集，用 `fabric:any_mod_loaded` 门控 industry / survival）。数据包不合并同路径文件：任何一个模块自己再放一份，都会在装了两个模块时整体覆盖对方，导致另一半方块丢标签。
 
 因此 `steelcloud-core` + `steelcloud-society` 可以独立启动，只是没有金属材料可交易。
 

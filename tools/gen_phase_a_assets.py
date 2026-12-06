@@ -46,8 +46,21 @@ def gen_json():
         write(f"{CORE}/data/steelcloud/recipes/{rid}.json", {"type": "minecraft:crafting_shapeless", "ingredients": [{"item": blk}], "result": {"item": ing, "count": 9}})
     write(f"{CORE}/data/steelcloud/recipes/aluminum_alloy_ingot.json", {"type": "minecraft:crafting_shaped", "pattern": ["AA", "AA"], "key": {"A": {"item": "steelcloud:aluminum_ingot"}}, "result": {"item": "steelcloud:aluminum_alloy_ingot"}})
 
-    write(f"{CORE}/data/minecraft/tags/blocks/mineable/pickaxe.json", {"replace": False, "values": [f"steelcloud:{n}" for n in blocks]})
-    write(f"{CORE}/data/minecraft/tags/blocks/needs_stone_tool.json", {"replace": False, "values": [f"steelcloud:{n}" for n in blocks]})
+    # 原版方块标签只在核心放一份：数据包不合并同路径文件，两个模块各放一份会互相覆盖。
+    # 装了两个模块时，后加载者会整体生效，另一半方块就丢镐标签。
+    tag_values = [f"steelcloud:{n}" for n in blocks] + [
+        "steelcloud-industry:copper_water_pipe",
+        "steelcloud-industry:drive_shaft",
+        "steelcloud-industry:flywheel",
+        "steelcloud-industry:steam_engine_core",
+    ]
+    tag_conditions = [{"condition": "fabric:any_mod_loaded",
+                       "values": ["steelcloud-industry", "steelcloud-survival"]}]
+    write(f"{CORE}/data/minecraft/tags/blocks/mineable/pickaxe.json",
+          {"replace": False, "values": tag_values, "fabric:load_conditions": tag_conditions})
+    write(f"{CORE}/data/minecraft/tags/blocks/needs_stone_tool.json",
+          {"replace": False, "values": [f"steelcloud:{n}" for n in blocks],
+           "fabric:load_conditions": tag_conditions})
 
     write(f"{CORE}/data/steelcloud/worldgen/configured_feature/aluminum_ore.json", {"type": "minecraft:ore", "config": {"size": 9, "discard_chance_on_air_exposure": 0.0, "targets": [
         {"target": {"predicate_type": "minecraft:tag_match", "tag": "minecraft:stone_ore_replaceables"}, "state": {"Name": "steelcloud:aluminum_ore"}},
