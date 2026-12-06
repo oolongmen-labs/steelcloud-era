@@ -24,7 +24,7 @@
 
 - 依赖：`implementation project(path: ':steelcloud-core', configuration: 'namedElements')`（默认 jar 是 intermediary 命名，会 `NoSuchMethodError`）
 - `compileJava.dependsOn tasks.getByPath(':steelcloud-core:classes')`（Loom 不会自动串编译任务）
-- `depends` 里声明 `"steelcloud-core": ">=0.1.0"`，否则前置未安装时不会给出清晰报错
+- `depends` 里声明 `"steelcloud-core": ">=1.0.0"`，否则前置未安装时不会给出清晰报错
 
 ## 共享材料的按需注册
 
