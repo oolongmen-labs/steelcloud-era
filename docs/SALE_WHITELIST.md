@@ -125,3 +125,4 @@ prices.addTagPrice(TagKey.of(RegistryKeys.ITEM, new Identifier("mymod", "alloys"
 - 白名单现有 83 件（含 8 件「只收不卖」的工业产物）。
 - 每个售货员每轮补货从「白名单 + 有收购价（物价表 sell 价）」的候选里随机抽 `clerk.purchase_kinds`（默认 8）种作为收购清单，**只收清单内物品**。
 - 收购价固定为买价的 90%（向下取整）。
+- 每天每人每件物品的收购量有上限：默认按金额折算（`limit.daily_value.sell`），物价表条目写了 `daily_cap.sell` 时改用件数；工业产物已配（钢锭 96、钢板 64、轴承 20 等），详见 `docs/SOCIETY.md` §5.5。

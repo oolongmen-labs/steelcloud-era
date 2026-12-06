@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 
@@ -47,6 +48,9 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
     private final Map<Identifier, Long> buyPrices = new HashMap<>();
     /** 显式收购价覆盖：>0 生效，-1 表示「只卖不收」（数据里写 sell=-1）。 */
     private final Map<Identifier, Long> sellOverrides = new HashMap<>();
+    /** 每个游戏日的成交件数上限；没配的方向不进表，交给金额折算。 */
+    private final Map<Identifier, Integer> dailyCapBuy = new HashMap<>();
+    private final Map<Identifier, Integer> dailyCapSell = new HashMap<>();
     private final Map<TagKey<Item>, Long> tagPrices = new HashMap<>();
     private final Set<Identifier> banned = new HashSet<>();
     /** 其它模组运行期补的价：不随 reload 清空，且优先于数据文件。 */
@@ -61,6 +65,8 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
     /** 重新读表；供重载入口调用。 */
     public final void reload() {
         buyPrices.clear();
+        dailyCapBuy.clear();
+        dailyCapSell.clear();
         tagPrices.clear();
         banned.clear();
         try (InputStream in = PriceTableServiceImpl.class.getResourceAsStream(RESOURCE)) {
@@ -84,6 +90,9 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
                 if (obj.has("sell")) {
                     sellOverrides.put(id, obj.get("sell").getAsLong());
                 }
+                if (obj.has("daily_cap")) {
+                    readDailyCap(id, obj.get("daily_cap"));
+                }
             }
             JsonObject tags = root.has("tag_prices") ? root.getAsJsonObject("tag_prices") : new JsonObject();
             for (Map.Entry<String, JsonElement> entry : tags.entrySet()) {
@@ -104,12 +113,49 @@ public class PriceTableServiceImpl implements PriceTableService, PriceTableExten
                     }
                 }
             }
-            SteelCloudCore.LOGGER.info("物价表已加载：{} 项 + {} 组标签价 + {} 项显式收购价 / 禁售 {} 项（v{}，默认收购价=卖价×{}%）",
-                    buyPrices.size(), tagPrices.size(), sellOverrides.size(), banned.size(), version,
-                    SELL_PERCENT);
+            SteelCloudCore.LOGGER.info("物价表已加载：{} 项 + {} 组标签价 + {} 项显式收购价 + {} 项每日件数上限 / 禁售 {} 项（v{}，默认收购价=卖价×{}%）",
+                    buyPrices.size(), tagPrices.size(), sellOverrides.size(),
+                    dailyCapBuy.size() + dailyCapSell.size(), banned.size(), version, SELL_PERCENT);
         } catch (Exception e) {
             SteelCloudCore.LOGGER.warn("读取物价表失败：{}", e.toString());
         }
+    }
+
+    /** {@code daily_cap} 可以是一个数（买卖同额）或 {@code {"buy": a, "sell": b}}；负数/缺省 = 不限额。 */
+    private void readDailyCap(Identifier id, JsonElement element) {
+        if (element.isJsonPrimitive()) {
+            int both = element.getAsInt();
+            if (both >= 0) {
+                dailyCapBuy.put(id, both);
+                dailyCapSell.put(id, both);
+            }
+            return;
+        }
+        if (!element.isJsonObject()) {
+            return;
+        }
+        JsonObject obj = element.getAsJsonObject();
+        if (obj.has("buy")) {
+            int buy = obj.get("buy").getAsInt();
+            if (buy >= 0) {
+                dailyCapBuy.put(id, buy);
+            }
+        }
+        if (obj.has("sell")) {
+            int sell = obj.get("sell").getAsInt();
+            if (sell >= 0) {
+                dailyCapSell.put(id, sell);
+            }
+        }
+    }
+
+    @Override
+    public OptionalInt getDailyCap(ItemStack stack, boolean buy) {
+        if (stack == null || stack.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        Integer cap = (buy ? dailyCapBuy : dailyCapSell).get(Registries.ITEM.getId(stack.getItem()));
+        return cap == null ? OptionalInt.empty() : OptionalInt.of(cap);
     }
 
     @Override

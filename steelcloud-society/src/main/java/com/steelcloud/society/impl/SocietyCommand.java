@@ -50,6 +50,11 @@ public final class SocietyCommand {
     private SocietyCommand() {}
 
     /** 调试输出：一行里同时给中文与英文，英文用灰色区分。 */
+    /** -1 = 不限额。 */
+    private static String quotaText(int cap) {
+        return cap < 0 ? "不限" : Integer.toString(cap);
+    }
+
     private static Text bi(String zh, String en) {
         return Text.literal(zh).append(Text.literal(" §8/ §7" + en));
     }
@@ -83,13 +88,11 @@ public final class SocietyCommand {
             return n;
         }));
         society.then(CommandManager.literal("limits")
-                .then(CommandManager.argument("item", StringArgumentType.string())
+                .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                         .executes(ctx -> {
                             ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
-                            Identifier id = Identifier.tryParse(
-                                    StringArgumentType.getString(ctx, "item"));
-                            Item item = id == null ? net.minecraft.item.Items.AIR
-                                    : Registries.ITEM.get(id);
+                            Identifier id = IdentifierArgumentType.getIdentifier(ctx, "item");
+                            Item item = Registries.ITEM.get(id);
                             var quota = SteelCloudServices.find(
                                     com.steelcloud.core.api.trade.TradeQuotaService.class).orElse(null);
                             if (quota == null || item == net.minecraft.item.Items.AIR) {
@@ -112,12 +115,10 @@ public final class SocietyCommand {
                             return 1;
                         })));
         society.then(CommandManager.literal("price")
-                .then(CommandManager.argument("item", StringArgumentType.string())
+                .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                         .executes(ctx -> {
-                            Identifier id = Identifier.tryParse(
-                                    StringArgumentType.getString(ctx, "item"));
-                            Item item = id == null ? net.minecraft.item.Items.AIR
-                                    : Registries.ITEM.get(id);
+                            Identifier id = IdentifierArgumentType.getIdentifier(ctx, "item");
+                            Item item = Registries.ITEM.get(id);
                             if (item == net.minecraft.item.Items.AIR) {
                                 ctx.getSource().sendError(bi("未知物品", "Unknown item"));
                                 return 0;
@@ -133,12 +134,18 @@ public final class SocietyCommand {
                             var sellOpt = table.getSellPrice(stack);
                             String buyText = buyOpt.isPresent() ? Long.toString(buyOpt.getAsLong()) : "不卖";
                             String sellText = sellOpt.isPresent() ? Long.toString(sellOpt.getAsLong()) : "不收";
+                            var quota = SteelCloudServices.find(
+                                    com.steelcloud.core.api.trade.TradeQuotaService.class).orElse(null);
+                            String capBuy = quota == null ? "-" : quotaText(quota.dailyLimitBuy(item));
+                            String capSell = quota == null ? "-" : quotaText(quota.dailyLimitSell(item));
                             ctx.getSource().sendFeedback(() -> bi(
                                     Registries.ITEM.getId(item) + "：政府卖价 " + buyText
                                             + " / 收购价 " + sellText
+                                            + "；每日上限 买 " + capBuy + " / 卖 " + capSell
                                             + "（表 v" + table.getTableVersion() + "）",
                                     Registries.ITEM.getId(item) + ": gov sells " + buyText
                                             + " / buys " + sellText
+                                            + "; daily cap buy " + capBuy + " / sell " + capSell
                                             + " (table v" + table.getTableVersion() + ")"), false);
                             return 1;
                         })));
@@ -187,12 +194,10 @@ public final class SocietyCommand {
                     return n;
                 }))
                 .then(CommandManager.literal("know")
-                        .then(CommandManager.argument("item", StringArgumentType.string())
+                        .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                                 .executes(ctx -> {
-                                    Identifier id = Identifier.tryParse(
-                                            StringArgumentType.getString(ctx, "item"));
-                                    Item item = id == null ? net.minecraft.item.Items.AIR
-                                            : Registries.ITEM.get(id);
+                                    Identifier id = IdentifierArgumentType.getIdentifier(ctx, "item");
+                                    Item item = Registries.ITEM.get(id);
                                     if (item == net.minecraft.item.Items.AIR) {
                                         ctx.getSource().sendError(bi("未知物品",
                                                 "Unknown item"));
@@ -448,7 +453,7 @@ public final class SocietyCommand {
                 .executes(SocietyCommand::shelf)
                 .then(CommandManager.literal("list").executes(SocietyCommand::shelf))
                 .then(CommandManager.literal("buy")
-                        .then(CommandManager.argument("item", StringArgumentType.string())
+                        .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                                 .suggests((ctx, builder) -> {
                                     SalespersonEntity clerk = nearestClerkQuietly(ctx.getSource());
                                     if (clerk != null) {
@@ -460,7 +465,7 @@ public final class SocietyCommand {
                                 .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 4096))
                                         .executes(SocietyCommand::buy))))
                 .then(CommandManager.literal("sell")
-                        .then(CommandManager.argument("item", StringArgumentType.string())
+                        .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                                 .suggests((ctx, builder) -> {
                                     SalespersonEntity clerk = nearestClerkQuietly(ctx.getSource());
                                     if (clerk != null) {
@@ -472,7 +477,7 @@ public final class SocietyCommand {
                                 .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 4096))
                                         .executes(SocietyCommand::sell))))
                 .then(CommandManager.literal("price")
-                        .then(CommandManager.argument("item", StringArgumentType.string())
+                        .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
                                 .executes(SocietyCommand::price)));
         return trade;
     }
@@ -495,13 +500,8 @@ public final class SocietyCommand {
             ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
             return 0;
         }
-        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
-        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
-        if (item == net.minecraft.item.Items.AIR) {
-            ctx.getSource().sendError(bi("未知物品：" + StringArgumentType.getString(ctx, "item"),
-                    "Unknown item: " + StringArgumentType.getString(ctx, "item")));
-            return 0;
-        }
+        Identifier id = IdentifierArgumentType.getIdentifier(ctx, "item");
+        Item item = Registries.ITEM.get(id);
         int count = IntegerArgumentType.getInteger(ctx, "count");
         TradeOutcome outcome = SteelCloudServices.get(TradeService.class)
                 .buy(player, clerk, item, count);
@@ -525,13 +525,8 @@ public final class SocietyCommand {
             ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
             return 0;
         }
-        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
-        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
-        if (item == net.minecraft.item.Items.AIR) {
-            ctx.getSource().sendError(bi("未知物品：" + StringArgumentType.getString(ctx, "item"),
-                    "Unknown item: " + StringArgumentType.getString(ctx, "item")));
-            return 0;
-        }
+        Identifier id = IdentifierArgumentType.getIdentifier(ctx, "item");
+        Item item = Registries.ITEM.get(id);
         int count = IntegerArgumentType.getInteger(ctx, "count");
         TradeOutcome outcome = SteelCloudServices.get(TradeService.class)
                 .sell(player, clerk, item, count);
@@ -553,13 +548,8 @@ public final class SocietyCommand {
             ctx.getSource().sendError(bi("附近 8 格内没有售货员", "No salesperson within 8 blocks"));
             return 0;
         }
-        Identifier id = Identifier.tryParse(StringArgumentType.getString(ctx, "item"));
-        Item item = id == null ? net.minecraft.item.Items.AIR : Registries.ITEM.get(id);
-        if (item == net.minecraft.item.Items.AIR) {
-            ctx.getSource().sendError(bi("未知物品：" + StringArgumentType.getString(ctx, "item"),
-                    "Unknown item: " + StringArgumentType.getString(ctx, "item")));
-            return 0;
-        }
+        Identifier id = IdentifierArgumentType.getIdentifier(ctx, "item");
+        Item item = Registries.ITEM.get(id);
         var trade = SteelCloudServices.get(TradeService.class);
         long buyPrice = trade.unitPrice(clerk, item);
         long sellPrice = trade.sellPrice(clerk, item);

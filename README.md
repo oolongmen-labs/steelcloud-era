@@ -90,7 +90,7 @@
 /steelcloud society trade buy <itemId> <数量>        # 就近下单，与服务端 GUI 同一条路径
 /steelcloud society trade sell <itemId> <数量>       # 就近把背包里的物品卖给柜台（政府按物价表收购）
 /steelcloud society trade price <itemId>             # 就近柜台的买价 / 收购价
-/steelcloud society price <itemId>                   # 直接查物价表（买价 / 收购价 / 表版本），不需要玩家
+/steelcloud society price <itemId>                   # 直接查物价表（买价 / 收购价 / 每日上限 / 表版本），不需要玩家
 /steelcloud society company create <名称> <起始资金>
 /steelcloud society company create-free <名称> <资金>  # 同 create，但不从身上扣钱（管理员造测试企业）
 /steelcloud society company list | license <企业名|UUID>
@@ -110,6 +110,14 @@
 ```
 
 ## 最近变更
+
+### 2026-12-06 物价表条目级上限 daily_cap + 命令支持直接写 ID
+
+- `prices.json` 每个条目新增**可选** `daily_cap`：写数字表示买卖同额，写对象分别设 `{ "buy": a, "sell": b }`；只给「只收不卖」的物品写 `sell` 即可。
+- 语义：配了的方向**直接按件数封顶**，不再走 `limit.daily_value` 的金额折算；没配的方向保持原逻辑；`0` = 该方向禁止成交，`limit.daily_value.*=0` 仍是总开关。
+- 物价表升到 **v2.1.0**：先给 8 项工业产物配了上限——钢锭 96、钢板 64、轴承 20、烧钢锭 48、烧钢板 32、铜板 96、铁板 96、硬化铜网 64（只收不卖，所以只写 `sell`）。
+- `/steelcloud society price <itemId>` 现在一并打印「每日上限 买 X / 卖 Y」（`不限` 表示 -1）；`price` / `limits` / `debug know` / `trade buy|sell|price` 的 `item` 参数改成 identifier 类型，可以直接敲 `minecraft:iron_ingot`，不必再加引号，并带物品 ID 补全。
+- 实测（开发服）：物价表 `77 项 + 10 组标签价 + 8 项显式收购价 + 16 项每日件数上限（v2.1.0）`；`steel_ingot` 收 45、上限 96；`steel_bearing` 收 260、上限 20；`iron_ingot` 买 138 / 卖 156 件（未配上限，走金额折算）；`diamond` 买 5 / 卖 6 件。
 
 ### 2026-12-06 交易界面：达上限画红叉
 

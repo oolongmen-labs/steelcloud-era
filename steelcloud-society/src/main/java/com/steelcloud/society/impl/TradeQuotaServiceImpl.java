@@ -21,6 +21,10 @@ import java.util.UUID;
  * 每天可买件数 = max(1, floor(limit.daily_value.buy  / 政府卖价))
  * 每天可卖件数 = max(1, floor(limit.daily_value.sell / 政府收购价))
  * </pre>
+ *
+ * <p>物价表里给某条写了 {@code daily_cap} 时，这条**优先用它**（件数直接生效，
+ * 不再按金额折算）；没写才走上面的金额折算。全局 {@code limit.daily_value.*=0}
+ * 仍然表示关闭限额，此时条目上限也不生效。
  * 所以便宜货能走量、贵重货几件就封顶；刷铁机哪怕日产上万铁锭，
  * 单人每天也只能按铁锭价折算出固定金额，不会一次性变成巨款。
  *
@@ -61,14 +65,33 @@ public class TradeQuotaServiceImpl implements TradeQuotaService {
 
     @Override
     public int dailyLimitBuy(Item item) {
-        long price = price(item, true);
-        return capFor(SocietyConfig.get().limitBuyValue, price);
+        return limitFor(item, true, SocietyConfig.get().limitBuyValue);
     }
 
     @Override
     public int dailyLimitSell(Item item) {
-        long price = price(item, false);
-        return capFor(SocietyConfig.get().limitSellValue, price);
+        return limitFor(item, false, SocietyConfig.get().limitSellValue);
+    }
+
+    private static int limitFor(Item item, boolean buy, long dailyValue) {
+        if (dailyValue <= 0L) {
+            return -1; // 全局关闭限额
+        }
+        Integer configured = tableCap(item, buy);
+        if (configured != null) {
+            return Math.min(Integer.MAX_VALUE, configured);
+        }
+        return capFor(dailyValue, price(item, buy));
+    }
+
+    /** 物价表条目里的每日件数上限；没配返回 null。 */
+    private static Integer tableCap(Item item, boolean buy) {
+        var table = SteelCloudServices.find(PriceTableService.class).orElse(null);
+        if (table == null) {
+            return null;
+        }
+        var cap = table.getDailyCap(new ItemStack(item), buy);
+        return cap.isPresent() ? cap.getAsInt() : null;
     }
 
     private static int capFor(long dailyValue, long price) {

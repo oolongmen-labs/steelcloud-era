@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "_comment": "政府物价表。buy = 政府卖价（-1 表示只收不卖）；sell = 收购价，缺省按 buy×90% 计算，写 -1 表示只卖不收。绿宝石/辉夜石/彩虹币分属不同货币体系，互不兑换，故不在表内。",
   "items": {
     "minecraft:cobblestone": {
@@ -235,34 +235,42 @@
     },
     "steelcloud:steel_ingot": {
       "buy": -1,
+      "daily_cap": { "sell": 96 },
       "sell": 45
     },
     "steelcloud:steel_plate": {
       "buy": -1,
+      "daily_cap": { "sell": 64 },
       "sell": 52
     },
     "steelcloud:steel_bearing": {
       "buy": -1,
+      "daily_cap": { "sell": 20 },
       "sell": 260
     },
     "steelcloud:copper_plate": {
       "buy": -1,
+      "daily_cap": { "sell": 96 },
       "sell": 22
     },
     "steelcloud:iron_plate": {
       "buy": -1,
+      "daily_cap": { "sell": 96 },
       "sell": 44
     },
     "steelcloud:scorched_steel_ingot": {
       "buy": -1,
+      "daily_cap": { "sell": 48 },
       "sell": 120
     },
     "steelcloud:scorched_steel_plate": {
       "buy": -1,
+      "daily_cap": { "sell": 32 },
       "sell": 128
     },
     "steelcloud:hardened_copper_mesh": {
       "buy": -1,
+      "daily_cap": { "sell": 64 },
       "sell": 48
     }
   },

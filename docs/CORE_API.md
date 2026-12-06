@@ -187,13 +187,15 @@ Fabric 1.20.1 提示：数据持久化用 PersistentState 子类，存在主世�
     OptionalLong getSellPrice(ItemStack stack);  // 政府从玩家收购的价格
     boolean isTradeable(ItemStack stack);        // 价格 > 0 且不在禁售状态
     String getTableVersion();                    // 语义版本号，如 "1.0.3"，与 xlsx 源文件对应
+    OptionalInt getDailyCap(ItemStack stack, boolean buy); // 可选：条目级每日件数上限，empty = 未配
     }
  
 边界：
 • 只读，不提供修改价格的方法。
 • 禁售状态由 economy 实现层结合 ItemOriginService 判断，接口只暴露结果。
 • 物价表版本必须与 xlsx 源文件版本对应。
-• 对空栈（stack.isEmpty()）：getBuyPrice/getSellPrice 返回 OptionalLong.empty()，isTradeable 返回 false。 
+• 对空栈（stack.isEmpty()）：getBuyPrice/getSellPrice 返回 OptionalLong.empty()，isTradeable 返回 false。
+• `getDailyCap` 是限额服务选用的可选信息：返回 empty 表示该物品没配件数上限，由限额实现按金额折算。 
 • 政府定价就是这张表，不参考市场成交价，成交也不会反过来改表（政府直营不管市场）。
 
 数据格式（`data/steelcloud/prices.json`）：
@@ -209,6 +211,9 @@ Fabric 1.20.1 提示：数据持久化用 PersistentState 子类，存在主世�
 
 • `buy` = 政府卖价；写 `-1` 表示「政府不卖、只收」。
 • `sell` 可选：缺省按 `buy × 90 / 100`；写 `-1` 表示「政府不收、只卖」；写正数则覆盖默认比例。
+• `daily_cap` 可选：该物品每个玩家、每个游戏日的成交件数上限。写数字 = 买卖同额；写对象可分别设 `buy` / `sell`，
+  例如 `"daily_cap": { "sell": 96 }`。配了的方向直接按件数生效，没配的方向仍由 `limit.daily_value.*` 按金额折算；
+  `0` 表示该方向禁止成交。完整规则见 `docs/SOCIETY.md` §5.5。
 • `tag_prices` 是整族兜底价（按物品标签匹配），用于原木/木板/羊毛这类同价物品。
 • `banned` 里的物品不论价格一律不可交易。
 • 改表后需重启（实现类在构造时读表，另有 `reload()` 供后续接 `/steelcloud reload`）。
