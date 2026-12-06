@@ -62,14 +62,16 @@ public final class SocietyClientNet {
                         String id = buf.readString(128);
                         long price = buf.readLong();
                         int stock = buf.readVarInt();
-                        sells.add(new SocietyNet.SellQuote(id, price, stock));
+                        int remaining = buf.readVarInt();
+                        sells.add(new SocietyNet.SellQuote(id, price, stock, remaining));
                     }
                     int buyCount = buf.readVarInt();
                     List<SocietyNet.BuyQuote> buys = new ArrayList<>(buyCount);
                     for (int i = 0; i < buyCount; i++) {
                         String id = buf.readString(128);
                         long price = buf.readLong();
-                        buys.add(new SocietyNet.BuyQuote(id, price));
+                        int remaining = buf.readVarInt();
+                        buys.add(new SocietyNet.BuyQuote(id, price, remaining));
                     }
                     client.execute(() -> {
                         if (client.currentScreen instanceof TradeScreen screen) {

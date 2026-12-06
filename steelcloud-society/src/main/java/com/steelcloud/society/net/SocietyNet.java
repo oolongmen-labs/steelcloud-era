@@ -83,10 +83,10 @@ public final class SocietyNet {
     }
 
     /** 一条售卖报价：物品、单价、剩余库存。 */
-    public record SellQuote(String itemId, long price, int stock) {}
+    public record SellQuote(String itemId, long price, int stock, int remaining) {}
 
-    /** 一条收购报价：物品、单价（政府按物价表 sell 价收）。 */
-    public record BuyQuote(String itemId, long price) {}
+    /** 一条收购报价：物品、单价（政府按物价表 sell 价收）、今日剩余额度（-1 = 不限）。 */
+    public record BuyQuote(String itemId, long price, int remaining) {}
 
     /** 把售货员当前的售卖 / 收购清单推给客户端并打开界面。 */
     public static void sendOpenTrade(ServerPlayerEntity player, SalespersonEntity clerk) {
@@ -95,6 +95,8 @@ public final class SocietyNet {
         }
         var trade = com.steelcloud.core.api.SteelCloudServices
                 .get(com.steelcloud.core.api.trade.TradeService.class);
+        var quota = com.steelcloud.core.api.SteelCloudServices
+                .find(com.steelcloud.core.api.trade.TradeQuotaService.class).orElse(null);
         PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
         buf.writeVarInt(clerk.getId());
 
@@ -104,6 +106,7 @@ public final class SocietyNet {
             buf.writeString(net.minecraft.registry.Registries.ITEM.getId(q.item()).toString(), 128);
             buf.writeLong(q.unitPrice());
             buf.writeVarInt(q.stock());
+            buf.writeVarInt(quota == null ? -1 : quota.remainingBuy(player, q.item()));
         }
 
         var purchases = new ArrayList<Item>();
@@ -114,6 +117,7 @@ public final class SocietyNet {
         for (Item item : purchases) {
             buf.writeString(net.minecraft.registry.Registries.ITEM.getId(item).toString(), 128);
             buf.writeLong(trade.sellPrice(clerk, item));
+            buf.writeVarInt(quota == null ? -1 : quota.remainingSell(player, item));
         }
 
         if (ServerPlayNetworking.canSend(player, OPEN_TRADE)) {

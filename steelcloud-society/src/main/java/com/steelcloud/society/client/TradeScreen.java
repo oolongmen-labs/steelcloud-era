@@ -88,11 +88,18 @@ public class TradeScreen extends Screen {
                     && mouseY < rowY + 14) {
                 context.fill(this.left, rowY - 2, this.left + PANEL_W, rowY + 14, 0x30FFFFFF);
             }
+            boolean blocked = q.remaining() == 0 || q.stock() <= 0;
             context.drawItem(new ItemStack(item), this.left + 4, rowY - 2);
-            context.drawTextWithShadow(this.textRenderer, item.getName(), this.left + 24, rowY, 0xFFFFFFFF);
+            context.drawTextWithShadow(this.textRenderer, item.getName(), this.left + 24, rowY,
+                    blocked ? 0xFF707070 : 0xFFFFFFFF);
             String right = q.stock() + " × " + q.price();
             context.drawTextWithShadow(this.textRenderer, right,
-                    this.left + PANEL_W - 8 - this.textRenderer.getWidth(right), rowY, 0xFFC0C0C0);
+                    this.left + PANEL_W - 8 - this.textRenderer.getWidth(right), rowY,
+                    blocked ? 0xFF707070 : 0xFFC0C0C0);
+            drawArrow(context, this.left + PANEL_W - 84, rowY, blocked ? 0xFF606060 : 0xFF9BE89B);
+            if (blocked) {
+                drawCross(context, this.left + PANEL_W - 84, rowY);
+            }
             hitBoxes.add(new int[]{this.left, rowY - 2, this.left + PANEL_W, rowY + 14, 1, i});
         }
 
@@ -111,11 +118,18 @@ public class TradeScreen extends Screen {
                     && mouseY < rowY + 14) {
                 context.fill(this.left, rowY - 2, this.left + PANEL_W, rowY + 14, 0x30FFFFFF);
             }
+            boolean blocked = q.remaining() == 0;
             context.drawItem(new ItemStack(item), this.left + 4, rowY - 2);
-            context.drawTextWithShadow(this.textRenderer, item.getName(), this.left + 24, rowY, 0xFFFFFFFF);
+            context.drawTextWithShadow(this.textRenderer, item.getName(), this.left + 24, rowY,
+                    blocked ? 0xFF707070 : 0xFFFFFFFF);
             String right = Long.toString(q.price());
             context.drawTextWithShadow(this.textRenderer, right,
-                    this.left + PANEL_W - 8 - this.textRenderer.getWidth(right), rowY, 0xFFC0C0C0);
+                    this.left + PANEL_W - 8 - this.textRenderer.getWidth(right), rowY,
+                    blocked ? 0xFF707070 : 0xFFC0C0C0);
+            drawArrow(context, this.left + PANEL_W - 84, rowY, blocked ? 0xFF606060 : 0xFF9BA8E8);
+            if (blocked) {
+                drawCross(context, this.left + PANEL_W - 84, rowY);
+            }
             hitBoxes.add(new int[]{this.left, rowY - 2, this.left + PANEL_W, rowY + 14, 0, i});
         }
 
@@ -136,11 +150,21 @@ public class TradeScreen extends Screen {
                 boolean shift = hasShiftDown();
                 if (sellSide) {
                     SocietyNet.SellQuote q = sells.get(box[5]);
-                    SocietyClientNet.requestTradeAction(clerkId, q.itemId(), shift ? 8 : 1, true);
+                    if (q.remaining() == 0 || q.stock() <= 0) {
+                        return true; // 已达今日限额 / 售罄：箭头上有叉，点不动
+                    }
+                    int want = shift ? Math.min(8, q.remaining() < 0 ? 8 : q.remaining()) : 1;
+                    SocietyClientNet.requestTradeAction(clerkId, q.itemId(), want, true);
                 } else {
                     SocietyNet.BuyQuote q = buys.get(box[5]);
+                    if (q.remaining() == 0) {
+                        return true;
+                    }
                     int held = countHeld(resolve(q.itemId()));
                     int count = shift ? held : Math.min(1, held);
+                    if (q.remaining() > 0) {
+                        count = Math.min(count, q.remaining());
+                    }
                     if (count > 0) {
                         SocietyClientNet.requestTradeAction(clerkId, q.itemId(), count, false);
                     }
@@ -149,6 +173,22 @@ public class TradeScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** 画一个右向箭头（不用字体，避免缺字形）。 */
+    private static void drawArrow(DrawContext context, int x, int y, int color) {
+        context.fill(x, y + 4, x + 7, y + 6, color);
+        context.fill(x + 6, y + 2, x + 8, y + 8, color);
+        context.fill(x + 8, y + 3, x + 9, y + 7, color);
+        context.fill(x + 9, y + 4, x + 10, y + 6, color);
+    }
+
+    /** 红叉：盖在箭头上，表示今天这件物品不能再交易。 */
+    private static void drawCross(DrawContext context, int x, int y) {
+        for (int i = 0; i < 11; i++) {
+            context.fill(x + i, y + i, x + i + 1, y + i + 1, 0xFFD03030);
+            context.fill(x + 10 - i, y + i, x + 11 - i, y + i + 1, 0xFFD03030);
+        }
     }
 
     private int countHeld(Item item) {
