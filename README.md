@@ -2,6 +2,8 @@
 
 一个深度改造 Minecraft 玩法的大型整合包，拆成「核心 API + 内容模块」的多模块结构，全部模块同构建。
 
+> 本文件为双语：上半为中文，English version below；最近变更只保留中文，放在文件最末尾。
+
 ## 模块
 
 | 模块 | id | 状态 | 职责 |
@@ -142,8 +144,161 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 - **更新日志（最近变更）固定在文档末尾**，不插在正文中间；条目按日期倒序，最新的在最上面。
 - 「最近变更」只保留**最近 20 条**，多出的整段移到 [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md)（按年份分段），由维护者或 AI 定期清理。
 
-## 最近变更
+---
 
+# Steelcloud Era (English)
+
+A large modpack that deeply reworks Minecraft gameplay, split into a multi-module structure of "core API + content modules", all built together.
+
+> Chinese version above, English version here. The changelog is kept in Chinese only, at the end of this file.
+
+## Modules
+
+| Module | id | Status | Responsibility |
+| --- | --- | --- | --- |
+| Core | `steelcloud-core` | usable | API contract layer: registration helpers, service discovery, materials, trims, currency/payment, company/salesperson interfaces |
+| Survival | `steelcloud-survival` | in progress | Bamboo materials, armour and protective suits, tools, food |
+| Industry | `steelcloud-industry` | in progress | Steam engine (core / copper pipe / drive shaft / flywheel / hydraulic press) plus the Create coupling; later the scorched-steel cauldron, water wheel, millstone, bevel gearbox |
+| Society | `steelcloud-society` | in progress | Government (starting funds / taxes) and commerce (salespeople, market prices, companies) |
+| Transport | `steelcloud-transport` | template | Trains, lines, stations and scheduling |
+
+## Implemented features
+
+### Industry
+- Steam engine core `steelcloud-industry:steam_engine_core`: attach 1–6 furnaces/blast furnaces to form a multiblock steam engine; feeding only the fuel slot is enough (an empty input slot still advances the bar); each cycle pays 250 kJ × efficiency (η = 1 + 0.15×(N−1), capped at 6 furnaces)
+- Energy buffer 10,000 kJ; when full it keeps producing and simply loses the surplus; water costs 2,500 kJ per level (a full cauldron holds 7,500 kJ), and running dry throttles the fire automatically
+- Copper water pipe `steelcloud-industry:copper_water_pipe`: auto-connects on all six faces; any pipe segment touching "open water" becomes an intake and refills automatically; 2×2 infinite pools and roofed indoor pools do not qualify (rules in `docs/INDUSTRY.md` 3)
+- Drive shaft `steelcloud-industry:drive_shaft`: single `axis` (no side connections, cannot turn), **only the two ends of a run hold a block entity**, the middle is a plain block; run length ≤ 64 blocks, 0.2 % loss per block, 200 kJ buffered per end and at most 200 kJ/s per end
+- Energy is pull-based: producers (the steam engine) only settle energy into their own buffer and downstream consumers pull on demand; the shaft's far end asks the other end, which asks the producer, and loss is deducted once per delivery by run length; the chain stores no list, each block only remembers its upstream, and the ends are rescanned on block updates
+- Flywheel `steelcloud-industry:flywheel`: 20,000 kJ buffer plus 0.5 kJ/s bearing self-discharge; **it releases nothing while redstone-powered** (downstream pulls nothing); right click reads stored energy / fill / input rate / lock state
+- Hydraulic press `steelcloud-industry:hydraulic_press`: the first processing consumer, horizontal facing; input from above/back, output below/front (vanilla hoppers work directly), idle without a drive shaft; recipe type `steelcloud-industry:pressing` (`ingredient` / `result` / `energy_kj` / `ticks`); first recipes: steel ingot → steel plate (50 kJ / 20 ticks), steel plate → steel bearing (80 kJ / 30 ticks), processing time scales with RPM
+- `MechanicalEnergyStorage` (store and take) and `MechanicalEnergyConsumer` (take only) interfaces, giving later machines and governors one shared contract
+- Mechanical coupling `steelcloud-industry:mechanical_coupling` (**registered only when Create is installed**): one-way Steelcloud kJ → Create stress, 100 kJ/s ceiling → 512 SU × 0.9 loss, fixed 32 RPM; with no input the stress capacity drops to zero and the Create network overloads and stops
+- Compatibility code does not become its own mod: `FabricLoader.isModLoaded("create")` plus reflective loading of `compat.create.CreateCompat`; without Create the JVM never parses that class
+- At compile time `tools/prepare_create_compat.py` remaps Create (pinned to 6.0.8.1, MIT) and its 22 embedded JiJ jars from intermediary to named; the output is `compileOnly` only, never distributed or bundled into the jar
+- Steelcloud detector `steelcloud-industry:detector`: hold it (main or off hand) and aim at any device to see live data on a top-right HUD; data comes from the server-side `DiagnosticProvider`, the client only caches and draws
+- Debug: `/steelcloud industry steam <x y z>` reads the core (used on a boiler it shows the binding); `... flywheel <x y z>`; `... shaft <x y z>` (peer / length / buffer / RPM / loss); `... press <x y z>` (RPM / buffer / draw / progress / slots); `... probe <x y z>` (the detector's data source)
+
+### Core
+- Steel and aluminium alloy materials, Phase A armour and 4 functional trims
+- Physical currency: the rainbow coin `caihongcity:chb` (NBT `Denomination`, only equal denominations stack; tooltips show the denomination, textures are tiered by value, the creative tab holds one entry per denomination)
+- Wallet `steelcloud:wallet`: deposit from the other hand / right click opens a 9×3 chest grid / sneak to take one stack of the largest denomination; the tooltip lists contents and total
+- Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory
+
+### Society
+- Starting funds on first join of a save/server: 1 wallet + 50×100 (= 5000 CHB), idempotent
+- Salesperson `steelcloud-society:salesperson`: player appearance, no health; bound to both a **work block** and a **counter**, removed when either is broken or replaced; after the daily restock settlement it respawns on shift at its workstation (configurable)
+- Automatic restock every dawn: cash refilled to 64 of each denomination, 8 random goods refilled to 64 each (counts configurable)
+- Counter trading: the player buys at the counter and `payToVoidWithChange` mints on the spot (overpay produces change); the salesperson holds no money, revenue lands in the government/company ledger immediately
+- Change-making: prefix-reachability bitmap plus per-denomination backtracking, guaranteeing the player is never asked for more notes than they hold; negligible cost even at the 100k ceiling
+- Market price: recent average of non-government trades, falling back to villager base prices when there are none (1 emerald = 10 CHB)
+- Discovery knowledge: sampled only **when inventory contents change** (pickup/container/command write points all trigger it), never polled
+- Sale whitelist: nothing is sold by default; the built-in list `data/steelcloud-society/sale_whitelist.json`, the config file `config/steelcloud-society-sale-whitelist.json` and other mods' API registrations are merged; currency, wallets and enchanted books are never sold
+- Government account: created automatically on the first start of every new save, starting balance 1000 CHB (the sink for revenue and taxes)
+- Companies: several per save, globally unique names, starting capital ≥ 1000 (configurable); the **inventory has two buttons** — "create company" (name plus starting capital, paid from carried cash) and "claim licence" (pick one of your companies and receive a business licence)
+- No test companies are pre-seeded: create one with `company create`; operating rights belong only to the owner
+- Business licence: the tooltip shows the owning company and its **company ID**; right click opens the operation panel (currently blank, features pending)
+- All numeric parameters live in `config/steelcloud-society.properties`, hot-reloaded by `/steelcloud society reload`
+
+## Debug commands (all require OP)
+
+Save data lives under `<save>/world/data/`, split by domain into four files `steelcloud_society_meta/accounts/market/companies.dat` (corruption isolation), see `docs/SOCIETY.md` 8.5. During 0.x the layout may change at any time with no migration; after the first stable release every new version must stay compatible with all older stable saves.
+
+Salesperson binding on creation: the work block is the block under the player's feet, the counter is 2 blocks east of it (both are bound; breaking either removes the salesperson).
+
+### Core
+
+```
+/steelcloud debug economy|health|currency <player>  # placeholder, currently answers "not implemented"
+/steelcloud debug train list                        # placeholder
+/steelcloud reload tables                           # placeholder
+/steelcloud compat                                  # placeholder
+```
+
+### Industry
+
+```
+/steelcloud industry steam <x y z>        # core: energy / boilers / water level / intake / shaft / state
+/steelcloud industry steam here           # use the executor's position
+/steelcloud industry steam <boiler pos>   # same command on a boiler: shows which core it is bound to
+/steelcloud industry flywheel <x y z>     # flywheel: stored / fill / input rate over the last second
+/steelcloud industry coupling <x y z>     # coupling: input kJ/s / output SU (needs Create, otherwise no such block)
+/steelcloud industry shaft <x y z>        # shaft end: peer position / run length / local buffer / RPM / loss
+/steelcloud industry press <x y z>        # press: RPM / buffer / draw per second / progress / in and out slots
+/steelcloud industry probe <x y z>        # the detector's data source (any DiagnosticProvider device)
+```
+
+The coupling also answers on right click with the same output; with Create installed, goggles on the shaft show SU too.
+
+### Society
+
+```
+/steelcloud society clerk spawn treasury              # government salesperson
+/steelcloud society clerk spawn company <name|UUID>   # company salesperson (must be your company)
+/steelcloud society clerk list | restock <uuid> | remove <uuid>
+/steelcloud society trade [list]                      # stock and unit prices of salespeople within 8 blocks
+/steelcloud society trade buy <itemId> <count>        # buy from the nearest counter, same path as the GUI
+/steelcloud society trade sell <itemId> <count>       # sell from the inventory to the nearest counter (government buys at price table)
+/steelcloud society trade price <itemId>              # nearest counter's buy / buy-back price
+/steelcloud society price <itemId>                    # price table lookup (buy / buy-back / daily cap / table version), no player needed
+/steelcloud society company create <name> <capital>
+/steelcloud society company create-free <name> <funds> # same as create but without charging the player (admin test companies)
+/steelcloud society company list | license <name|UUID>
+/steelcloud society company info <name|UUID>               # assets / stock / owner
+/steelcloud society company assets <company> add|remove <n> # adjust ledger assets (testing)
+/steelcloud society company stock <company> <itemId> add|remove <n>
+/steelcloud society company price <company> <itemId> <price>
+/steelcloud society policy add|remove <itemId> | list | reload
+/steelcloud society config | reload
+/steelcloud society debug known
+/steelcloud society debug know <itemId>               # mark an item as known (test restock / unlocks)
+/steelcloud society unlock                            # number of scheduled-unlock candidates
+/steelcloud society unlock force                      # unlock one random candidate now
+/steelcloud society unlock interval <ticks>           # change the unlock period (written back to config)
+/steelcloud society debug sell [on|off]               # log which items entered the sale list during restock
+/steelcloud society debug highlight [on|off]          # self only: glint the salesperson's work block / counter
+```
+
+## Build
+
+```
+JAVA_HOME=<jdk17> ./gradlew build        # see docs/BUILD.md
+```
+
+## Documentation index
+
+All docs live in the repo, ordered by "what to read first". When adding a doc, add a row and state **when to read it**.
+
+| Doc | Location | Purpose | When to read |
+|---|---|---|---|
+| This file | `README.md` | Project overview: module split, implemented features, debug commands, recent changes | First time in the repo |
+| Version rules | `docs/VERSIONING.md` | How versions are chosen, when to increment, module lock-step and release checklist | **Before a release**, when bumping versions |
+| Module map | `docs/MODULES.md` | Responsibilities and dependencies of the five modules, shared material ownership, steps to add a module | Deciding where a feature belongs, or adding a module |
+| Core API | `docs/CORE_API.md` | Core contracts: economy/trade/market/company interfaces, NBT denomination model, version rules | **Before changing any interface signature** (docs first, code second) |
+| Industry | `docs/INDUSTRY.md` | Steam engine and pipes, mechanical energy model (shaft/flywheel/press), RPM, Create compatibility, acceptance commands | Touching industry numbers, adding machines, checking energy rules |
+| Survival | `docs/SURVIVAL.md` | Survival boundaries, materials and armour, the "Glory" enchantment, random enchantment books | Adding survival items/enchantments, or checking enchantment behaviour |
+| Society | `docs/SOCIETY.md` | Government accounts and finances, salespeople and restocking, daily caps, companies, virtual accounts, save layout, config keys | Changing economy numbers, trade rules, config keys |
+| Sale whitelist | `docs/SALE_WHITELIST.md` | Whitelist decision flow, config format, how other mods register goods | Adjusting what the government sells, or registering goods from another mod |
+| Currency NBT | `docs/CURRENCY_NBT.md` | Rainbow coin denomination NBT and the CaihongCity integration contract | Changing currency items, denomination ladder, cross-mod compatibility |
+| Link status | `docs/STATUS.md` | Ten links (mechanical energy / economy / trade / currency / enchantments / registration / saves / client …) stage by stage + live checklist | **Before a release** to see what is still 🟡; fill in results after testing |
+| Build guide | `docs/BUILD.md` | JDK/Gradle environment, multi-module build, common build problems | Build failures, new machine, adding modules |
+| Phase A armour | `docs/PHASE_A_ARMOR.md` | Settled design for the armour and aluminium alloy phase (including unimplemented items) | Looking back at early design decisions, or continuing armour trims |
+| Coin textures | `steelcloud-core/src/main/resources/assets/caihongcity/textures/item/README.md` | Mapping between denomination textures and `CustomModelData` | Drawing/changing coin textures (kept in the resource dir so it stays with the code) |
+
+**Recommended reading order**: `README` → `MODULES` → the relevant module doc (`INDUSTRY` / `SURVIVAL` / `SOCIETY`) → `CORE_API` before changing interfaces → `STATUS` before a release.
+
+**Maintenance rules**: only this one `README.md` sits at the root as the index; one topic per doc, no ad-hoc "notes.md". Docs change in the same commit as the code, with a line in the README changelog.
+
+- **The changelog ("recent changes") is fixed at the end of the document**, never in the middle; entries are ordered newest first.
+- Keep only the **latest 20 entries**; older ones move to [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md) (split by year), cleaned up periodically by the maintainer or an AI.
+
+---
+
+## 最近变更（仅中文）
+
+### 2026-12-11 README 双语
+
+- README 改为中英双语：中文全文在前，英文全文在后（含模块、已实现功能、调试命令、文档索引全部对照）；最近变更只保留中文，放在文件最末尾。
 
 ### 2026-12-10 文档：更新日志移到末尾 + 只留最近 20 条
 
