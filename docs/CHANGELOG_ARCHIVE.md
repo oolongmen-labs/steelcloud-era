@@ -50,3 +50,14 @@ README「最近变更」只保留最近 20 条，更早的整段移到这里，�
 - **补两件穿戴贴图**：`protection_suit` 与 `scorched_suit` 只有物品图标，没有 `textures/models/armor/*_layer_1/2.png`，穿上会是紫黑格。已按既有配色补 64×32 两套。
 - **每个模块加图标**：`assets/<mod id>/icon.png`（128×128）+ `fabric.mod.json` 的 `icon` 字段，共 core / survival / industry / society / transport 五个。核心 icon 放在 `assets/steelcloud-core/`（mod id）而不是 `assets/steelcloud/`（物品命名空间）。
 - 审计脚本口径：注册 id ↔ `assets/*/models/item/*.json` ↔ `layer0` 贴图 ↔ 语言键，全部对上；`docs/CORE_API.md` 3.1 已按新规则改写。
+
+### 2026-12-05 传动轴与飞轮：机械能开始能「送出去」
+
+- 新增 `steelcloud-industry:drive_shaft`（钢制传动轴）：六面自动互连，无方块实体，右键无交互。
+- 新增 `steelcloud-industry:flywheel`（飞轮）：20,000 kJ 容量、0.5 kJ/s 轴承自放电，右键读储能/充满度/输入速率。
+- 能量传输由**核心单点驱动**：结构变化时 BFS 缓存「轴段数 + 负载坐标」，每 tick 按缓存推送 200 kJ/s，损耗 2% + 0.2%/段（上限 20%）。铺 100 段轴也只有核心一个 tick 源。
+- 抽出 `ConnectorBlock` 基类，水管与传动轴共用六向连接与形状缓存（64 份位掩码缓存，避免每次射线检测做并集）。水管逻辑行为不变，仅重写为继承基类。
+- 新增 `MechanicalEnergyConsumer` 接口与 `ShaftNetwork` 扫描；飞轮同时实现存储与负载两个接口。
+- 踩坑：飞轮「输入速率」最初按 tick 累计，蒸汽机按圈结算是脉冲式产出，峰值被报成 180 kJ/s；改为一秒净增量后显示 55~65 kJ/s，与实测均值一致。
+- 命令新增 `/steelcloud industry flywheel <x y z>`，并补进 README「调试命令」章节（该章节此前只列了社会模块，工业的 steam 命令一直缺登记）。
+- 实测（dev 服务端，2 段轴 + 1 飞轮）：`Drive: 2 shafts, 1 loads, loss 2.4%`，核心能量长期贴近 0，飞轮 15 秒从 7,474 涨到 8,307（≈56 kJ/s），与 57.5 kJ/s × 97.6% 理论值吻合。

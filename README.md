@@ -144,12 +144,12 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 
 ## 最近变更
 
+
 ### 2026-12-10 文档：更新日志移到末尾 + 只留最近 20 条
 
 - 「最近变更」从正文中间（调试命令之后）移到文档最末尾，新条目仍按日期倒序放最前。
 - 只保留最近 20 条，更早的 4 条整段移到 `docs/CHANGELOG_ARCHIVE.md`（按年份分段）；后续由维护者或 AI 定期把溢出条目归档过去。
 - 「文档索引」的维护约定补上这两条口径，与彩虹市、瓶盖模组保持同一套文档机制。
-
 
 ### 2026-12-06 修复：方块挖掘工具与掉落 / loader 统一 0.16.10
 
@@ -314,14 +314,3 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 - 文档：`docs/INDUSTRY.md` 新增 §9「机械动力（Create）兼容」，含三条红线、换算表、条件注册原理与双环境验收命令。
 - 踩坑：Create 发布 jar 是 JiJ 大包，Loom 只重映射外层，内层仍是 intermediary，javac 会逐层报缺类（`CustomRenderBoundingBoxEntity` → `VirtualBlockEntity` → `RenderDataBlockEntity`）；必须把内嵌 jar 也重映射。
 - 踩坑：Gradle 8 下 `remapSourcesJar` 会隐式读取 `compileOnly` 文件树，需显式 `dependsOn prepareCreateCompat`。
-
-### 2026-12-05 传动轴与飞轮：机械能开始能「送出去」
-
-- 新增 `steelcloud-industry:drive_shaft`（钢制传动轴）：六面自动互连，无方块实体，右键无交互。
-- 新增 `steelcloud-industry:flywheel`（飞轮）：20,000 kJ 容量、0.5 kJ/s 轴承自放电，右键读储能/充满度/输入速率。
-- 能量传输由**核心单点驱动**：结构变化时 BFS 缓存「轴段数 + 负载坐标」，每 tick 按缓存推送 200 kJ/s，损耗 2% + 0.2%/段（上限 20%）。铺 100 段轴也只有核心一个 tick 源。
-- 抽出 `ConnectorBlock` 基类，水管与传动轴共用六向连接与形状缓存（64 份位掩码缓存，避免每次射线检测做并集）。水管逻辑行为不变，仅重写为继承基类。
-- 新增 `MechanicalEnergyConsumer` 接口与 `ShaftNetwork` 扫描；飞轮同时实现存储与负载两个接口。
-- 踩坑：飞轮「输入速率」最初按 tick 累计，蒸汽机按圈结算是脉冲式产出，峰值被报成 180 kJ/s；改为一秒净增量后显示 55~65 kJ/s，与实测均值一致。
-- 命令新增 `/steelcloud industry flywheel <x y z>`，并补进 README「调试命令」章节（该章节此前只列了社会模块，工业的 steam 命令一直缺登记）。
-- 实测（dev 服务端，2 段轴 + 1 飞轮）：`Drive: 2 shafts, 1 loads, loss 2.4%`，核心能量长期贴近 0，飞轮 15 秒从 7,474 涨到 8,307（≈56 kJ/s），与 57.5 kJ/s × 97.6% 理论值吻合。
