@@ -16,12 +16,43 @@ repositories { mavenCentral() }
 // 注意：这里只是「编译期可见」，运行时由玩家自己安装 Create，我们不含任何 Create 代码分发。
 def createCompatDir = layout.buildDirectory.dir("create-compat")
 
+// 跨平台找 Python 3：Windows 上命令名是 python / py，Linux/macOS 才是 python3。
+// 可用 -PpythonBin=C:/Python312/python.exe 或环境变量 PYTHON 显式指定。
+def resolvePython = {
+    def candidates = []
+    def prop = project.findProperty('pythonBin')
+    if (prop) candidates << prop.toString()
+    ['PYTHON', 'PYTHONBIN'].each { key ->
+        def v = System.getenv(key)
+        if (v) candidates << v
+    }
+    candidates += org.gradle.internal.os.OperatingSystem.current().isWindows()
+        ? ['python', 'python3', 'py'] : ['python3', 'python']
+    for (c in candidates.unique()) {
+        try {
+            def p = new ProcessBuilder(c.toString(), '--version').redirectErrorStream(true).start()
+            def out = p.inputStream.text.trim()
+            p.waitFor()
+            if (p.exitValue() == 0 && out.toLowerCase().startsWith('python 3')) return c.toString()
+        } catch (ignored) {
+            // 该候选不存在，试下一个
+        }
+    }
+    throw new GradleException(
+        '找不到 Python 3，无法准备 Create 兼容依赖（tools/prepare_create_compat.py）。' +
+        '请安装 Python 3，或用 -PpythonBin=C:/路径/python.exe 指定解释器。'
+    )
+}
+
 tasks.register('prepareCreateCompat', Exec) {
     description = '下载并重映射 Create 6.0.8.1（intermediary -> named），供 compileOnly 使用'
     group = 'build setup'
     def outDir = createCompatDir.get().asFile
     outputs.dir(new File(outDir, 'named'))
-    commandLine 'python3', rootProject.file('tools/prepare_create_compat.py').absolutePath, outDir.absolutePath
+    def script = rootProject.file('tools/prepare_create_compat.py').absolutePath
+    doFirst {
+        commandLine resolvePython(), script, outDir.absolutePath
+    }
 }
 
 compileJava.dependsOn tasks.named('prepareCreateCompat')

@@ -3,6 +3,7 @@
 ## 环境要求
 
 - JDK 17（MC 1.20.1 + Fabric Loom 1.7 要求），用 `JAVA_HOME` 指向它即可
+- Python 3（只有构建 `steelcloud-industry` 需要）：`tools/prepare_create_compat.py` 会下载 Create 并重映射成 named 供 `compileOnly` 用。构建脚本自动探测 `python` / `python3` / `py`，也可用 `-PpythonBin=C:/Python312/python.exe` 或环境变量 `PYTHON` 指定
 - 无需预装 Gradle，仓库自带 wrapper（Gradle 8.10）
 - wrapper 的下载地址必须是官方源 `https://services.gradle.org/distributions/gradle-8.10-bin.zip`；换成国内镜像后本机能跑、但 GitHub Actions 拉不动，PR 会莫名其妙变红
 
@@ -55,6 +56,13 @@ compileJava.dependsOn tasks.getByPath(':steelcloud-core:classes')
 ```
 
 ## 常见问题
+
+### `prepareCreateCompat` 失败：`finished with non-zero exit value 9009`
+
+`9009` 在 Windows 上是“命令未找到”。旧版脚本写死 `python3`，而 Windows 只有 `python` / `py`。现在的构建脚本会按 `-PpythonBin` → `PYTHON` → `python`/`python3`/`py` 顺序自动探测，全部失败说明本机没装 Python 3：
+
+- 安装 [Python 3](https://www.python.org/downloads/)，勾选 “Add python.exe to PATH”；或
+- 显式指定：`.\gradlew.bat runClient -PpythonBin="C:/Python312/python.exe"`
 
 ### `./gradlew: Permission denied`
 
