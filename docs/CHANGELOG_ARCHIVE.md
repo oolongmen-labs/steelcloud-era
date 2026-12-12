@@ -92,3 +92,9 @@ README「最近变更」只保留最近 20 条，更早的整段移到这里，�
 - 文档：`docs/INDUSTRY.md` 新增 §9「机械动力（Create）兼容」，含三条红线、换算表、条件注册原理与双环境验收命令。
 - 踩坑：Create 发布 jar 是 JiJ 大包，Loom 只重映射外层，内层仍是 intermediary，javac 会逐层报缺类（`CustomRenderBoundingBoxEntity` → `VirtualBlockEntity` → `RenderDataBlockEntity`）；必须把内嵌 jar 也重映射。
 - 踩坑：Gradle 8 下 `remapSourcesJar` 会隐式读取 `compileOnly` 文件树，需显式 `dependsOn prepareCreateCompat`。
+
+### 2026-12-06 传动轴取能口收紧 + 单格段修复
+
+- `MechanicalEnergyProvider` 增加 `canConnect(face)` / `provideEnergy(face, …)`：传动轴端点只在自己朝外的那一面供能，四侧与对端一律拒绝；液压机、飞轮、联轴器都按面取能。侧着贴一台液压机不再能蹭能量（实测 `0.0 RPM`、`0 / 0 tick`）。
+- 修 `ShaftSegments.refreshAround` 不处理“自己这一格”的问题：单独一根 1 格轴以前 `peer` 为空、下游拉不到能量。
+- 段内损耗的不足 1 kJ 零头改为 `lossCarry` 累积，避免每 tick 取整把 2.5 kJ 的需求饿死；同时去掉无条件的 2 kJ/tick 预取（改成“下游最近 10 tick 要过才预取”），杜绝空转掉能量。
