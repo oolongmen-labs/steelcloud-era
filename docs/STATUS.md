@@ -153,7 +153,7 @@
 | 检测 serverlang 并注册语言表 | ✅ 已实现 | `ConsoleLangCompat`：`isModLoaded("serverlang")` + 反射 `ServerLangApi.registerAll` |
 | 注册内容 | ✅ 已实现 | 五个命名空间 × `en_us`/`zh_cn`，各 193 条、合计 386 条；从 jar 内 `assets/<ns>/lang/*.json` 读 |
 | 未装 serverlang 时的行为 | ✅ 已实现 | 不打日志、不改行为；`recommends` 非硬前置 |
-| 控制台文案实际变中文 | 🟡 待实机 | 需真装 serverlang 的服务端：玩法提示、工业调试命令、物品名 |
+| 控制台文案实际变中文 | 🟡 待实机 | 需真装 serverlang 的服务端：玩法提示、工业调试命令、物品名。判据用「是不是中文」而不是「有没有裸键」——serverlang 0.1 自 12-12 起内置完整 `en_us` 做兜底，没接上会显示英文原文；可再对 `/serverlang missing` 看我们的键是否被列为「仅兜底回答」 |
 | `/steelcloud compat` 状态输出 | ✅ 已实现 | 未装 / 桥接失败（异常摘要）/ 已注册 N 条 |
 | 原版名称覆写键（`assets/minecraft/lang`） | ⛔ 不注册 | 有意跳过：注册进去会顶掉控制台里的原版文案 |
 | 社会模块调试命令 | 🟠 部分 | 仍是「中文 + 灰英文」双语硬编码，第一段即中文；不依赖 ServerLang |
