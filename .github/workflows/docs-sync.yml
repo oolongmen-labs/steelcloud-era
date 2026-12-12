@@ -1,7 +1,7 @@
 name: docs-sync
 
 # 一次性文档补丁：把 ServerLang 兼容的 README / CORE_API / CHANGELOG 改动落到 main。
-# 应用完会删除自己，保证仓库里不留东西。
+# 应用完会删除自己，保证仓库里不留东西。日志写进 docs/_docsync_log.txt 方便排查。
 on:
   push:
     branches: [main]
@@ -20,11 +20,13 @@ jobs:
           ref: main
 
       - name: Apply documentation patch
+        continue-on-error: true
         run: |
-          python3 - <<'PY'
+          python3 - <<'PY' > /tmp/apply.log 2>&1
           from pathlib import Path
 
-          entry = """### 2026-12-12 兼容：汉化控制台（ServerLang）
+          def main():
+              entry = """### 2026-12-12 兼容：汉化控制台（ServerLang）
 
           - 新增 `com.steelcloud.core.impl.compat.ConsoleLangCompat`：启动时若检测到 `serverlang`，就把五个模块自带的 `assets/<ns>/lang/en_us.json`、`zh_cn.json` 整表注册进它的 API 层（各语言 193 条、合计 386 条），所有已写成 `Text.translatable` 的文案（玩法提示、工业调试命令、物品名）在控制台按控制台语言渲染，调用点零改动。
           - 键值直接从模组自身资源读取（`ClassLoader#getResourceAsStream`），不硬编码文案、不复制一份语言表；ServerLang 的 `registered` 层优先级最高且 `/serverlang reload` 不会清掉。
@@ -35,41 +37,40 @@ jobs:
 
           """
 
-          readme = Path('README.md')
-          text = readme.read_text(encoding='utf-8')
-          if '兼容：汉化控制台（ServerLang）' not in text:
-              text = text.replace('## 最近变更（仅中文）\n\n', '## 最近变更（仅中文）\n\n' + entry, 1)
+              readme = Path('README.md')
+              text = readme.read_text(encoding='utf-8').replace('\r\n', '\n')
+              if '兼容：汉化控制台（ServerLang）' not in text:
+                  text = text.replace('## 最近变更（仅中文）\n\n', '## 最近变更（仅中文）\n\n' + entry, 1)
 
-              old_marker = '### 2026-12-06 传动轴取能口收紧 + 单格段修复'
-              if old_marker in text:
-                  idx = text.index(old_marker)
-                  moved = text[idx:].strip() + '\n'
-                  text = text[:idx].rstrip('\n') + '\n'
-                  archive = Path('docs/CHANGELOG_ARCHIVE.md')
-                  a = archive.read_text(encoding='utf-8').rstrip('\n')
-                  archive.write_text(a + '\n\n' + moved, encoding='utf-8')
+                  old_marker = '### 2026-12-06 传动轴取能口收紧 + 单格段修复'
+                  if old_marker in text:
+                      idx = text.index(old_marker)
+                      moved = text[idx:].strip() + '\n'
+                      text = text[:idx].rstrip('\n') + '\n'
+                      archive = Path('docs/CHANGELOG_ARCHIVE.md')
+                      a = archive.read_text(encoding='utf-8').replace('\r\n', '\n').rstrip('\n')
+                      archive.write_text(a + '\n\n' + moved, encoding='utf-8', newline='\n')
 
-              text = text.replace(
-                  '/steelcloud compat                                 # 占位',
-                  '/steelcloud compat                                 # ServerLang（汉化控制台）桥接状态：装没装、注册了多少条',
-                  1)
+                  old_line = '/steelcloud compat                                 # 占位'
+                  new_line = '/steelcloud compat                                 # ServerLang（汉化控制台）桥接状态：装没装、注册了多少条'
+                  text = text.replace(old_line, new_line, 1)
 
-              zh_bullet = '- 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏\n'
-              en_bullet = '- Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory\n'
-              text = text.replace(zh_bullet,
-                  zh_bullet + '- 汉化控制台（ServerLang）软兼容：装了 serverlang 时，启动会把五个模块自带的中英语言表整表注册过去（各语言 193 条、合计 386 条），控制台里本模组的玩法提示、工业调试命令、物品名按控制台语言显示；没装则完全无感，不构成前置（`/steelcloud compat` 可查状态）\n', 1)
-              text = text.replace(en_bullet,
-                  en_bullet + '- Soft compatibility with ServerLang (localized server console): when `serverlang` is installed, startup registers the five modules\' bundled `en_us`/`zh_cn` tables (193 entries per language, 386 total) with it, so this mod\'s gameplay messages, industry debug output and item names follow the console language; without it nothing changes and it is not a dependency (`/steelcloud compat` reports the state)\n', 1)
+                  zh_bullet = '- 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏\n'
+                  en_bullet = '- Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory\n'
+                  text = text.replace(zh_bullet,
+                      zh_bullet + '- 汉化控制台（ServerLang）软兼容：装了 serverlang 时，启动会把五个模块自带的中英语言表整表注册过去（各语言 193 条、合计 386 条），控制台里本模组的玩法提示、工业调试命令、物品名按控制台语言显示；没装则完全无感，不构成前置（`/steelcloud compat` 可查状态）\n', 1)
+                  text = text.replace(en_bullet,
+                      en_bullet + '- Soft compatibility with ServerLang (localized server console): when `serverlang` is installed, startup registers the five modules\' bundled `en_us`/`zh_cn` tables (193 entries per language, 386 total) with it, so this mod\'s gameplay messages, industry debug output and item names follow the console language; without it nothing changes and it is not a dependency (`/steelcloud compat` reports the state)\n', 1)
 
-              readme.write_text(text, encoding='utf-8')
-              print('README patched')
+                  readme.write_text(text, encoding='utf-8', newline='\n')
+                  print('README patched')
 
-          api = Path('docs/CORE_API.md')
-          at = api.read_text(encoding='utf-8')
-          if '7 与 ServerLang（汉化控制台）的兼容' not in at:
-              at = at.replace('/steelcloud compat\n',
-                  '/steelcloud compat                          （ServerLang 桥接状态：未装 / 失败原因 / 已注册条数）\n', 1)
-              at = at.rstrip('\n') + """
+              api = Path('docs/CORE_API.md')
+              at = api.read_text(encoding='utf-8').replace('\r\n', '\n')
+              if '7 与 ServerLang（汉化控制台）的兼容' not in at:
+                  at = at.replace('/steelcloud compat\n',
+                      '/steelcloud compat                          （ServerLang 桥接状态：未装 / 失败原因 / 已注册条数）\n', 1)
+                  at = at.rstrip('\n') + """
 
           7 与 ServerLang（汉化控制台）的兼容
 
@@ -88,9 +89,17 @@ jobs:
           • 不覆盖的部分：社会模块调试命令是「中文 + 灰英文」双语硬编码（有意的日志友好设计）；LOGGER 直接打的日志行不经过命令输出链，ServerLang 也不翻译。
           • 新增模块要接入，只需把资源放在 assets/<mod 命名空间>/lang/ 并把命名空间加进 ConsoleLangCompat NAMESPACES；文案写成 Text.translatable 即可，调用点不用改。
           """
-              api.write_text(at, encoding='utf-8')
-              print('CORE_API patched')
+                  api.write_text(at, encoding='utf-8', newline='\n')
+                  print('CORE_API patched')
+
+          import traceback
+          try:
+              main()
+          except Exception:
+              traceback.print_exc()
+              raise
           PY
+          cp /tmp/apply.log docs/_docsync_log.txt
 
       - name: Commit and self-remove
         run: |
