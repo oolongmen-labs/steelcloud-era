@@ -1,7 +1,7 @@
 name: docs-sync
 
 # 一次性文档补丁：把 ServerLang 兼容的 README / CORE_API / CHANGELOG 改动落到 main。
-# 应用完会删除自己，保证仓库里不留东西。日志写进 docs/_docsync_log.txt 方便排查。
+# 应用完会删除自己；推 main 失败时把错误写进 docs-probe 分支便于排查。
 on:
   push:
     branches: [main]
@@ -103,13 +103,22 @@ jobs:
 
       - name: Commit and self-remove
         run: |
+          set -x
           git config user.name "steelcloud-docs-bot"
           git config user.email "docs-bot@oolongmen-labs.local"
           git rm --quiet .github/workflows/docs-sync.yml || true
           git add -A
           if git diff --cached --quiet; then
             echo "nothing to commit"
-            exit 0
+          else
+            git commit -q -m "docs: 补推 ServerLang 兼容的 README / CORE_API / CHANGELOG 改动"
           fi
-          git commit -q -m "docs: 补推 ServerLang 兼容的 README / CORE_API / CHANGELOG 改动"
-          git push origin HEAD:main
+          if git push origin HEAD:main 2>/tmp/push.err; then
+            echo "main push ok"
+          else
+            echo "main push failed"
+            cp /tmp/push.err push-error.txt
+            git add -A
+            git commit -q -m "diag: push 失败原因" || true
+            git push origin HEAD:refs/heads/docs-probe
+          fi
