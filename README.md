@@ -53,64 +53,9 @@
 - 营业执照：提示框显示归属企业与**企业 ID**；右键打开操作面板（当前为空白面板，功能待接入）
 - 全部数值参数走 `config/steelcloud-society.properties`，`/steelcloud society reload` 热重载
 
-## 调试命令（全部要求 OP）
+## 命令
 
-存档数据在 `<存档>/world/data/` 下按域拆成 `steelcloud_society_meta/accounts/market/companies.dat` 四份（损坏隔离），详见 `docs/SOCIETY.md` 8.5。开发期（0.x）存档布局随时可变、不做迁移；正式版之后所有新版本必须兼容旧正式版存档。
-
-创建售货员时的绑定规则：工作方块 = 玩家脚下那格方块，柜台 = 它往东 2 格（两个都会绑定，任一被拆售货员消失）。
-
-### 核心
-
-```
-/steelcloud debug economy|health|currency <玩家>   # 占位，当前只回「尚未实现」
-/steelcloud debug train list                       # 占位
-/steelcloud reload tables                          # 占位
-/steelcloud compat                                 # ServerLang（汉化控制台）桥接状态：装没装、注册了多少条
-```
-
-### 工业
-
-```
-/steelcloud industry steam <x y z>        # 核心：能量 / 锅炉数 / 水位 / 取水口 / 传动轴 / 状态
-/steelcloud industry steam here           # 用执行者当前位置
-/steelcloud industry steam <锅炉坐标>      # 对锅炉使用同一条命令：显示绑定到哪个核心
-/steelcloud industry flywheel <x y z>     # 飞轮：储能 / 充满度 / 最近一秒输入速率
-/steelcloud industry coupling <x y z>     # 联轴器：输入 kJ/s / 输出 SU（需装了 Create，否则方块不存在）
-/steelcloud industry shaft <x y z>        # 传动轴端点：对端坐标 / 段长 / 本端缓存 / 转速 / 段内损耗
-/steelcloud industry press <x y z>        # 液压机：转速 / 缓存 / 每秒消耗 / 进度 / 输入输出槽
-/steelcloud industry probe <x y z>        # 检测仪同源数据（任意 DiagnosticProvider 装置）
-```
-
-联轴器也可以直接右键：输出与命令同源；装了 Create 时轴上的护目镜（goggles）同样显示 SU。
-
-### 社会
-
-```
-/steelcloud society clerk spawn treasury             # 政府售货员
-/steelcloud society clerk spawn company <企业名|UUID> # 企业售货员（必须是你的企业）
-/steelcloud society clerk list | restock <uuid> | remove <uuid>
-/steelcloud society trade [list]                    # 身边 8 格售货员的货架与单价
-/steelcloud society trade buy <itemId> <数量>        # 就近下单，与服务端 GUI 同一条路径
-/steelcloud society trade sell <itemId> <数量>       # 就近把背包里的物品卖给柜台（政府按物价表收购）
-/steelcloud society trade price <itemId>             # 就近柜台的买价 / 收购价
-/steelcloud society price <itemId>                   # 直接查物价表（买价 / 收购价 / 每日上限 / 表版本），不需要玩家
-/steelcloud society company create <名称> <起始资金>
-/steelcloud society company create-free <名称> <资金>  # 同 create，但不从身上扣钱（管理员造测试企业）
-/steelcloud society company list | license <企业名|UUID>
-/steelcloud society company info <企业名|UUID>              # 资产 / 库存 / 所有者
-/steelcloud society company assets <企业> add|remove <数量>  # 改账面资产（测试用）
-/steelcloud society company stock <企业> <itemId> add|remove <数量>
-/steelcloud society company price <企业> <itemId> <价格>
-/steelcloud society policy add|remove <itemId> | list | reload
-/steelcloud society config | reload
-/steelcloud society debug known
-/steelcloud society debug know <itemId>             # 手动把一个物品标记为「已知」（测试补货 / 解锁）
-/steelcloud society unlock                          # 看定时解锁的候选数量
-/steelcloud society unlock force                    # 立刻抽一个候选解锁
-/steelcloud society unlock interval <ticks>         # 改定时解锁周期（写回配置）
-/steelcloud society debug sell [on|off]              # 打印补货时哪些物品进入了售卖列表
-/steelcloud society debug highlight [on|off]         # 只对自己生效：给售货员的工作方块/柜台罩附魔光泽
-```
+全部命令（含权限等级与作用）集中在 [`docs/COMMANDS.md`](docs/COMMANDS.md)，README 不再维护命令清单。
 
 ## 构建
 
@@ -124,7 +69,8 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 
 | 文档 | 位置 | 用途 | 什么时候看 |
 |---|---|---|---|
-| 本文件 | `README.md` | 项目总览：模块划分、已实现功能、调试命令、最近变更 | 第一次进仓库 |
+| 本文件 | `README.md` | 项目总览：模块划分、已实现功能、最近变更 | 第一次进仓库 |
+| 命令清单 | `docs/COMMANDS.md` | 全部 `/steelcloud` 子命令：权限等级、作用、参数范围 | 要敲命令，或改命令树时 |
 | 版本规则 | `docs/VERSIONING.md` | 版本号怎么定、什么时候递增、模块锁步与发版检查清单 | **发版前**、改版本号时 |
 | 模块地图 | `docs/MODULES.md` | 五个模块的职责、依赖关系、共享材料归属、新增模块的步骤 | 想知道某功能该放哪个模块、或要加新模块 |
 | 核心 API | `docs/CORE_API.md` | 核心对外契约：经济/交易/市场/公司接口、NBT 面额模式、版本规则 | **改任何接口签名之前**（先改文档再改代码） |
@@ -202,64 +148,9 @@ A large modpack that deeply reworks Minecraft gameplay, split into a multi-modul
 - Business licence: the tooltip shows the owning company and its **company ID**; right click opens the operation panel (currently blank, features pending)
 - All numeric parameters live in `config/steelcloud-society.properties`, hot-reloaded by `/steelcloud society reload`
 
-## Debug commands (all require OP)
+## Commands
 
-Save data lives under `<save>/world/data/`, split by domain into four files `steelcloud_society_meta/accounts/market/companies.dat` (corruption isolation), see `docs/SOCIETY.md` 8.5. During 0.x the layout may change at any time with no migration; after the first stable release every new version must stay compatible with all older stable saves.
-
-Salesperson binding on creation: the work block is the block under the player's feet, the counter is 2 blocks east of it (both are bound; breaking either removes the salesperson).
-
-### Core
-
-```
-/steelcloud debug economy|health|currency <player>  # placeholder, currently answers "not implemented"
-/steelcloud debug train list                        # placeholder
-/steelcloud reload tables                           # placeholder
-/steelcloud compat                                  # placeholder
-```
-
-### Industry
-
-```
-/steelcloud industry steam <x y z>        # core: energy / boilers / water level / intake / shaft / state
-/steelcloud industry steam here           # use the executor's position
-/steelcloud industry steam <boiler pos>   # same command on a boiler: shows which core it is bound to
-/steelcloud industry flywheel <x y z>     # flywheel: stored / fill / input rate over the last second
-/steelcloud industry coupling <x y z>     # coupling: input kJ/s / output SU (needs Create, otherwise no such block)
-/steelcloud industry shaft <x y z>        # shaft end: peer position / run length / local buffer / RPM / loss
-/steelcloud industry press <x y z>        # press: RPM / buffer / draw per second / progress / in and out slots
-/steelcloud industry probe <x y z>        # the detector's data source (any DiagnosticProvider device)
-```
-
-The coupling also answers on right click with the same output; with Create installed, goggles on the shaft show SU too.
-
-### Society
-
-```
-/steelcloud society clerk spawn treasury              # government salesperson
-/steelcloud society clerk spawn company <name|UUID>   # company salesperson (must be your company)
-/steelcloud society clerk list | restock <uuid> | remove <uuid>
-/steelcloud society trade [list]                      # stock and unit prices of salespeople within 8 blocks
-/steelcloud society trade buy <itemId> <count>        # buy from the nearest counter, same path as the GUI
-/steelcloud society trade sell <itemId> <count>       # sell from the inventory to the nearest counter (government buys at price table)
-/steelcloud society trade price <itemId>              # nearest counter's buy / buy-back price
-/steelcloud society price <itemId>                    # price table lookup (buy / buy-back / daily cap / table version), no player needed
-/steelcloud society company create <name> <capital>
-/steelcloud society company create-free <name> <funds> # same as create but without charging the player (admin test companies)
-/steelcloud society company list | license <name|UUID>
-/steelcloud society company info <name|UUID>               # assets / stock / owner
-/steelcloud society company assets <company> add|remove <n> # adjust ledger assets (testing)
-/steelcloud society company stock <company> <itemId> add|remove <n>
-/steelcloud society company price <company> <itemId> <price>
-/steelcloud society policy add|remove <itemId> | list | reload
-/steelcloud society config | reload
-/steelcloud society debug known
-/steelcloud society debug know <itemId>               # mark an item as known (test restock / unlocks)
-/steelcloud society unlock                            # number of scheduled-unlock candidates
-/steelcloud society unlock force                      # unlock one random candidate now
-/steelcloud society unlock interval <ticks>           # change the unlock period (written back to config)
-/steelcloud society debug sell [on|off]               # log which items entered the sale list during restock
-/steelcloud society debug highlight [on|off]          # self only: glint the salesperson's work block / counter
-```
+Every command (permission level, effect, argument ranges) lives in [`docs/COMMANDS.md`](docs/COMMANDS.md); the README no longer duplicates the list.
 
 ## Build
 
@@ -273,7 +164,8 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 
 | Doc | Location | Purpose | When to read |
 |---|---|---|---|
-| This file | `README.md` | Project overview: module split, implemented features, debug commands, recent changes | First time in the repo |
+| This file | `README.md` | Project overview: module split, implemented features, recent changes | First time in the repo |
+| Commands | `docs/COMMANDS.md` | Every `/steelcloud` subcommand: permission level, effect, argument ranges | Running a command, or changing the command tree |
 | Version rules | `docs/VERSIONING.md` | How versions are chosen, when to increment, module lock-step and release checklist | **Before a release**, when bumping versions |
 | Module map | `docs/MODULES.md` | Responsibilities and dependencies of the five modules, shared material ownership, steps to add a module | Deciding where a feature belongs, or adding a module |
 | Core API | `docs/CORE_API.md` | Core contracts: economy/trade/market/company interfaces, NBT denomination model, version rules | **Before changing any interface signature** (docs first, code second) |
@@ -297,6 +189,12 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 ---
 
 ## 最近变更（仅中文）
+
+### 2026-12-12 文档：命令清单独立成 docs/COMMANDS.md
+
+- 新增 `docs/COMMANDS.md`：核心 / 工业 / 社会三块的完整命令树，逐条写清权限等级、作用、参数范围，并补上此前 README 漏记的 `society money balance|treasury|give`、`society limits <item>`、`company create-free` 等。
+- README 的中英「调试命令」两节整体替换为一行入口链接，命令不再在 README 里维护；文档索引加一行「命令清单」，本文件的用途描述同步去掉「调试命令」。
+- 顺带纠正一处旧说辞：工业命令（`industry` 的六个子命令）**不要求 OP**，旧 README 写的「全部要求 OP」只对社会与核心成立。
 
 ### 2026-12-12 兼容：汉化控制台（ServerLang）
 
@@ -442,10 +340,3 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 售货员补货选品的价格判定改为「政府看物价表、企业看市场价」，与成交口径一致。
 - 新增调试命令：`society price|unlock|debug know`、`trade sell|price`，全部登记进本节上方「调试命令」。
 - 实测（开发服）：物价表加载 37 项 / 禁售 6 项；`trade price` 走表；把 `coal` 标为已知后定时器自动解锁 `minecraft:torch`（候选 1 项）。
-
-### 2026-12-06 检测仪 + 直贴供能确认
-
-- 新增 `steelcloud-industry:detector`（钢云检测仪）：手持并对准装置，HUD 右上角显示其实时数据。数据由服务端 `DiagnosticProvider` 生成，经 `probe_request` / `probe_result` 回包（每玩家 4 tick 限流），客户端缓存 600 ms 后绘制。
-- 已接入检测仪：蒸汽机核心、飞轮、传动轴端点、液压机、机械联轴器；新装置只要实现 `DiagnosticProvider` 就自动支持。
-- 新增 `/steelcloud industry probe <x y z>`：与 HUD 同源的服务端读表命令。
-- 确认并实测：液压机**直接贴蒸汽机核心**（中间没有传动轴）可以工作——产出装置本身也是 `MechanicalEnergyProvider`，下游照常拉取，3 个钢锭压成 3 块钢板。
