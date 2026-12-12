@@ -36,6 +36,7 @@
 - 物理货币：彩虹币 `caihongcity:chb`（NBT 面额 `Denomination`，同面额才堆叠；提示框显示面额，贴图按面额分深浅，创造标签页每个面额各一份）
 - 钱包 `steelcloud:wallet`：另一手存入 / 右键打开 9×3 箱格界面 / 潜行快捷取最大面额一叠；提示框列出内容物与合计
 - 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏
+- 汉化控制台（ServerLang）软兼容：装了 serverlang 时，启动会把五个模块自带的中英语言表整表注册过去（各语言 193 条、合计 386 条），控制台里本模组的玩法提示、工业调试命令、物品名按控制台语言显示；没装则完全无感，不构成前置（`/steelcloud compat` 可查状态）
 
 ### 社会
 - 首次进入存档/服务器发放启动资金：1 个钱包 + 50 张 100 面额（= 5000 CHB），幂等
@@ -64,7 +65,7 @@
 /steelcloud debug economy|health|currency <玩家>   # 占位，当前只回「尚未实现」
 /steelcloud debug train list                       # 占位
 /steelcloud reload tables                          # 占位
-/steelcloud compat                                 # 占位
+/steelcloud compat                                 # ServerLang（汉化控制台）桥接状态：装没装、注册了多少条
 ```
 
 ### 工业
@@ -184,6 +185,7 @@ A large modpack that deeply reworks Minecraft gameplay, split into a multi-modul
 - Physical currency: the rainbow coin `caihongcity:chb` (NBT `Denomination`, only equal denominations stack; tooltips show the denomination, textures are tiered by value, the creative tab holds one entry per denomination)
 - Wallet `steelcloud:wallet`: deposit from the other hand / right click opens a 9×3 chest grid / sneak to take one stack of the largest denomination; the tooltip lists contents and total
 - Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory
+- Soft compatibility with ServerLang (localized server console): when `serverlang` is installed, startup registers the five modules' bundled `en_us`/`zh_cn` tables (193 entries per language, 386 total) with it, so this mod's gameplay messages, industry debug output and item names follow the console language; without it nothing changes and it is not a dependency (`/steelcloud compat` reports the state)
 
 ### Society
 - Starting funds on first join of a save/server: 1 wallet + 50×100 (= 5000 CHB), idempotent
@@ -295,6 +297,15 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 ---
 
 ## 最近变更（仅中文）
+
+### 2026-12-12 兼容：汉化控制台（ServerLang）
+
+- 新增 `com.steelcloud.core.impl.compat.ConsoleLangCompat`：启动时若检测到 `serverlang`，就把五个模块自带的 `assets/<ns>/lang/en_us.json`、`zh_cn.json` 整表注册进它的 API 层（各语言 193 条、合计 386 条），所有已写成 `Text.translatable` 的文案（玩法提示、工业调试命令、物品名）在控制台按控制台语言渲染，调用点零改动。
+- 键值直接从模组自身资源读取（`ClassLoader#getResourceAsStream`），不硬编码文案、不复制一份语言表；ServerLang 的 `registered` 层优先级最高且 `/serverlang reload` 不会清掉。
+- `assets/minecraft/lang` 里的原版键**跳过不注册**：那批是覆写原版名称用的，注册进去会连带改掉控制台里的原版文案。
+- 失败或未安装都只是软降级（只打一条 warn / 直接不发日志），不构成前置；`fabric.mod.json` 增加 `recommends.serverlang`。
+- `/steelcloud compat` 从占位改为真实状态：未装 / 已装但桥接失败（带异常摘要）/ 已注册 N 条。
+- 已知边界：社会模块的调试命令仍是「中文 + 灰英文」双语硬编码（设计如此，控制台第一段就是中文），日志 `LOGGER` 输出不走命令输出链，ServerLang 也不翻译。
 
 ### 2026-12-12 构建：Windows 上不再写死 `python3`
 
@@ -438,9 +449,3 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 已接入检测仪：蒸汽机核心、飞轮、传动轴端点、液压机、机械联轴器；新装置只要实现 `DiagnosticProvider` 就自动支持。
 - 新增 `/steelcloud industry probe <x y z>`：与 HUD 同源的服务端读表命令。
 - 确认并实测：液压机**直接贴蒸汽机核心**（中间没有传动轴）可以工作——产出装置本身也是 `MechanicalEnergyProvider`，下游照常拉取，3 个钢锭压成 3 块钢板。
-
-### 2026-12-06 传动轴取能口收紧 + 单格段修复
-
-- `MechanicalEnergyProvider` 增加 `canConnect(face)` / `provideEnergy(face, …)`：传动轴端点只在自己朝外的那一面供能，四侧与对端一律拒绝；液压机、飞轮、联轴器都按面取能。侧着贴一台液压机不再能蹭能量（实测 `0.0 RPM`、`0 / 0 tick`）。
-- 修 `ShaftSegments.refreshAround` 不处理“自己这一格”的问题：单独一根 1 格轴以前 `peer` 为空、下游拉不到能量。
-- 段内损耗的不足 1 kJ 零头改为 `lossCarry` 累积，避免每 tick 取整把 2.5 kJ 的需求饿死；同时去掉无条件的 2 kJ/tick 预取（改成“下游最近 10 tick 要过才预取”），杜绝空转掉能量。

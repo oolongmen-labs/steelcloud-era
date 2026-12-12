@@ -990,7 +990,7 @@ getId() 建议与 PersistentStateManager.getOrCreate(...) 的 name 参数保持�
 /steelcloud debug health <player>
 /steelcloud debug currency <player> <currencyId>
 /steelcloud reload tables
-/steelcloud compat
+/steelcloud compat                          （ServerLang 桥接状态：未装 / 失败原因 / 已注册条数）
  
 /steelcloud society config                     （打印社会模块当前生效配置）
 /steelcloud society reload                     （重读社会配置 + 白名单）
@@ -1114,3 +1114,20 @@ core_api_version=1.0.0
 • 社会模块的可调参数全部走配置（company.* / clerk.* / market.* / knowledge.* / grant.* / society.day_length_ticks），实现类不再写死数值。
 • MarketPriceService 不再暴露 WINDOW 常量，改由 window() 返回实现层配置值。
 • MAX_AMOUNT 默认 100,000，配置文件可改。
+
+7 与 ServerLang（汉化控制台）的兼容
+
+7.1 为什么需要主动注册
+ServerLang 翻译的是「走到服务端命令输出链（MinecraftServer#sendMessage(Text)）的可翻译组件」。它的语言表三层是：API 注册 → config/serverlang/lang/*.json → 它自己内置的包，**不包含其它模组 jar 里的 assets/<ns>/lang**。所以本模组的键如果只放在自己的语言文件里，控制台永远查不到，会退化成英文。
+
+7.2 本模组的做法
+• 实现在 com.steelcloud.core.impl.compat.ConsoleLangCompat，由核心初始化时调用一次（各附属模块无需感知）。
+• 只依赖 fabricloader 的 isModLoaded("serverlang") 判断，反射拿 ServerLangApi.registerAll(String, Map)，注册失败只 warn，不抛异常。
+• 语言表来源是各模块自己的资源：assets/{steelcloud, steelcloud-survival, steelcloud-industry, steelcloud-society, steelcloud-transport}/lang/{en_us, zh_cn}.json，用 ClassLoader 读取，dev 与打包成 jar 行为一致。
+• 跳过 assets/minecraft/lang：那里的键是覆写原版名称用的，注册进 ServerLang 会连带改掉控制台上的原版文案，超出兼容范围。
+• 注册进的是 registered 层，优先级最高，/serverlang reload 不会清掉。
+
+7.3 状态与边界
+• /steelcloud compat 打印：未装 / 已装但失败（带异常摘要）/ 已注册 N 条（当前各语言 193 条）。
+• 不覆盖的部分：社会模块调试命令是「中文 + 灰英文」双语硬编码（有意的日志友好设计）；LOGGER 直接打的日志行不经过命令输出链，ServerLang 也不翻译。
+• 新增模块要接入，只需把资源放在 assets/<mod 命名空间>/lang/ 并把命名空间加进 ConsoleLangCompat NAMESPACES；文案写成 Text.translatable 即可，调用点不用改。
