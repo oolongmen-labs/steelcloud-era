@@ -1,6 +1,7 @@
 # 新建 issue 时自动指派给维护者，避免条目没人接。
-# PR 不参与自动指派：pull_request 触发保留，但步骤层面跳过，
-# 这样「Auto Assign」这个必需检查会报绿（未执行）而不是因为拿不到 issue 上下文报红。
+# PR 不参与自动指派：pull_request 触发保留（opened / synchronize / reopened），
+# 但步骤层面跳过，这样「Auto Assign」这个必需检查在每次 PR 更新时都会报绿，
+# 而不是像以前那样因为拿不到 issue 上下文直接报红、把 PR 卡住。
 # 需要对 issues 有写权限（GITHUB_TOKEN 默认已够）。
 
 name: Auto Assign
@@ -8,7 +9,7 @@ on:
   issues:
     types: [opened]
   pull_request:
-    types: [opened]
+    types: [opened, synchronize, reopened]
 jobs:
   run:
     runs-on: ubuntu-latest
