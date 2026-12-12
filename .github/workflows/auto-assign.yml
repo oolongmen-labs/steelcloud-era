@@ -1,6 +1,7 @@
-# 新建 issue / PR 时自动指派给维护者，避免条目没人接。
-# 本仓不使用 PR，pull_request 分支实际不会触发；保留是为了万一以后 fork 提交 PR 时也能自动落到人。
-# 需要在 Settings → Actions 里允许工作流写 issues / pull-requests（默认 GITHUB_TOKEN 已够）。
+# 新建 issue 时自动指派给维护者，避免条目没人接。
+# PR 不参与自动指派：pull_request 触发保留，但步骤层面跳过，
+# 这样「Auto Assign」这个必需检查会报绿（未执行）而不是因为拿不到 issue 上下文报红。
+# 需要对 issues 有写权限（GITHUB_TOKEN 默认已够）。
 
 name: Auto Assign
 on:
@@ -15,9 +16,9 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-    - name: 'Auto-assign issue'
-      uses: pozil/auto-assign-issue@v1
-      with:
+      - name: Auto-assign issue
+        if: github.event_name == 'issues'
+        uses: pozil/auto-assign-issue@v1
+        with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           assignees: RailwayLoverLM
-          numOfAssignee: 1
