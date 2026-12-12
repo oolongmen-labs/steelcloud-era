@@ -98,3 +98,10 @@ README「最近变更」只保留最近 20 条，更早的整段移到这里，�
 - `MechanicalEnergyProvider` 增加 `canConnect(face)` / `provideEnergy(face, …)`：传动轴端点只在自己朝外的那一面供能，四侧与对端一律拒绝；液压机、飞轮、联轴器都按面取能。侧着贴一台液压机不再能蹭能量（实测 `0.0 RPM`、`0 / 0 tick`）。
 - 修 `ShaftSegments.refreshAround` 不处理“自己这一格”的问题：单独一根 1 格轴以前 `peer` 为空、下游拉不到能量。
 - 段内损耗的不足 1 kJ 零头改为 `lossCarry` 累积，避免每 tick 取整把 2.5 kJ 的需求饿死；同时去掉无条件的 2 kJ/tick 预取（改成“下游最近 10 tick 要过才预取”），杜绝空转掉能量。
+
+### 2026-12-06 检测仪 + 直贴供能确认
+
+- 新增 `steelcloud-industry:detector`（钢云检测仪）：手持并对准装置，HUD 右上角显示其实时数据。数据由服务端 `DiagnosticProvider` 生成，经 `probe_request` / `probe_result` 回包（每玩家 4 tick 限流），客户端缓存 600 ms 后绘制。
+- 已接入检测仪：蒸汽机核心、飞轮、传动轴端点、液压机、机械联轴器；新装置只要实现 `DiagnosticProvider` 就自动支持。
+- 新增 `/steelcloud industry probe <x y z>`：与 HUD 同源的服务端读表命令。
+- 确认并实测：液压机**直接贴蒸汽机核心**（中间没有传动轴）可以工作——产出装置本身也是 `MechanicalEnergyProvider`，下游照常拉取，3 个钢锭压成 3 块钢板。
