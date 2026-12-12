@@ -142,6 +142,21 @@
 |---|---|---|
 | MTR / OPanel / 线路图网页 | ⛔ 未实现 | 模块已建、无内容注册 |
 
+### 11. 控制台语言链路（核心 × ServerLang）
+
+| 环节 | 状态 | 说明 |
+|---|---|---|
+| 检测 serverlang 并注册语言表 | ✅ 已实现 | `ConsoleLangCompat`：`isModLoaded("serverlang")` + 反射 `ServerLangApi.registerAll` |
+| 注册内容 | ✅ 已实现 | 五个命名空间 × `en_us`/`zh_cn`，各 193 条、合计 386 条；从 jar 内 `assets/<ns>/lang/*.json` 读 |
+| 未装 serverlang 时的行为 | ✅ 已实现 | 不打日志、不改行为；`recommends` 非硬前置 |
+| 控制台文案实际变中文 | 🟡 待实机 | 需真装 serverlang 的服务端：玩法提示、工业调试命令、物品名 |
+| `/steelcloud compat` 状态输出 | ✅ 已实现 | 未装 / 桥接失败（异常摘要）/ 已注册 N 条 |
+| 原版名称覆写键（`assets/minecraft/lang`） | ⛔ 不注册 | 有意跳过：注册进去会顶掉控制台里的原版文案 |
+| 社会模块调试命令 | 🟠 部分 | 仍是「中文 + 灰英文」双语硬编码，第一段即中文；不依赖 ServerLang |
+| 日志行（`LOGGER`）、崩溃报告 | ⛔ 不支持 | ServerLang 只翻译命令输出链，日志类输出进不去 |
+
+服务端已验证据：离线桩测试 `available=true keys=386`、`item.steelcloud.wallet → 钱包`（从打包 jar 读取，与生产路径一致）；CI build 通过。
+
 ---
 
 ## 二、实机测试清单
@@ -187,6 +202,7 @@
 - [ ] 售货员补货后原地换班、旧实体消失；右键打印货架
 - [ ] 12-05 重绘的方块/物品/盔甲贴图无缺模型、无原始键
 - [ ] 辉夜石最终视觉
+- [ ] 装 serverlang 的服务端：`/steelcloud compat` 回 386 条，控制台里本模组文案显示为中文
 - [ ] 中英切换无漏翻
 
 ### P2 顺手看
