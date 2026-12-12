@@ -6,6 +6,7 @@ import com.steelcloud.core.api.compat.ModCompatService;
 import com.steelcloud.core.api.currency.PaymentService;
 import com.steelcloud.core.api.trim.TrimService;
 import com.steelcloud.core.impl.command.SteelCloudCommand;
+import com.steelcloud.core.impl.compat.ConsoleLangCompat;
 import com.steelcloud.core.impl.compat.ModCompatServiceImpl;
 import com.steelcloud.core.impl.content.currency.RainbowCurrency;
 import com.steelcloud.core.impl.content.materials.SteelCloudMaterials;
@@ -25,6 +26,9 @@ public class SteelCloudCore implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // 汉化控制台（ServerLang）软兼容：把本组织各模块的语言表注册过去，未安装时什么也不做
+        ConsoleLangCompat.register();
+
         // 注册核心自带的 currency 实现
         CurrencyServiceImpl currencyService = new CurrencyServiceImpl();
         SteelCloudServices.register(CurrencyService.class, currencyService);

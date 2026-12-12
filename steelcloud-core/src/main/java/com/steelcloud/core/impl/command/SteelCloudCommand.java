@@ -2,6 +2,7 @@ package com.steelcloud.core.impl.command;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.steelcloud.core.impl.compat.ConsoleLangCompat;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -35,7 +36,11 @@ public final class SteelCloudCommand {
                         .then(CommandManager.literal("tables")
                                 .executes(ctx -> notImplemented(ctx.getSource(), "reload tables"))))
                 .then(CommandManager.literal("compat").requires(SteelCloudCommand::isOp)
-                        .executes(ctx -> notImplemented(ctx.getSource(), "compat")));
+                        .executes(ctx -> {
+                            ctx.getSource().sendFeedback(
+                                    () -> Text.literal("[core] " + ConsoleLangCompat.describe()), false);
+                            return ConsoleLangCompat.isAvailable() ? 1 : 0;
+                        }));
     }
 
     private static boolean isOp(ServerCommandSource source) {
