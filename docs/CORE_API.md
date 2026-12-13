@@ -990,7 +990,7 @@ getId() 建议与 PersistentStateManager.getOrCreate(...) 的 name 参数保持�
 /steelcloud debug health <player>
 /steelcloud debug currency <player> <currencyId>
 /steelcloud reload tables
-/steelcloud compat                          （ServerLang 桥接状态：未装 / 失败原因 / 已注册条数）
+/steelcloud compat                          （ServerLang 桥接状态：未装 / 失败原因 / 入口类 + API 版本 + 已注册条数 + 自检示例键）
  
 /steelcloud society config                     （打印社会模块当前生效配置）
 /steelcloud society reload                     （重读社会配置 + 白名单）
@@ -1123,11 +1123,15 @@ ServerLang 翻译的是「走到服务端命令输出链（MinecraftServer#sendM
 7.2 本模组的做法
 • 实现在 com.steelcloud.core.impl.compat.ConsoleLangCompat，由核心初始化时调用一次（各附属模块无需感知）。
 • 只依赖 fabricloader 的 isModLoaded("serverlang") 判断，反射拿 ServerLangApi.registerAll(String, Map)，注册失败只 warn，不抛异常。
+• **ServerLang 0.2（2026-12-13）之后**：Java 包从 io.github.railwayloverlm.serverlang 迁到 **com.lamian.serverlang**，构建改成 Architectury（Fabric + Forge 同源），API_VERSION 升到 0.2。模组 id 仍是 serverlang，配置路径 config/serverlang.json 与资源路径 assets/serverlang/lang/ 未变。registerAll(String, Map) 签名不变，所以本桥只需换入口类名，没有编译期依赖（纯反射）。
+• 入口类按候选顺序探测：先 com.lamian.serverlang.api.ServerLangApi（0.2），失败再退回 io.github.railwayloverlm.serverlang.api.ServerLangApi（0.1），两者都在时用新包。装老版本的人不会因为这次上游改名而失去汉化。
+• 注册时机与 LanguageStore.reload() 无关：API 注册写进独立的 registered 层，先注册后重载也不会被清掉（0.2 明确保证 reload 不清 API 注册）。
 • 语言表来源是各模块自己的资源：assets/{steelcloud, steelcloud-survival, steelcloud-industry, steelcloud-society, steelcloud-transport}/lang/{en_us, zh_cn}.json，用 ClassLoader 读取，dev 与打包成 jar 行为一致。
 • 跳过 assets/minecraft/lang：那里的键是覆写原版名称用的，注册进 ServerLang 会连带改掉控制台上的原版文案，超出兼容范围。
-• 注册进的是 registered 层，优先级最高，/serverlang reload 不会清掉。
+• 没有用 0.2 新增的 registerProvider：我们注册的是完整静态表，键在执行前全部已知，动态 provider 只在文本依赖运行时状态时才有用。
 
 7.3 状态与边界
-• /steelcloud compat 打印：未装 / 已装但失败（带异常摘要）/ 已注册 N 条（当前各语言 193 条）。
+• /steelcloud compat 打印多行：未装 / 已装但失败（带异常摘要）/ 已接上：入口类全名 + API 版本 + 已注册条数 + 自检结果。
+• 自检：注册完成后调 ServerLangApi.translate("item.steelcloud.wallet") 反查，正常输出「钱包」；返回原始键或 null 说明表没进去，命令里直接能看到。0.1 没有这个方法，显示「跳过」而不是判失败。
 • 不覆盖的部分：社会模块调试命令是「中文 + 灰英文」双语硬编码（有意的日志友好设计）；LOGGER 直接打的日志行不经过命令输出链，ServerLang 也不翻译。
 • 新增模块要接入，只需把资源放在 assets/<mod 命名空间>/lang/ 并把命名空间加进 ConsoleLangCompat NAMESPACES；文案写成 Text.translatable 即可，调用点不用改。
