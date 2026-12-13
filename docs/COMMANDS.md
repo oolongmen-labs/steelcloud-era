@@ -29,7 +29,7 @@
 | `/steelcloud debug currency <玩家> <货币ID>` | OP | 占位：当前只回「尚未实现」 |
 | `/steelcloud debug train list` | OP | 占位：当前只回「尚未实现」 |
 | `/steelcloud reload tables` | OP | 占位：计划用于热重载物价表，当前只回「尚未实现」 |
-| `/steelcloud compat` | OP | 打印 ServerLang（汉化控制台）桥接状态：未装 / 桥接失败原因 / 已注册条数（成功时 386 条） |
+| `/steelcloud compat` | OP | 打印 ServerLang（汉化控制台）桥接状态，多行：未装 / 桥接失败原因 / 已接上的入口类 + API 版本 + 已注册条数（386 条）+ 自检示例键（`item.steelcloud.wallet` → 钱包）。0.2 的包名与 0.1 的旧包名都支持 |
 
 ## 工业（`steelcloud-industry`）
 
