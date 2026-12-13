@@ -79,7 +79,7 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 | 社会 | `docs/SOCIETY.md` | 政府账户与财政、售货员与补货、每日限额、公司、虚拟账户、存档布局、配置项 | 改经济数值、交易规则、配置键 |
 | 售卖白名单 | `docs/SALE_WHITELIST.md` | 白名单判定流程、配置格式、其它模组接入方式 | 要调整政府卖什么、或在别的模组里登记商品 |
 | 货币 NBT | `docs/CURRENCY_NBT.md` | 彩虹币面额的 NBT 口径与彩虹市对接约定 | 动货币物品、面额阶梯、跨模组兼容 |
-| 链路状态 | `docs/STATUS.md` | 十条链路（机械能/经济/交易/货币/附魔/注册/存档/客户端…）逐环状态 + 实机测试清单 | **发版前**看还有哪些 🟡 待实机；测完往里填记录 |
+| 链路状态 | `docs/STATUS.md` | 十一条链路（机械能/机械动力兼容/经济/交易/货币/附魔/注册/存档/客户端/交通/控制台语言）逐环状态 + 实机测试清单 + 实测记录表 | **发版前**看还有哪些 🟡 待实机；测完往里填记录 |
 | 构建说明 | `docs/BUILD.md` | JDK/Gradle 环境、多模块构建、常见构建问题 | 构建失败、换机器、加模块时 |
 | Phase A 盔甲 | `docs/PHASE_A_ARMOR.md` | 盔甲与铝合金阶段的已裁定设计（含未实现项） | 回查早期设计取舍，或继续做盔甲纹饰 |
 | 彩虹币贴图 | `steelcloud-core/src/main/resources/assets/caihongcity/textures/item/README.md` | 各面额贴图与 `CustomModelData` 的对应关系 | 画/改货币贴图时（资源目录内，避免和代码脱节） |
@@ -174,7 +174,7 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 | Society | `docs/SOCIETY.md` | Government accounts and finances, salespeople and restocking, daily caps, companies, virtual accounts, save layout, config keys | Changing economy numbers, trade rules, config keys |
 | Sale whitelist | `docs/SALE_WHITELIST.md` | Whitelist decision flow, config format, how other mods register goods | Adjusting what the government sells, or registering goods from another mod |
 | Currency NBT | `docs/CURRENCY_NBT.md` | Rainbow coin denomination NBT and the CaihongCity integration contract | Changing currency items, denomination ladder, cross-mod compatibility |
-| Link status | `docs/STATUS.md` | Ten links (mechanical energy / economy / trade / currency / enchantments / registration / saves / client …) stage by stage + live checklist | **Before a release** to see what is still 🟡; fill in results after testing |
+| Link status | `docs/STATUS.md` | Eleven links (mechanical energy / Create compatibility / economy / trade / currency / enchantments / registration / saves / client / transit / console language) stage by stage + live checklist + test log table | **Before a release** to see what is still 🟡; fill in results after testing |
 | Build guide | `docs/BUILD.md` | JDK/Gradle environment, multi-module build, common build problems | Build failures, new machine, adding modules |
 | Phase A armour | `docs/PHASE_A_ARMOR.md` | Settled design for the armour and aluminium alloy phase (including unimplemented items) | Looking back at early design decisions, or continuing armour trims |
 | Coin textures | `steelcloud-core/src/main/resources/assets/caihongcity/textures/item/README.md` | Mapping between denomination textures and `CustomModelData` | Drawing/changing coin textures (kept in the resource dir so it stays with the code) |
@@ -189,6 +189,14 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 ---
 
 ## 最近变更（仅中文）
+
+### 2026-12-13 兼容：ServerLang 0.2 改包名，桥接重做
+
+- 上游 0.2 把包名迁到 `com.lamian.serverlang.api`，并改用 Architectury 单源双构建。`ConsoleLangCompat` 从「写死旧包名」改为**候选入口类列表**：先试 `com.lamian.serverlang.api.ServerLangApi`，失败再退回旧包 `io.github.railwayloverlm.serverlang.api.ServerLangApi`；`registerAll(String, Map<String,String>)` 签名没变，仍然是纯反射、没有编译期依赖。
+- 新增两项可观测信息：反射读 `API_VERSION`（0.2 回 `0.2`、旧包回 `0.1`），以及**注册后自检**——反射调 `translate("item.steelcloud.wallet", Object[])`，回「钱包」说明整条链路真的通了，接口缺失时显示「自检跳过」。
+- `/steelcloud compat` 改成多行输出：未装 / 桥接失败（带异常摘要）/ 入口类全名 + API 版本 + 已注册条数 + 自检结果。
+- 实测：Fabric 1.20.1 + Loader 0.16.10 + Fabric API 0.92.6 + Architectury 9.2.14 + 由上游源码 `:fabric:build` 出来的 serverlang 0.2，控制台里 `compat` 回 386 条、`/serverlang status` 回「zh_cn（已加载 909 条）」，工业命令输出全中文；只装旧包桩的环境自动退回 0.1 入口并显示「自检跳过」。
+- 文档同步：`docs/CORE_API.md` 第 7 章、`docs/STATUS.md` 第 11 条与实测记录、`docs/COMMANDS.md` 的 `compat` 行一起改写。上游构建方式的变化只影响依赖形式，不影响我们的调用路径。
 
 ### 2026-12-12 文档：命令清单独立成 docs/COMMANDS.md
 
@@ -330,13 +338,3 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 物价表补全：白名单 39 件逐件定价，并支持 `tag_prices`（原木 8 / 木板 4 / 羊毛 10 / 煤炭类 18 / 基础石 2 / 树苗 6）兜底整族价格；`prices.json` 升到 v1.1.0（49 项 + 6 组标签价）。
 - 定时解锁默认周期改为 **36000 tick**，新增 `/steelcloud society unlock interval <ticks>` 写回配置并立即生效。
 - 实测（开发服）：物价表 `49 项 + 6 组标签价`；`iron_ingot` 买 40 / 收 36，`oak_log` 8/7（标签价），`white_wool` 10/9；`unlock interval 5000` 写入后 `config` 立即显示 5000。
-
-### 2026-12-06 社会：政府物价表 + 收购 + 定时解锁
-
-- 新增 `PriceTableService` 实现（`PriceTableServiceImpl`）与数据 `data/steelcloud/prices.json`（37 项，v1.0.0）：政府柜台买卖都只认这张表，**价格不再由近期成交均价生成、也不再随成交变化**。表项 `{buy, sell}` 两个价，`banned` 列表强制禁售；表里没有的物品政府不买不卖。
-- 政府柜台成交不再回写 `MarketPriceService.recordTrade`（政府直营不管市场）；企业自定价柜台仍按市场价样本走。
-- 新增政府收购：售货员**潜行 + 右键**卖出手中整组，或 `trade sell`。收购价 = 物价表 `sell`；门槛是「该物品曾经出现在玩家背包里」（新增 `ItemOwnershipService`，与配方书解锁无关）；货款从政府账面支出，账上不够则拒收；扣货后付款失败会把货和政府款都退回。
-- 新增定时解锁：`UnlockScheduler` 每 `unlock.interval_ticks`（默认 12000）随机把一个「白名单内、有价、未解锁、配方里已有已知原材料」的物品标为已知，让货架慢慢铺开；`unlock.enabled=false` 可关。
-- 售货员补货选品的价格判定改为「政府看物价表、企业看市场价」，与成交口径一致。
-- 新增调试命令：`society price|unlock|debug know`、`trade sell|price`，全部登记进本节上方「调试命令」。
-- 实测（开发服）：物价表加载 37 项 / 禁售 6 项；`trade price` 走表；把 `coal` 标为已知后定时器自动解锁 `minecraft:torch`（候选 1 项）。
