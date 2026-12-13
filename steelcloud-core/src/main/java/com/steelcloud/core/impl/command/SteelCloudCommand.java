@@ -37,8 +37,10 @@ public final class SteelCloudCommand {
                                 .executes(ctx -> notImplemented(ctx.getSource(), "reload tables"))))
                 .then(CommandManager.literal("compat").requires(SteelCloudCommand::isOp)
                         .executes(ctx -> {
-                            ctx.getSource().sendFeedback(
-                                    () -> Text.literal("[core] " + ConsoleLangCompat.describe()), false);
+                            for (String line : ConsoleLangCompat.describe()) {
+                                ctx.getSource().sendFeedback(
+                                        () -> Text.literal("[core] " + line), false);
+                            }
                             return ConsoleLangCompat.isAvailable() ? 1 : 0;
                         }));
     }
