@@ -1,6 +1,12 @@
 # Gradle
 .gradle/
-build/
+# 构建目录不整体忽略：只保留 remapJar 产物（build/libs/*.jar）入库，其余编译中间件仍然忽略
+**/build/**
+!**/build/libs/
+**/build/libs/*
+!**/build/libs/*.jar
+**/build/libs/*-sources.jar
+**/build/libs/*-javadoc.jar
 !gradle/wrapper/gradle-wrapper.jar
 
 # Loom 开发运行目录（runServer / runClient 生成，含 eula.txt、world、logs）

@@ -63,6 +63,8 @@
 JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 ```
 
+产物为 `<模块>/build/libs/steelcloud-<模块>-1.0.0.jar`（六个模块各一个）。**这些 jar 直接入库**：`.gitignore` 只忽略 `build/` 下的编译中间件，`build/libs/*.jar` 会被跟踪，改完代码构建一次并提交即可让仓库里始终是最新可下载的 jar，`*-sources.jar` 不入库。
+
 ## 文档索引
 
 所有文档都在仓库里，按「先看哪份」排序。新增文档时同步加一行，并写清**什么时候该看它**。
@@ -158,6 +160,8 @@ Every command (permission level, effect, argument ranges) lives in [`docs/COMMAN
 JAVA_HOME=<jdk17> ./gradlew build        # see docs/BUILD.md
 ```
 
+Outputs land in `<module>/build/libs/steelcloud-<module>-1.0.0.jar` (one per module). **These jars are committed**: `.gitignore` still ignores everything else under `build/` but tracks `build/libs/*.jar`, so the repo always carries the latest downloadable jar; `*-sources.jar` is not committed.
+
 ## Documentation index
 
 All docs live in the repo, ordered by "what to read first". When adding a doc, add a row and state **when to read it**.
@@ -189,6 +193,12 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 ---
 
 ## 最近变更（仅中文）
+
+### 2026-12-13 仓库：模块 jar 入库，不再只靠 Actions 产物
+
+- `.gitignore` 从「整体忽略 `build/`」改为「只放行 `build/libs/*.jar`」：编译中间件、`*-sources.jar` 仍然不入库，仓库体积只增加六个 remapJar（合计约 750 KB）。
+- 首次提交 `steelcloud-{core,dev,industry,society,survival,transport}-1.0.0.jar`（JDK 17 + `./gradlew build` 产物），以后每次改代码构建完顺手提交，GitHub 上直接就能下。
+- 注意 `steelcloud-dev` 的 jar 只有 475 B，它本身不含业务代码，是开发辅助模块的空壳，属正常。
 
 ### 2026-12-13 兼容：ServerLang 0.2 改包名，桥接重做
 
@@ -330,12 +340,3 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 白名单从 39 件扩到 **75 件 / 11 组标签**：补了建筑石料（石砖、深板岩、凝灰岩、方解石、玄武岩、砂岩、泥砖……）、木制楼梯/台阶、陶瓦、作物与杂物（甘蔗、竹、海带、南瓜、蜂蜜块、粘液球、火药、骨头、墨囊……）。
 - 物价表升到 v1.2.0：**89 项 + 10 组标签价**，白名单 75 件全部有价，低价物品统一不低于 2 CHB（避免 90% 向下取整后收购价为 0）。
 - 新增 `PriceTableExtension`：其它模组可在初始化时 `addItemPrice` / `addTagPrice` 给自带物品补价，收购价仍自动 ×90%，且不随数据文件重载丢失。
-
-### 2026-12-06 售货员交易界面 + 收购清单 + 价格表补全
-
-- 右键售货员直接打开交易界面：左栏上方纵向排售卖（点买 1 / Shift 买 8），下方纵向排收购（点卖 1 / Shift 卖整组）；不再需要潜行右键。
-- 每个售货员实体每轮补货抽 **8 种售卖（`clerk.item_kinds`）+ 8 种收购（新增 `clerk.purchase_kinds`）**，收购只收清单内物品；两个清单都随实体 NBT 存档。
-- 收购价统一为买价的 **90%**（`buy × 90 / 100`，向下取整），改规则只需改代码常量；数据文件只填 `buy`。
-- 物价表补全：白名单 39 件逐件定价，并支持 `tag_prices`（原木 8 / 木板 4 / 羊毛 10 / 煤炭类 18 / 基础石 2 / 树苗 6）兜底整族价格；`prices.json` 升到 v1.1.0（49 项 + 6 组标签价）。
-- 定时解锁默认周期改为 **36000 tick**，新增 `/steelcloud society unlock interval <ticks>` 写回配置并立即生效。
-- 实测（开发服）：物价表 `49 项 + 6 组标签价`；`iron_ingot` 买 40 / 收 36，`oak_log` 8/7（标签价），`white_wool` 10/9；`unlock interval 5000` 写入后 `config` 立即显示 5000。
