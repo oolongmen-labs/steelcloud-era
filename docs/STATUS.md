@@ -174,13 +174,14 @@
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
-| main 的仓库规则 | ✅ 生效 | ruleset 覆盖 `refs/heads/main`：改动必须经 PR，禁删除、禁强推（12-13 换用与 `CaihongCity` 同款规则后复验） |
-| GitHub Actions（`GITHUB_TOKEN`，提交署名 `steelcloud-docs-bot`） | ⛔ 不能直推 main | 可建分支、可推分支；推 main 一律 `GH013: Changes must be made through a pull request`（Actions 机器人不在 bypass 名单里）。原始日志在 `probe-main-push` 分支的 `probe-log.txt` |
+| main 的仓库规则 | ✅ 生效 | ruleset 覆盖 `refs/heads/main`：改动必须经 PR，禁删除、禁强推（12-13 换用与 `CaihongCity` 同款规则后复验）。`bypass_actors` 只有 Repository admin（`actor_id: 5`），GitHub Actions 集成（`actor_id: 15368`）不在名单里 |
+| GitHub Actions（`GITHUB_TOKEN`，提交署名 `steelcloud-docs-bot`） | ⛔ 不能直推 main | 可建分支、可推分支；推 main 一律 `GH013: Changes must be made through a pull request`。（探针分支 `probe-main-push` 曾留存原始日志，该分支已于 12-13 清理，结论以本节为准） |
 | GitHub 连接器（OAuth，仓库 admin 身份） | ✅ 可直推 main | 12-13 实测：新建文件、删除文件、多文件 `push_files`、写 `.github/workflows/` 四种写操作全部落到 main（提交作者 RailwayLoverLM） |
-| 浏览器网页上传 | ✅ 可直推 main | 走本人登录会话，属于 bypass 身份；这也是"本地无凭据时只能网页提交"却仍能更新的原因 |
-| 改已存在文件的前提 | ⚠️ 注意事项 | 连接器的 `create_or_update_file` 必须带当前 blob SHA（先 `get_file_contents` 取），否则直接被拒；批量改优先 `push_files` |
+| 浏览器网页上传 | ✅ 可直推 main | 走本人登录会话，属于 bypass 身份；这也是"本地无凭据时只能网页提交"却仍能更新的原因。`Add file → Upload files` 可直接选本地文件（不必把正文贴进对话）、提交时勾「Commit directly to the main branch」，150 KB 级文档也走得通（12-13 用它一次性更新 7 个文件） |
+| 改已存在文件的前提 | ⚠️ 注意事项 | 连接器的 `create_or_update_file` 必须带当前 blob SHA（先 `get_file_contents` 取），否则直接被拒；批量改优先 `push_files`；网页上传会自动覆盖同名文件，无需 SHA |
 | 二进制文件（贴图 / jar） | ⛔ 连接器不支持 | JSON 文本通道传不了二进制，仍走本地 git 推送或网页上传 |
-| 遗留清理 | 🟠 待办 | 远端 `docs-serverlang`、`probe-main-push` 两个分支已并入或作废，待删 |
+| 构建校验 | ✅ 可用 | `build.yml` 在 main 每次 push 上跑（checkout → wrapper 校验 → JDK 17 → `./gradlew build`）；`da594b1` 起全部通过。偶发失败多是 Maven Central 返回 429 限流，重跑即可 |
+| 遗留清理 | ✅ 已完成 | 12-13 已删除 `docs-serverlang`、`probe-main-push`、`docs-probe` 三个分支；仓库现只剩 `main`（1 Branch / 0 Tags），无遗留一次性工作流 |
 
 > 结论一句话：分支能推、main 不能直推，是「规则按 ref 判定 + 推送身份在不在 bypass 名单」的结果，不是权限不足；机器人要直推 main，得把 GitHub Actions 或 Repository admin 加进 bypass，否则只能开 PR。
 
