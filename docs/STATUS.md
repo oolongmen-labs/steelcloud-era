@@ -50,7 +50,8 @@
 | 环节 | 状态 | 说明 |
 |---|---|---|
 | 条件注册（装 Create 才注册） | ✅ 已实现 | 反射进入，未装时类不解析；日志「未检测到 Create，跳过」 |
-| 联轴器（kJ → SU 单向） | 🟡 待实机 | 需真装 Create 才能看转换；数值换算见 `docs/INDUSTRY.md` §9.2 |
+| 联轴器（kJ → SU 单向） | ✅ 已实测 | 开发服 + Create 6.0.8.1：25 kJ/s 锅炉 → `Input 24.4/100 kJ/s`、`Output 112 SU @ 32 RPM`；拆掉锅炉 1 秒后 `Capacity` 归 0。数值换算见 `docs/INDUSTRY.md` §9.2 |
+| 联轴器客户端观感（朝向、护目镜读数） | 🟡 待实机 | 服务端只验到转换与容量，渲染与护目镜要人看 |
 | 配方门槛（联轴器需机械制作） | ✅ 已实现 | 见 §9.3 |
 | 与原版镐标签冲突 | ✅ 已修 | 改用掉落表 `match_tool`，不再写 `mineable/pickaxe` |
 
@@ -152,6 +153,10 @@
 |---|---|---|
 | 检测 serverlang 并注册语言表 | ✅ 已实现 | `ConsoleLangCompat`：`isModLoaded("serverlang")` + 反射 `ServerLangApi.registerAll` |
 | 适配 ServerLang 0.2 改包名 | ✅ 已实现 | 0.2 把包名迁到 `com.lamian.serverlang.api`（Architectury 双平台，`API_VERSION=0.2`）。入口类改成候选列表：新包优先、旧包 `io.github.railwayloverlm...` 兜底，`registerAll(String, Map)` 签名未变，纯反射无编译期依赖 |
+| API 版本读取与回显 | ✅ 已实现 | 反射读 `ServerLangApi.API_VERSION`：新包回 `0.2`，只装旧包时回 `0.1`；`/steelcloud compat` 第二行直接给出 |
+| 注册后自检 | ✅ 已实测 | 反射调 `translate("item.steelcloud.wallet", Object[])`，真服务端回「钱包」；接口缺失或调用失败时显示「自检跳过」，不影响注册 |
+| `reload` 后注册是否还在 | 🟠 部分 | 上游 `LanguageStore.reload()` 只清 bundled/external，API 注册层保留（代码层确认）；尚未实跑 `/serverlang reload` 回归 |
+| 上游构建方式变更（Architectury 单源双构建） | ✅ 已实现 | 0.2 起上游用 Architectury 出双平台产物、`fabric.mod.json` 依赖 `architectury`；我们只走反射调 API，自身构建链路不变，本地用上游 `:fabric:build` 产物验证 |
 | 注册内容 | ✅ 已实现 | 五个命名空间 × `en_us`/`zh_cn`，各 193 条、合计 386 条；从 jar 内 `assets/<ns>/lang/*.json` 读 |
 | 未装 serverlang 时的行为 | ✅ 已实现 | 不打日志、不改行为；`recommends` 非硬前置 |
 | 控制台文案实际变中文 | ✅ 已实测 | 12-13 真服务端（Fabric 1.20.1 + Loader 0.16.10 + Fabric API 0.92.6 + Architectury 9.2.14 + 从源码构建的 serverlang 0.2）：启动与命令输出全中文，`/steelcloud industry steam here` 回「坐标 0, -60, 0 上不是蒸汽机核心」、`flywheel` 回「这里没有飞轮：0, -60, 0」，`/serverlang missing` 报「没有记录到缺失的翻译键」，`/serverlang status` 报「已加载 909 条」 |
@@ -223,4 +228,9 @@
 
 | 日期 | 环境（模块 / 是否 Create / 是否瓶盖） | 结果 | 备注 |
 |---|---|---|---|
+| 2026-12-13 | 真服务端：MC 1.20.1 + Fabric Loader 0.16.10 + Fabric API 0.92.6 + Architectury 9.2.14 + serverlang 0.2（由上游源码 `:fabric:build` 构建），Linux 无头，JDK 17；五模块 1.0.0 全装，无 Create / 无瓶盖 | ✅ 通过 | `/steelcloud compat` 回「`com.lamian.serverlang.api.ServerLangApi`（API 0.2）／已注册 386 条钢云文案（en_us/zh_cn）／自检 item.steelcloud.wallet → 钱包」；`/serverlang status` 回「控制台语言 zh_cn（已加载 909 条），回退 en_us，共 3 种语言」；`/serverlang missing` 回「自启动以来没有记录到缺失的翻译键」；`/steelcloud industry steam here`、`flywheel` 均回中文 |
+| 2026-12-13 | 离线桩：classpath 只有新包 `com.lamian.serverlang.api.ServerLangApi` | ✅ 通过 | `available=true keys=386 api=com.lamian… ver=0.2` |
+| 2026-12-13 | 离线桩：classpath 只有旧包 `io.github.railwayloverlm.serverlang.api.ServerLangApi` | ✅ 通过 | 自动退回旧入口，`ver=0.1`，自检显示「跳过」 |
+| 2026-12-13 | VM 全量构建 `./gradlew --no-daemon build`（五模块） | ✅ 通过 | 39 tasks BUILD SUCCESSFUL |
+| 2026-12-13 | GitHub Actions `build.yml`，commit `da594b1`（main） | ✅ 通过 | 1m29s，产物 1020 KB；同日 #53 / #55 两次失败是 Maven Central 返回 429 限流，重跑即可 |
 | | | | |
