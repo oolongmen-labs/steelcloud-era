@@ -79,7 +79,7 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 | 社会 | `docs/SOCIETY.md` | 政府账户与财政、售货员与补货、每日限额、公司、虚拟账户、存档布局、配置项 | 改经济数值、交易规则、配置键 |
 | 售卖白名单 | `docs/SALE_WHITELIST.md` | 白名单判定流程、配置格式、其它模组接入方式 | 要调整政府卖什么、或在别的模组里登记商品 |
 | 货币 NBT | `docs/CURRENCY_NBT.md` | 彩虹币面额的 NBT 口径与彩虹市对接约定 | 动货币物品、面额阶梯、跨模组兼容 |
-| 链路状态 | `docs/STATUS.md` | 十一条链路（机械能/机械动力兼容/经济/交易/货币/附魔/注册/存档/客户端/交通/控制台语言）逐环状态 + 实机测试清单 + 实测记录表 | **发版前**看还有哪些 🟡 待实机；测完往里填记录 |
+| 链路状态 | `docs/STATUS.md` | 十二条链路（机械能/机械动力兼容/经济/交易/货币/附魔/注册/存档/客户端/交通/控制台语言/仓库协作与推送）逐环状态 + 实机测试清单 + 实测记录表 | **发版前**看还有哪些 🟡 待实机；测完往里填记录 |
 | 构建说明 | `docs/BUILD.md` | JDK/Gradle 环境、多模块构建、常见构建问题 | 构建失败、换机器、加模块时 |
 | Phase A 盔甲 | `docs/PHASE_A_ARMOR.md` | 盔甲与铝合金阶段的已裁定设计（含未实现项） | 回查早期设计取舍，或继续做盔甲纹饰 |
 | 彩虹币贴图 | `steelcloud-core/src/main/resources/assets/caihongcity/textures/item/README.md` | 各面额贴图与 `CustomModelData` 的对应关系 | 画/改货币贴图时（资源目录内，避免和代码脱节） |
@@ -197,6 +197,7 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - `/steelcloud compat` 改成多行输出：未装 / 桥接失败（带异常摘要）/ 入口类全名 + API 版本 + 已注册条数 + 自检结果。
 - 实测：Fabric 1.20.1 + Loader 0.16.10 + Fabric API 0.92.6 + Architectury 9.2.14 + 由上游源码 `:fabric:build` 出来的 serverlang 0.2，控制台里 `compat` 回 386 条、`/serverlang status` 回「zh_cn（已加载 909 条）」，工业命令输出全中文；只装旧包桩的环境自动退回 0.1 入口并显示「自检跳过」。
 - 文档同步：`docs/CORE_API.md` 第 7 章、`docs/STATUS.md` 第 11 条与实测记录、`docs/COMMANDS.md` 的 `compat` 行一起改写。上游构建方式的变化只影响依赖形式，不影响我们的调用路径。
+- 同日排查推送链路并写进 `docs/STATUS.md` 第 12 条：main 的 ruleset 只放行 bypass 身份 —— GitHub Actions 的 `GITHUB_TOKEN` 能建/推分支但推 main 被 `GH013` 拒，OAuth 连接器（admin）与网页上传可直推；连接器改旧文件必须带 blob SHA，二进制仍走本地 git 或网页。
 
 ### 2026-12-12 文档：命令清单独立成 docs/COMMANDS.md
 
