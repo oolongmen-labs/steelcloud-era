@@ -151,15 +151,16 @@
 | 环节 | 状态 | 说明 |
 |---|---|---|
 | 检测 serverlang 并注册语言表 | ✅ 已实现 | `ConsoleLangCompat`：`isModLoaded("serverlang")` + 反射 `ServerLangApi.registerAll` |
+| 适配 ServerLang 0.2 改包名 | ✅ 已实现 | 0.2 把包名迁到 `com.lamian.serverlang.api`（Architectury 双平台，`API_VERSION=0.2`）。入口类改成候选列表：新包优先、旧包 `io.github.railwayloverlm...` 兜底，`registerAll(String, Map)` 签名未变，纯反射无编译期依赖 |
 | 注册内容 | ✅ 已实现 | 五个命名空间 × `en_us`/`zh_cn`，各 193 条、合计 386 条；从 jar 内 `assets/<ns>/lang/*.json` 读 |
 | 未装 serverlang 时的行为 | ✅ 已实现 | 不打日志、不改行为；`recommends` 非硬前置 |
-| 控制台文案实际变中文 | 🟡 待实机 | 需真装 serverlang 的服务端：玩法提示、工业调试命令、物品名。判据用「是不是中文」而不是「有没有裸键」——serverlang 0.1 自 12-12 起内置完整 `en_us` 做兜底，没接上会显示英文原文；可再对 `/serverlang missing` 看我们的键是否被列为「仅兜底回答」 |
-| `/steelcloud compat` 状态输出 | ✅ 已实现 | 未装 / 桥接失败（异常摘要）/ 已注册 N 条 |
+| 控制台文案实际变中文 | ✅ 已实测 | 12-13 真服务端（Fabric 1.20.1 + Loader 0.16.10 + Fabric API 0.92.6 + Architectury 9.2.14 + 从源码构建的 serverlang 0.2）：启动与命令输出全中文，`/steelcloud industry steam here` 回「坐标 0, -60, 0 上不是蒸汽机核心」、`flywheel` 回「这里没有飞轮：0, -60, 0」，`/serverlang missing` 报「没有记录到缺失的翻译键」，`/serverlang status` 报「已加载 909 条」 |
+| `/steelcloud compat` 状态输出 | ✅ 已实现 | 多行：未装 / 桥接失败（异常摘要）/ 入口类全名 + API 版本 + 已注册 N 条 + 自检结果 |
 | 原版名称覆写键（`assets/minecraft/lang`） | ⛔ 不注册 | 有意跳过：注册进去会顶掉控制台里的原版文案 |
 | 社会模块调试命令 | 🟠 部分 | 仍是「中文 + 灰英文」双语硬编码，第一段即中文；不依赖 ServerLang |
 | 日志行（`LOGGER`）、崩溃报告 | ⛔ 不支持 | ServerLang 只翻译命令输出链，日志类输出进不去 |
 
-服务端已验证据：离线桩测试 `available=true keys=386`、`item.steelcloud.wallet → 钱包`（从打包 jar 读取，与生产路径一致）；CI build 通过。
+服务端已验证据：12-13 **真服务端实测**（Fabric Loader 0.16.10 + Minecraft 1.20.1 + Fabric API 0.92.6 + Architectury API 9.2.14 + 由上游源码 `:fabric:build` 出来的 serverlang 0.2，Linux 无头，JDK 17）：`/steelcloud compat` 回「`com.lamian.serverlang.api.ServerLangApi`（API 0.2）／已注册 386 条／自检 item.steelcloud.wallet → 钱包」；`/serverlang status` 回「控制台语言 zh_cn（已加载 909 条）」，`/serverlang missing` 回「自启动以来没有记录到缺失的翻译键」。同一份类在只有旧包名桩的环境里自动退回 `io.github.railwayloverlm...`（`ver=0.1`，自检显示「跳过」）。**玩家客户端侧仍未联调**。
 
 ---
 
