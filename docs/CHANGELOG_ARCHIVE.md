@@ -105,3 +105,13 @@ README「最近变更」只保留最近 20 条，更早的整段移到这里，�
 - 已接入检测仪：蒸汽机核心、飞轮、传动轴端点、液压机、机械联轴器；新装置只要实现 `DiagnosticProvider` 就自动支持。
 - 新增 `/steelcloud industry probe <x y z>`：与 HUD 同源的服务端读表命令。
 - 确认并实测：液压机**直接贴蒸汽机核心**（中间没有传动轴）可以工作——产出装置本身也是 `MechanicalEnergyProvider`，下游照常拉取，3 个钢锭压成 3 块钢板。
+
+### 2026-12-06 社会：政府物价表 + 收购 + 定时解锁
+
+- 新增 `PriceTableService` 实现（`PriceTableServiceImpl`）与数据 `data/steelcloud/prices.json`（37 项，v1.0.0）：政府柜台买卖都只认这张表，**价格不再由近期成交均价生成、也不再随成交变化**。表项 `{buy, sell}` 两个价，`banned` 列表强制禁售；表里没有的物品政府不买不卖。
+- 政府柜台成交不再回写 `MarketPriceService.recordTrade`（政府直营不管市场）；企业自定价柜台仍按市场价样本走。
+- 新增政府收购：售货员**潜行 + 右键**卖出手中整组，或 `trade sell`。收购价 = 物价表 `sell`；门槛是「该物品曾经出现在玩家背包里」（新增 `ItemOwnershipService`，与配方书解锁无关）；货款从政府账面支出，账上不够则拒收；扣货后付款失败会把货和政府款都退回。
+- 新增定时解锁：`UnlockScheduler` 每 `unlock.interval_ticks`（默认 12000）随机把一个「白名单内、有价、未解锁、配方里已有已知原材料」的物品标为已知，让货架慢慢铺开；`unlock.enabled=false` 可关。
+- 售货员补货选品的价格判定改为「政府看物价表、企业看市场价」，与成交口径一致。
+- 新增调试命令：`society price|unlock|debug know`、`trade sell|price`，全部登记进本节上方「调试命令」。
+- 实测（开发服）：物价表加载 37 项 / 禁售 6 项；`trade price` 走表；把 `coal` 标为已知后定时器自动解锁 `minecraft:torch`（候选 1 项）。
