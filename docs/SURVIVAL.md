@@ -131,3 +131,26 @@ implementation project(path: ':steelcloud-core', configuration: 'namedElements')
 - 模型与贴图放在本模块自己的命名空间：`assets/steelcloud-survival/models/item/...`、`assets/steelcloud-survival/textures/item/...`，模型的 `layer0` 写 `steelcloud-survival:item/xxx`。贴图命名空间与物品 id 命名空间相互独立，不要一起去改；
 - 语言文件放在各模块自己的命名空间下：本模块用 `assets/steelcloud-survival/lang/zh_cn.json`。
   Minecraft 的语言加载按命名空间逐个合并，若两个模块都放 `assets/steelcloud/lang/zh_cn.json`，后加载的会覆盖前者。
+
+## 7. 魔咒「永存」（与瓶盖模组共享）
+
+注册名 **`bottlecapmod:everlasting`**（故意用瓶盖模组的命名空间，不是笔误）。瓶盖模组里本来就有这个魔咒，本模块把同一份内容再实现一遍，两边 id 完全相同，原因只有一个：物品 NBT 里存的是 id，id 一样，换加载方（只装瓶盖 / 只装钢云 / 两个都装）物品上的魔咒才不会变成未知 id 或消失。
+
+| 项目 | 值 | 必须与瓶盖模组逐字一致 |
+|---|---|---|
+| 稀有度 / 分类 | `RARE` / `EnchantmentTarget.BREAKABLE` | 是 |
+| 槽位 | 主手、副手、头、胸、腿、脚 | 是 |
+| 等级 | 1 级 | 是 |
+| 经验代价 | min 25、max 75 | 是 |
+| 宝藏 / 诅咒 | 都是 | 是 |
+| 可附魔对象 | 任何有耐久可附魔物品，**鞘翅除外** | 是 |
+| 锁定 NBT 键 | `EverlastingLocked` | 是 |
+| 解锁阈值 | 总量 1/3，向上取整 | 是 |
+
+**效果**：耐久将被耗尽时拦下（`ItemStack#damage` 返回 true 的那一下），耐久钉在 1 点、物品不销毁并进入锁定；锁定期完全不能用（属性加成为空、挖掘速度按手算、右键使用/放置/拉弓全部失效），耐久条变灰、说明加一行；耐久修到总量 1/3 自动解锁。是诅咒，所以砂轮洗不掉。
+
+**共存时的注册权**：钢云优先。瓶盖模组检测到 `steelcloud-survival` 在场就完全不注册（看模组表，不看加载顺序），锁定注入也全部让位，只有这里生效，说明行不会重复。反向兜底：本模块注册前先查注册表，如果 id 已被旧版瓶盖模组占用，直接复用不重复注册（重复注册会崩服）。
+
+**实现位置**：`content/everlasting/EverlastingEnchantment`（魔咒本体）、`enchant/SteelCloudEnchantments`（与 `steelcloud:radiance` 同一个注册点，含 id 复用兜底）、`enchant/EverlastingState`（NBT 与阈值）、`mixin/ItemStackDamageMixin`、`mixin/ItemStackLockMixin`；语言键 `enchantment.bottlecapmod.everlasting`、`bottlecapmod.tooltip.everlasting_locked`。
+
+**自检**：`./gradlew :steelcloud-survival:runServer -Pselftest`（`debug/EverlastingSelfTest`，起服后跑 19 项断言再自动关服）。

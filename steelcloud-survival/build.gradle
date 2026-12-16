@@ -32,6 +32,17 @@ processResources {
     from(project(':steelcloud-core').file('survival-tags'))
 }
 
+// 自检：`./gradlew :steelcloud-survival:runServer -Pselftest` 起服后跑一遍「永存」断言再关服
+loom {
+    runs {
+        server {
+            if (project.hasProperty('selftest')) {
+                property 'steelcloud.selftest', 'true'
+            }
+        }
+    }
+}
+
 // Loom 的项目依赖不会自动把编译任务串起来，多模块同构建必须显式声明
 compileJava.dependsOn tasks.getByPath(':steelcloud-core:classes')
 

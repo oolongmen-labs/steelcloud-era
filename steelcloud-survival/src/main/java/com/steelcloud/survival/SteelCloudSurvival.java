@@ -29,6 +29,11 @@ public class SteelCloudSurvival implements ModInitializer {
         com.steelcloud.survival.enchant.SteelCloudEnchantments.register();
         com.steelcloud.survival.enchant.RadianceHandler.register();
 
+        // 自检：`-Pselftest` 起服后跑一遍「永存」断言再关服
+        if (Boolean.getBoolean("steelcloud.selftest")) {
+            com.steelcloud.survival.debug.EverlastingSelfTest.register();
+        }
+
         // 把生存侧物品追加到核心定义的「钢云纪元：材料」创造栏
         ItemGroupEvents.modifyEntriesEvent(SteelCloudMaterials.MATERIALS_GROUP_KEY).register(entries -> {
             entries.add(BambooMaterials.BAMBOO_FIBER);

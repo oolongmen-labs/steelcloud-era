@@ -27,5 +27,7 @@
   "item.steelcloud.random_enchant_book.tooltip.t3": "右键使用：随机一本附魔等级 30–39 的附魔书（可出经验修补）",
   "item.steelcloud.random_enchant_book.tooltip.hint": "附魔等级越高，出来的附魔越强",
   "item.steelcloud.random_enchant_book_t2": "随机附魔书 · 二阶",
-  "item.steelcloud.random_enchant_book_t3": "随机附魔书 · 三阶"
+  "item.steelcloud.random_enchant_book_t3": "随机附魔书 · 三阶",
+  "enchantment.bottlecapmod.everlasting": "永存",
+  "bottlecapmod.tooltip.everlasting_locked": "永存：已失效，耐久恢复到三分之一以上才会恢复"
 }

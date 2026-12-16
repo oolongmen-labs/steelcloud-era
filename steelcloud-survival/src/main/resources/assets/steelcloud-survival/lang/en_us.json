@@ -27,5 +27,7 @@
   "item.steelcloud.random_enchant_book.tooltip.t3": "Use: rolls a random enchanted book at enchant power 30–39 (Mending possible)",
   "item.steelcloud.random_enchant_book.tooltip.hint": "Higher tier means stronger enchantments",
   "item.steelcloud.random_enchant_book_t2": "Random Enchanted Book (Tier II)",
-  "item.steelcloud.random_enchant_book_t3": "Random Enchanted Book (Tier III)"
+  "item.steelcloud.random_enchant_book_t3": "Random Enchanted Book (Tier III)",
+  "enchantment.bottlecapmod.everlasting": "Everlasting",
+  "bottlecapmod.tooltip.everlasting_locked": "Everlasting: disabled until durability recovers above one third"
 }

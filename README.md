@@ -31,6 +31,10 @@
 - 钢云检测仪 `steelcloud-industry:detector`：手持（主手或副手）并用准星对准任意装置，右上角 HUD 显示其实时数据；数据由服务端 `DiagnosticProvider` 提供，客户端只缓存显示
 - 调试：`/steelcloud industry steam <x y z>` 读核心状态（对锅炉使用则显示绑定关系）；`/steelcloud industry flywheel <x y z>` 读飞轮；`/steelcloud industry shaft <x y z>` 读传动轴端点（对端 / 段长 / 缓存 / 转速 / 损耗）；`/steelcloud industry press <x y z>` 读液压机（转速 / 缓存 / 消耗 / 进度 / 槽位）；`/steelcloud industry probe <x y z>` 读检测仪同源数据
 
+### 生存
+- 魔咒「永存」`bottlecapmod:everlasting`：诅咒 + 宝藏、单级，与瓶盖模组共享同一 id（同时安装时由本模块注册，瓶盖那边让位）；耐久打光不销毁、钉在 1 点并完全禁用，修到总量 1/3 解锁。判定细节见 `docs/SURVIVAL.md` 7
+- 自检：`./gradlew :steelcloud-survival:runServer -Pselftest` 起服跑 19 项断言后自动关服
+
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
 - 物理货币：彩虹币 `caihongcity:chb`（NBT 面额 `Denomination`，同面额才堆叠；提示框显示面额，贴图按面额分深浅，创造标签页每个面额各一份）
@@ -325,6 +329,13 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 覆盖铁傀儡战利品表：3~5 铁锭 → **1~2 粗铁**，必须再烧炼，刷铁机的产量与利润同时被压低。
 - 新增 `/steelcloud society limits <itemId>` 查当日额度。
 - 实测：`loot spawn … entities/iron_golem` 掉落 `minecraft:raw_iron ×2`；`limit.daily_value.buy/sell=5000`、`treasury.daily_income_per_player=200` 生效；0 人在线时推时间到清晨不拨款。
+
+### 2026-12-16 生存模块新增共享魔咒「永存」
+
+- 注册 `bottlecapmod:everlasting`（诅咒 + 宝藏、单级、代价 25～75、BREAKABLE、鞘翅除外），与瓶盖模组内容逐项一致，物品上的魔咒在两种安装组合之间互认。
+- 耐久将被耗尽时拦住：钉在 1 点、不销毁、写 NBT `EverlastingLocked` 进入锁定；锁定期属性清空、挖掘按手算、右键与拉弓失效、耐久条变灰、说明加一行；修到总量 1/3 自动解锁。
+- 共存时本模块优先：瓶盖模组检测到 `steelcloud-survival` 就不注册并让出锁定注入，说明行不会重复；本模块注册前先查表，遇到旧版瓶盖已占用则复用不重复注册。
+- 新增 `debug/EverlastingSelfTest`（`-Pselftest`）：注册、诅咒/宝藏、代价、可附魔与鞘翅拒绝、耐久打光不销毁、钉 1 点、锁定后属性/挖掘/颜色/说明/使用全拦、修到 1/3 解锁，19 项全 OK。
 
 ### 2026-12-06 物价表 v2.0：只卖不收 / 只收不卖 + 按获得难度重定价 + 政府每日拨款
 
