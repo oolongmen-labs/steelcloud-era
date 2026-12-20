@@ -25,6 +25,8 @@ import java.util.Locale;
  */
 public class FlywheelBlockEntity extends BlockEntity implements MechanicalEnergyStorage, MechanicalEnergyConsumer, MechanicalEnergyProvider, DiagnosticProvider {
     public static final long CAPACITY_KJ = 20_000L;
+    /** 轴上的标称转速（RPM），与蒸汽机一致。 */
+    public static final float SPEED_RPM = 32.0f;
     /** 轴承摩擦：每秒损耗 0.5 kJ。 */
     public static final double BLEED_KJ_PER_SECOND = 0.5;
     /** 每股上游每 tick 最多拉多少 kJ。 */
@@ -112,6 +114,12 @@ public class FlywheelBlockEntity extends BlockEntity implements MechanicalEnergy
 
     public boolean isLocked() {
         return locked;
+    }
+
+    /** 有储能就算「在转」：下游轴上会显示运转，储能空了立刻停。 */
+    @Override
+    public float speedRpm() {
+        return energy > 0.0 ? SPEED_RPM : 0.0f;
     }
 
     public List<Text> statusLines() {

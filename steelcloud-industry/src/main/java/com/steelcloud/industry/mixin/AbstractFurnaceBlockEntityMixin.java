@@ -142,6 +142,21 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity implem
         return this.burnTime > 0;
     }
 
+    @Override
+    public int steelcloud$burnTicks() {
+        return this.burnTime;
+    }
+
+    @Override
+    public int steelcloud$cookTicks() {
+        return this.cookTime;
+    }
+
+    @Override
+    public int steelcloud$cookTotalTicks() {
+        return this.cookTimeTotal;
+    }
+
     @Unique
     private static int steelcloud$cycleTicks(BlockState state) {
         return state.isOf(Blocks.BLAST_FURNACE) || state.isOf(Blocks.SMOKER)

@@ -264,6 +264,62 @@ public class HydraulicPressBlockEntity extends BlockEntity implements SidedInven
         return buffer;
     }
 
+    // ------------------------------------------------------------------ 配方手册
+
+    /**
+     * 列出压制配方（空手潜行右键 / {@code /steelcloud industry press recipes}）。
+     *
+     * <p>0.1.0 只有状态读数，看不到「这台机器到底能压什么」（问题⑩）。
+     *
+     * @param onlyMatching 只列与输入槽匹配的配方
+     * @param limit        最多列多少条，超出部分给一行提示
+     */
+    public List<Text> recipeLines(boolean onlyMatching, int limit) {
+        return recipeLines(world, onlyMatching ? items.get(SLOT_INPUT) : ItemStack.EMPTY, onlyMatching, limit);
+    }
+
+    /** 不依赖方块的配方列表（命令在没站在液压机旁也能查）。 */
+    public static List<Text> recipeLines(net.minecraft.world.World world, ItemStack input,
+                                         boolean onlyMatching, int limit) {
+        List<Text> lines = new ArrayList<>();
+        if (world == null) {
+            return lines;
+        }
+        List<PressingRecipe> recipes = new ArrayList<>(world.getRecipeManager().listAllOfType(IndustryRecipes.PRESSING));
+        recipes.sort(java.util.Comparator.comparing(recipe -> recipe.getId().toString()));
+        if (onlyMatching && !input.isEmpty()) {
+            recipes.removeIf(recipe -> !recipe.getIngredient().test(input));
+        }
+        lines.add(Text.translatable("message.steelcloud-industry.press.recipes.header",
+                recipes.size(),
+                onlyMatching && !input.isEmpty()
+                        ? Text.translatable("message.steelcloud-industry.press.recipes.filtered")
+                        : Text.empty()).formatted(Formatting.AQUA));
+        if (recipes.isEmpty()) {
+            lines.add(Text.translatable("message.steelcloud-industry.press.recipes.none").formatted(Formatting.GRAY));
+            return lines;
+        }
+        int shown = 0;
+        for (PressingRecipe recipe : recipes) {
+            if (shown >= limit) {
+                lines.add(Text.translatable("message.steelcloud-industry.press.recipes.more",
+                        recipes.size() - shown).formatted(Formatting.DARK_GRAY));
+                break;
+            }
+            ItemStack[] inputs = recipe.getIngredient().getMatchingStacks();
+            String inputName = inputs.length == 0 ? "-" : inputs[0].getName().getString();
+            ItemStack result = recipe.getOutput(world.getRegistryManager());
+            lines.add(Text.translatable("message.steelcloud-industry.press.recipes.line",
+                    inputName,
+                    result.getName().getString(),
+                    result.getCount(),
+                    recipe.getEnergyKj(),
+                    recipe.getTicks()).formatted(Formatting.GRAY));
+            shown++;
+        }
+        return lines;
+    }
+
     // ------------------------------------------------------------------ 兼容旧接口
 
     @Override

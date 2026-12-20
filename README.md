@@ -9,7 +9,7 @@
 | 模块 | id | 状态 | 职责 |
 | --- | --- | --- | --- |
 | 核心 | `steelcloud-core` | 可用 | API 契约层：注册工具、服务发现、材料、纹饰、货币/支付、公司/售货员接口 |
-| 生存 | `steelcloud-survival` | 进行中 | 竹系材料、盔甲与防护服、工具、食物 |
+| 生存 | `steelcloud-survival` | 进行中 | 竹系材料、盔甲与防护服、六套材质工具武器、食物 |
 | 工业 | `steelcloud-industry` | 进行中 | 蒸汽机（核心 / 铜水管 / 传动轴 / 飞轮 / 液压机）+ Create 联轴器；后续烧钢锅、水车、磨盘、转向齿轮箱 |
 | 社会 | `steelcloud-society` | 进行中 | 政府（启动资金/税收）与商业（售货员、市场价、公司） |
 | 交通 | `steelcloud-transport` | 模板 | 列车、线路、车站与调度 |
@@ -18,17 +18,18 @@
 
 ### 工业
 - 蒸汽机核心 `steelcloud-industry:steam_engine_core`：贴 1~6 台熔炉/高炉即为多方块蒸汽机，只往燃料槽塞燃料就能工作（输入槽留空进度条照走），每圈结算 250 kJ × 效率（η = 1 + 0.15×(N−1)，最多按 6 台算）
+- 水的两个水位：**相邻炼药锅 = 可视水箱**（结算时先挖锅）、**内部水 = 取水口缓冲**（只由合法取水口补）；锅空且无取水口就真的缺水停炉，面板不再「锅空了还报正常」
 - 能量缓冲 10,000 kJ，满了继续产出并直接损耗；水耗 2,500 kJ / 级（一锅满水 7,500 kJ），缺水自动压火
-- 铜水管 `steelcloud-industry:copper_water_pipe`：六面自动互连，管网任一管段贴着「开放水域」即为取水口，自动补水；2×2 无限水坑与室内加盖水池不合格（判定规则见 `docs/INDUSTRY.md` 3）
-- 传动轴 `steelcloud-industry:drive_shaft`：改成 `axis` 单轴（四侧不连、不能转向），**只有段首/段尾各一个方块实体**，中段是纯方块；段长上限 64 格，段内损耗 0.2%/格，每端暂存 200 kJ、每端最多 200 kJ/s
+- 铜水管 `steelcloud-industry:copper_water_pipe`：六面自动互连，管网任一管段贴着「开放水域」即为取水口，自动补水；竖管末端停在水面上方一格也算（容差 +1）；2×2 无限水坑与室内加盖水池不合格（判定规则见 `docs/INDUSTRY.md` 3）
+- 传动轴 `steelcloud-industry:drive_shaft`：`axis` 单轴（四侧不连、不能转向），**只有段首/段尾各一个方块实体**，中段纯方块；段长上限 64 格，段内损耗 0.2%/格，每端暂存 200 kJ、每端最多 200 kJ/s；两端**完全对称**（哪一端都能接产出/耗能装置），`running` 方块状态 + 4 帧滚动贴图显示在转
 - 能量改成「拉」式：产出装置（蒸汽机）只结算进自己缓冲，由下游按需索取；传动轴尾端向对端要、对端向产出装置要，损耗在交付时按段长一次扣掉；链条不存列表，每格只记上游，方块更新时重扫首尾
 - 飞轮 `steelcloud-industry:flywheel`：20,000 kJ 缓冲罐 + 0.5 kJ/s 轴承自放电，**红石充能时不放出能量**（下游拉不到东西），右键读储能 / 充满度 / 输入速率 / 锁能状态
-- 液压机 `steelcloud-industry:hydraulic_press`：第一台加工型耗能装置，水平朝向；上方/背面进料、下方/正面出料（原版漏斗直接可用），必须接传动轴否则停机；配方类型 `steelcloud-industry:pressing`（`ingredient` / `result` / `energy_kj` / `ticks`），首批：钢锭→钢板（50 kJ / 20 tick）、钢板→钢制轴承（80 kJ / 30 tick），加工时间随转速缩放
+- 液压机 `steelcloud-industry:hydraulic_press`：第一台加工型耗能装置，水平朝向；上方/背面进料、下方/正面出料（原版漏斗直接可用），必须接传动轴否则停机；配方类型 `steelcloud-industry:pressing`（`ingredient` / `result` / `energy_kj` / `ticks`），现有 5 条：钢锭→钢板、钢板→钢制轴承、铁锭→铁板、铜锭→铜板、烧钢锭→烧钢板，加工时间随转速缩放；**空手潜行右键 = 配方手册**
 - `MechanicalEnergyStorage`（可存可取）与 `MechanicalEnergyConsumer`（只进）接口，为后续机器、调速器预留统一口径
-- 机械联轴器 `steelcloud-industry:mechanical_coupling`（**仅在装了 Create 时注册**）：钢云 kJ 单向换 Create 应力，100 kJ/s 上限 → 512 SU × 0.9 损耗，固定 32 RPM；断料后应力容量归零，下游自动超载停机
+- 机械联轴器 `steelcloud-industry:mechanical_coupling`（**仅在装了 Create 时注册**）：钢云 kJ 单向换 Create 应力，100 kJ/s 上限 → 512 SU × 0.9 损耗，固定 32 RPM；**没有钢云输入时转速也是 0**（Create 的轴不会贴着联轴器自己转），断料后应力容量归零，下游自动超载停机
 - 兼容内容不单独开模组：`FabricLoader.isModLoaded("create")` + 反射加载 `compat.create.CreateCompat`，没装 Create 时该类根本不被 JVM 解析
 - 编译期靠 `tools/prepare_create_compat.py` 把 Create（钉死 6.0.8.1，MIT）连同 22 个内嵌 JiJ 从 intermediary 重映射到 named，产物只作 `compileOnly`，不分发、不打进 jar
-- 钢云检测仪 `steelcloud-industry:detector`：手持（主手或副手）并用准星对准任意装置，右上角 HUD 显示其实时数据；数据由服务端 `DiagnosticProvider` 提供，客户端只缓存显示
+- 钢云检测仪 `steelcloud-industry:detector`：手持（主手或副手）并用准星对准任意装置，右上角 HUD 显示其实时数据；数据由服务端 `DiagnosticProvider` 提供，客户端只缓存显示；**没有方块实体的方块**（铜水管、传动轴中段、炼药锅、原版熔炉/高炉/烟熏炉）由 `ProbeSupport` 现场生成读数
 - 调试：`/steelcloud industry steam <x y z>` 读核心状态（对锅炉使用则显示绑定关系）；`/steelcloud industry flywheel <x y z>` 读飞轮；`/steelcloud industry shaft <x y z>` 读传动轴端点（对端 / 段长 / 缓存 / 转速 / 损耗）；`/steelcloud industry press <x y z>` 读液压机（转速 / 缓存 / 消耗 / 进度 / 槽位）；`/steelcloud industry probe <x y z>` 读检测仪同源数据
 
 ### 生存
@@ -37,6 +38,7 @@
 
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
+- 工具与武器：6 套材质（竹纤维 / 竹合金 / 铝合金 / 石英 / 钢 / 烧钢）× 剑镐斧锹锄 = 30 件，配原版同款合成图案（详见 `docs/SURVIVAL.md` 2.3）
 - 物理货币：彩虹币 `caihongcity:chb`（NBT 面额 `Denomination`，同面额才堆叠；提示框显示面额，贴图按面额分深浅，创造标签页每个面额各一份）
 - 钱包 `steelcloud:wallet`：另一手存入 / 右键打开 9×3 箱格界面 / 潜行快捷取最大面额一叠；提示框列出内容物与合计
 - 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏
@@ -120,20 +122,22 @@ A large modpack that deeply reworks Minecraft gameplay, split into a multi-modul
 ### Industry
 - Steam engine core `steelcloud-industry:steam_engine_core`: attach 1–6 furnaces/blast furnaces to form a multiblock steam engine; feeding only the fuel slot is enough (an empty input slot still advances the bar); each cycle pays 250 kJ × efficiency (η = 1 + 0.15×(N−1), capped at 6 furnaces)
 - Energy buffer 10,000 kJ; when full it keeps producing and simply loses the surplus; water costs 2,500 kJ per level (a full cauldron holds 7,500 kJ), and running dry throttles the fire automatically
-- Copper water pipe `steelcloud-industry:copper_water_pipe`: auto-connects on all six faces; any pipe segment touching "open water" becomes an intake and refills automatically; 2×2 infinite pools and roofed indoor pools do not qualify (rules in `docs/INDUSTRY.md` 3)
-- Drive shaft `steelcloud-industry:drive_shaft`: single `axis` (no side connections, cannot turn), **only the two ends of a run hold a block entity**, the middle is a plain block; run length ≤ 64 blocks, 0.2 % loss per block, 200 kJ buffered per end and at most 200 kJ/s per end
+- Two water levels: **adjacent cauldrons are a visible tank** (drained first), **internal water is the intake buffer** (refilled only by legal intakes); an empty cauldron with no intake really is dry, throttles the fire and shows "out of water"
+- Copper water pipe `steelcloud-industry:copper_water_pipe`: auto-connects on all six faces; any pipe segment touching "open water" becomes an intake and refills automatically; a vertical pipe ending one block above the surface also counts; 2×2 infinite pools and roofed indoor pools do not qualify (rules in `docs/INDUSTRY.md` 3)
+- Drive shaft `steelcloud-industry:drive_shaft`: single `axis` (no side connections, cannot turn), **only the two ends of a run hold a block entity**, the middle is a plain block; run length ≤ 64 blocks, 0.2 % loss per block, 200 kJ buffered per end and at most 200 kJ/s per end; the two ends are **fully symmetric** (either end may take a producer or a consumer), and a `running` block state plus a 4-frame scrolling texture shows it spinning
 - Energy is pull-based: producers (the steam engine) only settle energy into their own buffer and downstream consumers pull on demand; the shaft's far end asks the other end, which asks the producer, and loss is deducted once per delivery by run length; the chain stores no list, each block only remembers its upstream, and the ends are rescanned on block updates
 - Flywheel `steelcloud-industry:flywheel`: 20,000 kJ buffer plus 0.5 kJ/s bearing self-discharge; **it releases nothing while redstone-powered** (downstream pulls nothing); right click reads stored energy / fill / input rate / lock state
-- Hydraulic press `steelcloud-industry:hydraulic_press`: the first processing consumer, horizontal facing; input from above/back, output below/front (vanilla hoppers work directly), idle without a drive shaft; recipe type `steelcloud-industry:pressing` (`ingredient` / `result` / `energy_kj` / `ticks`); first recipes: steel ingot → steel plate (50 kJ / 20 ticks), steel plate → steel bearing (80 kJ / 30 ticks), processing time scales with RPM
+- Hydraulic press `steelcloud-industry:hydraulic_press`: the first processing consumer, horizontal facing; input from above/back, output below/front (vanilla hoppers work directly), idle without a drive shaft; recipe type `steelcloud-industry:pressing` (`ingredient` / `result` / `energy_kj` / `ticks`), 5 recipes now: steel ingot → steel plate, steel plate → steel bearing, iron ingot → iron plate, copper ingot → copper plate, scorched steel ingot → scorched steel plate, processing time scales with RPM; **sneak + empty hand right-click = recipe book**
 - `MechanicalEnergyStorage` (store and take) and `MechanicalEnergyConsumer` (take only) interfaces, giving later machines and governors one shared contract
-- Mechanical coupling `steelcloud-industry:mechanical_coupling` (**registered only when Create is installed**): one-way Steelcloud kJ → Create stress, 100 kJ/s ceiling → 512 SU × 0.9 loss, fixed 32 RPM; with no input the stress capacity drops to zero and the Create network overloads and stops
+- Mechanical coupling `steelcloud-industry:mechanical_coupling` (**registered only when Create is installed**): one-way Steelcloud kJ → Create stress, 100 kJ/s ceiling → 512 SU × 0.9 loss, fixed 32 RPM; **with no Steelcloud input the generated speed is 0 too** (Create shafts no longer spin just by touching the coupling); with no input the stress capacity drops to zero and the Create network overloads and stops
 - Compatibility code does not become its own mod: `FabricLoader.isModLoaded("create")` plus reflective loading of `compat.create.CreateCompat`; without Create the JVM never parses that class
 - At compile time `tools/prepare_create_compat.py` remaps Create (pinned to 6.0.8.1, MIT) and its 22 embedded JiJ jars from intermediary to named; the output is `compileOnly` only, never distributed or bundled into the jar
-- Steelcloud detector `steelcloud-industry:detector`: hold it (main or off hand) and aim at any device to see live data on a top-right HUD; data comes from the server-side `DiagnosticProvider`, the client only caches and draws
-- Debug: `/steelcloud industry steam <x y z>` reads the core (used on a boiler it shows the binding); `... flywheel <x y z>`; `... shaft <x y z>` (peer / length / buffer / RPM / loss); `... press <x y z>` (RPM / buffer / draw / progress / slots); `... probe <x y z>` (the detector's data source)
+- Steelcloud detector `steelcloud-industry:detector`: hold it (main or off hand) and aim at any device to see live data on a top-right HUD; data comes from the server-side `DiagnosticProvider`, the client only caches and draws; blocks **without** a block entity (copper pipe, shaft middle, cauldron, vanilla furnace/blast furnace/smoker) are covered by `ProbeSupport`
+- Debug: `/steelcloud industry steam <x y z>` reads the core (used on a boiler it shows the binding); `... flywheel <x y z>`; `... shaft <x y z>` (peer / length / buffer / RPM / loss); `... press <x y z>` (RPM / buffer / draw / progress / slots), `... press recipes`; `... probe <x y z>` (the detector's data source)
 
 ### Core
 - Steel and aluminium alloy materials, Phase A armour and 4 functional trims
+- Tools and weapons: 6 materials (bamboo fiber / bamboo alloy / aluminium alloy / quartz / steel / scorched steel) × sword, pickaxe, axe, shovel, hoe = 30 items, vanilla-shaped recipes (see `docs/SURVIVAL.md` 2.3)
 - Physical currency: the rainbow coin `caihongcity:chb` (NBT `Denomination`, only equal denominations stack; tooltips show the denomination, textures are tiered by value, the creative tab holds one entry per denomination)
 - Wallet `steelcloud:wallet`: deposit from the other hand / right click opens a 9×3 chest grid / sneak to take one stack of the largest denomination; the tooltip lists contents and total
 - Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory
@@ -197,6 +201,27 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 ---
 
 ## 最近变更（仅中文）
+
+### 2026-12-20 1.1.0：实机试玩 10 条反馈逐条修复
+
+- **传动轴两端对称**：`outward` 不再死认 `+axis`，由 `peer` 坐标推出「朝外」那一侧，反方向布置也能供能；单格段两侧轴向面都算接口。
+- **转速不再常驻 0**：端点每 tick 跟随外侧产出装置的转速；蒸汽机 / 飞轮只在 `energy > 0` 时报 32 RPM。
+- **能看出在转**：新增 `running` 方块属性与 4 帧滚动贴图（`tools/gen_drive_shaft_spin.py` 生成），端点每 10 tick 把状态刷到整段。
+- **飞轮补 blockstate**：`blockstates/flywheel.json` 之前漏了，模型和贴图都在却没有变体。
+- **蒸汽机两个水位拆开**：炼药锅成为可视水箱，结算顺序「先挖锅 → 再扣内部水 → 取水口兜底」，锅空即 `hasWater()` 为假、立即压火。
+- **取水口容差 +1**：管道正下方隔一格的水也算开放水域（竖管停在水面上方一格这种摆法终于能用）。
+- **联轴器无输入不出转速**：`getGeneratedSpeed()` 按 `generating` 返回 32 / 0，状态翻转调 `updateGeneratedRotation()`。
+- **检测仪覆盖面扩到无方块实体的方块**：`ProbeSupport` 支持铜水管、传动轴中段、炼药锅、原版熔炉/高炉/烟熏炉。
+- **液压机可查配方**：空手潜行右键出配方手册（按输入槽过滤，最多 12 条），另加 `/steelcloud industry press recipes`；补铁板、铜板、烧钢板三条压制配方。
+- **生存线补工具武器**：6 套材质 × 剑镐斧锹锄 = 30 件，`ToolItems` 注册，贴图/模型/配方由 `tools/gen_tool_textures.py` 生成。
+- `mod_version` 升到 **1.1.0**，仓库内 jar 换成六个 `-1.1.0.jar`，旧的 `-1.0.0.jar` 移除；文档同步 `docs/INDUSTRY.md` §11 对照表、`docs/SURVIVAL.md` §2.3、`docs/STATUS.md` 链路表与实测记录。
+
+### 2026-12-16 生存模块新增共享魔咒「永存」
+
+- 注册 `bottlecapmod:everlasting`（诅咒 + 宝藏、单级、代价 25～75、BREAKABLE、鞘翅除外），与瓶盖模组内容逐项一致，物品上的魔咒在两种安装组合之间互认。
+- 耐久将被耗尽时拦住：钉在 1 点、不销毁、写 NBT `EverlastingLocked` 进入锁定；锁定期属性清空、挖掘按手算、右键与拉弓失效、耐久条变灰、说明加一行；修到总量 1/3 自动解锁。
+- 共存时本模块优先：瓶盖模组检测到 `steelcloud-survival` 就不注册并让出锁定注入，说明行不会重复；本模块注册前先查表，遇到旧版瓶盖已占用则复用不重复注册。
+- 新增 `debug/EverlastingSelfTest`（`-Pselftest`）：注册、诅咒/宝藏、代价、可附魔与鞘翅拒绝、耐久打光不销毁、钉 1 点、锁定后属性/挖掘/颜色/说明/使用全拦、修到 1/3 解锁，19 项全 OK。
 
 ### 2026-12-13 仓库：模块 jar 入库，不再只靠 Actions 产物
 
@@ -329,13 +354,6 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 覆盖铁傀儡战利品表：3~5 铁锭 → **1~2 粗铁**，必须再烧炼，刷铁机的产量与利润同时被压低。
 - 新增 `/steelcloud society limits <itemId>` 查当日额度。
 - 实测：`loot spawn … entities/iron_golem` 掉落 `minecraft:raw_iron ×2`；`limit.daily_value.buy/sell=5000`、`treasury.daily_income_per_player=200` 生效；0 人在线时推时间到清晨不拨款。
-
-### 2026-12-16 生存模块新增共享魔咒「永存」
-
-- 注册 `bottlecapmod:everlasting`（诅咒 + 宝藏、单级、代价 25～75、BREAKABLE、鞘翅除外），与瓶盖模组内容逐项一致，物品上的魔咒在两种安装组合之间互认。
-- 耐久将被耗尽时拦住：钉在 1 点、不销毁、写 NBT `EverlastingLocked` 进入锁定；锁定期属性清空、挖掘按手算、右键与拉弓失效、耐久条变灰、说明加一行；修到总量 1/3 自动解锁。
-- 共存时本模块优先：瓶盖模组检测到 `steelcloud-survival` 就不注册并让出锁定注入，说明行不会重复；本模块注册前先查表，遇到旧版瓶盖已占用则复用不重复注册。
-- 新增 `debug/EverlastingSelfTest`（`-Pselftest`）：注册、诅咒/宝藏、代价、可附魔与鞘翅拒绝、耐久打光不销毁、钉 1 点、锁定后属性/挖掘/颜色/说明/使用全拦、修到 1/3 解锁，19 项全 OK。
 
 ### 2026-12-06 物价表 v2.0：只卖不收 / 只收不卖 + 按获得难度重定价 + 政府每日拨款
 

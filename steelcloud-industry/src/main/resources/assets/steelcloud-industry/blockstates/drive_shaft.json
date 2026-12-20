@@ -1,11 +1,21 @@
 {
   "multipart": [
     { "apply": { "model": "steelcloud-industry:block/drive_shaft_core" } },
-    { "when": { "axis": "y" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_up" } },
-    { "when": { "axis": "y" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_up", "x": 180 } },
-    { "when": { "axis": "x" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm", "y": 90 } },
-    { "when": { "axis": "x" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm", "y": 270 } },
-    { "when": { "axis": "z" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm" } },
-    { "when": { "axis": "z" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm", "y": 180 } }
+    { "when": { "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_core_on" } },
+
+    { "when": { "axis": "y", "running": "false" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_up" } },
+    { "when": { "axis": "y", "running": "false" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_up", "x": 180 } },
+    { "when": { "axis": "y", "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_up_on" } },
+    { "when": { "axis": "y", "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_up_on", "x": 180 } },
+
+    { "when": { "axis": "x", "running": "false" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm", "y": 90 } },
+    { "when": { "axis": "x", "running": "false" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm", "y": 270 } },
+    { "when": { "axis": "x", "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_on", "y": 90 } },
+    { "when": { "axis": "x", "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_on", "y": 270 } },
+
+    { "when": { "axis": "z", "running": "false" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm" } },
+    { "when": { "axis": "z", "running": "false" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm", "y": 180 } },
+    { "when": { "axis": "z", "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_on" } },
+    { "when": { "axis": "z", "running": "true" }, "apply": { "model": "steelcloud-industry:block/drive_shaft_arm_on", "y": 180 } }
   ]
 }

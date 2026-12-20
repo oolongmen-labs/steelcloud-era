@@ -26,4 +26,13 @@ public interface SteamFurnace {
 
     /** 当前是否处于「有火」状态（燃料正在燃烧）。 */
     boolean steelcloud$isBurning();
+
+    /** 剩余燃烧 tick（检测仪读数用）。 */
+    int steelcloud$burnTicks();
+
+    /** 当前进度 tick。 */
+    int steelcloud$cookTicks();
+
+    /** 当前一圈需要多少 tick。 */
+    int steelcloud$cookTotalTicks();
 }

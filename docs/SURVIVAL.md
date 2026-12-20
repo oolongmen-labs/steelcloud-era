@@ -38,7 +38,6 @@ Gradle 子项目 `steelcloud-survival`，模组 id `steelcloud-survival`，目�
 | 烧钢块 | `steelcloud:scorched_steel_block` | 9 锭 ↔ 1 块 |
 
 ## 2.1 附魔「光辉」（`steelcloud:radiance`）
-
 剑专属附魔，单级，稀有度 RARE，可被附魔台/附魔书正常抽到。行为全部由 `RadianceHandler` 结算：
 
 | 场景 | 效果 |
@@ -82,6 +81,36 @@ data get entity @e[type=item,limit=1,sort=nearest] Item
 ```
 
 > 生成附魔书这一步需要玩家右键，服务端无玩家时无法触发。
+
+## 2.3 工具与武器（六套材料 × 五件）
+
+0.1.0 只有盔甲，材料拿到手没有能用的家伙（试玩反馈 ⑨）。1.1.0 补齐剑、镐、斧、锹、锄，注册在 `steelcloud` 命名空间：
+
+| 材质 | 耐久 | 挖掘速度 | 攻击加成 | 挖掘等级 | 附魔 | 修理材料 |
+|---|---|---|---|---|---|---|
+| 竹纤维 `bamboo_fiber` | 120 | 2.5 | +0.0 | 0（木） | 15 | `steelcloud:bamboo_fiber` |
+| 竹合金 `bamboo_alloy` | 320 | 6.5 | +1.5 | 2（铁） | 14 | `steelcloud:bamboo_alloy_ingot` |
+| 铝合金 `aluminum_alloy` | 260 | 7.0 | +1.0 | 2（铁） | 16 | `steelcloud:aluminum_alloy_ingot` |
+| 石英 `quartz` | 190 | 7.5 | +2.0 | 2（铁） | 20 | `minecraft:quartz` |
+| 钢 `steel` | 780 | 8.0 | +2.5 | 3（钻） | 12 | `steelcloud:steel_ingot` |
+| 烧钢 `scorched_steel` | 1500 | 8.5 | +3.0 | 4（下界合金） | 12 | `steelcloud:scorched_steel_ingot` |
+
+- id 规则：`steelcloud:<材质>_<sword|pickaxe|axe|shovel|hoe>`，共 30 件；全部进「钢云纪元：材料」创造栏（排在盔甲之后）。
+- 数值口径：剑 3 基础伤害 + 材质加成、攻速 -2.4；镐 1 / -2.8；斧 6.0 / -3.2；锹 1.5 / -3.0；锄 -1 / -2.0（与原版同一套骨架）。
+- 配方：原版木棍 + 对应材料（竹纤维、竹合金锭、铝合金锭、下界石英、钢锭、烧钢锭），图案与原版一致。
+- 贴图：16×16 程序化像素图，材质色阶与盔甲一致；生成脚本 `tools/gen_tool_textures.py`
+  （一次生成 30 张 png + 30 个模型 json + 30 个配方 json + 中英语言键，可随时重跑覆盖）。
+- 资源位置沿用本模块约定：模型 `assets/steelcloud/models/item/`、贴图 `assets/steelcloud-survival/textures/item/`。
+
+服务端等效验证：
+
+```mcfunction
+give @s steelcloud:steel_sword
+give @s steelcloud:quartz_pickaxe
+give @s steelcloud:scorched_steel_axe
+# 石英镐：能挖黑曜石？不能（铁级）；钢镐/烧钢镐可以
+execute if items entity @s hotbar.* steelcloud:steel_pickaxe run say ok
+```
 
 ## 3. 已裁定的文档冲突
 

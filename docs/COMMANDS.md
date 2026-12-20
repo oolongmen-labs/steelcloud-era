@@ -44,6 +44,7 @@
 | `/steelcloud industry shaft <x y z>` | 任意玩家 | 传动轴端点：对端坐标 / 段长 / 本端缓存 / 转速 / 段内累计损耗 |
 | `/steelcloud industry coupling <x y z>` | 任意玩家 | 联轴器：输入 kJ/s / 输出 SU（需装了 Create，否则方块不存在） |
 | `/steelcloud industry press <x y z>` | 任意玩家 | 液压机：转速 / 缓存 / 每秒消耗 / 加工进度 / 输入输出槽内容 |
+| `/steelcloud industry press recipes` | 任意玩家 | 列出全部压制配方（站在机器旁时按输入槽过滤）；别名 `press <x y z> recipes` |
 | `/steelcloud industry probe <x y z>` | 任意玩家 | 与检测仪 HUD 同源的数据（任意实现 `DiagnosticProvider` 的装置都支持） |
 
 联轴器也可以直接右键查看，输出与命令同源；装了 Create 时，轴上的护目镜（goggles）同样显示 SU。

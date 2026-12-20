@@ -115,6 +115,48 @@ public final class ShaftSegments {
         }
     }
 
+    /**
+     * 把「本段在转/停转」写到整段的每个方块状态上（客户端据此换模型）。
+     *
+     * <p>从 {@code from} 沿轴走向 {@code peer}，一路上把所有传动轴格子的 RUNNING 对齐。
+     * 只发监听者通知，不触发邻居更新，避免和 {@link #refreshing} 打架。
+     */
+    public static void publishWorking(World world, BlockPos from, BlockPos peer, boolean working) {
+        if (world.isClient) {
+            return;
+        }
+        BlockState origin = world.getBlockState(from);
+        if (!(origin.getBlock() instanceof DriveShaftBlock)) {
+            return;
+        }
+        Direction.Axis axis = origin.get(DriveShaftBlock.AXIS);
+        Direction direction;
+        if (peer == null || peer.equals(from)) {
+            direction = Direction.from(axis, Direction.AxisDirection.POSITIVE);
+        } else {
+            direction = Direction.from(axis,
+                    coordinate(peer, axis) >= coordinate(from, axis)
+                            ? Direction.AxisDirection.POSITIVE
+                            : Direction.AxisDirection.NEGATIVE);
+        }
+        BlockPos.Mutable cursor = from.mutableCopy();
+        int limit = Math.max(1, collect(world, from).size());
+        for (int step = 0; step <= limit; step++) {
+            BlockState state = world.getBlockState(cursor);
+            if (!(state.getBlock() instanceof DriveShaftBlock) || state.get(DriveShaftBlock.AXIS) != axis) {
+                break;
+            }
+            if (state.get(DriveShaftBlock.RUNNING) != working) {
+                world.setBlockState(cursor.toImmutable(),
+                        state.with(DriveShaftBlock.RUNNING, working), Block.NOTIFY_LISTENERS);
+            }
+            if (peer != null && cursor.equals(peer)) {
+                break;
+            }
+            cursor.move(direction);
+        }
+    }
+
     private static void applySegment(World world, List<BlockPos> segment) {
         BlockPos head = segment.get(0);
         BlockPos tail = segment.get(segment.size() - 1);

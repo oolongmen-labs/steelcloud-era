@@ -72,6 +72,14 @@ public final class WaterNetwork {
                     intakes.add(next.toImmutable());
                 }
             }
+            // 吸水口的「够得着」范围：管道正下方隔一格的水也算。
+            // 玩家习惯把竖管末端停在水面上方一格（不泡进水里），
+            // 只要这一格水本身是合法开放水域，就当作取水口（问题⑤）。
+            // 下方一格若还是管道，它自己会在队列里处理，这里不重复登记。
+            if (!(world.getBlockState(pipe.down(1)).getBlock() instanceof WaterPipeBlock)
+                    && OpenWaterCheck.isIntake(world, pipe.down(2))) {
+                intakes.add(pipe.down(2).toImmutable());
+            }
         }
 
         return new Result(new HashSet<>(intakes), new ArrayList<>(cauldrons), pipes.size());

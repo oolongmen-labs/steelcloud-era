@@ -42,6 +42,14 @@ public class DriveShaftBlock extends BlockWithEntity {
     public static final EnumProperty<Direction.Axis> AXIS = Properties.AXIS;
     /** 该格是不是本段的端点（决定要不要方块实体）。只影响逻辑，不影响模型。 */
     public static final BooleanProperty END = BooleanProperty.of("end");
+    /**
+     * 本段是否在转：只用于客户端表现（换用带流动纹理的模型）。
+     *
+     * <p>原版方块模型不能做逐帧旋转，16×16 的对称圆柱转起来也看不出来，
+     * 所以这里改用「转动纹理 + 状态切换」：running=true 时模型引用一张循环滚动的贴图，
+     * 一眼就能看出这段轴在动还是在停。
+     */
+    public static final BooleanProperty RUNNING = BooleanProperty.of("running");
 
     private static final VoxelShape CORE = Block.createCuboidShape(6, 6, 6, 10, 10, 10);
     private static final VoxelShape SHAPE_Y = Block.createCuboidShape(6, 0, 6, 10, 16, 10);
@@ -50,12 +58,12 @@ public class DriveShaftBlock extends BlockWithEntity {
 
     public DriveShaftBlock(Settings settings) {
         super(settings);
-        setDefaultState(getDefaultState().with(AXIS, Direction.Axis.Y).with(END, true));
+        setDefaultState(getDefaultState().with(AXIS, Direction.Axis.Y).with(END, true).with(RUNNING, false));
     }
 
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(AXIS, END);
+        builder.add(AXIS, END, RUNNING);
     }
 
     @Override

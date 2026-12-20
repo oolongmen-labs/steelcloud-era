@@ -101,6 +101,15 @@ public class HydraulicPressBlock extends BlockWithEntity {
             return ActionResult.CONSUME;
         }
         ItemStack held = player.getStackInHand(hand);
+        if (player.isSneaking() && held.isEmpty()) {
+            // 空手潜行右键 = 打开「配方手册」：列出这台机器能压什么（问题⑩）
+            if (world.getBlockEntity(pos) instanceof HydraulicPressBlockEntity press) {
+                for (Text line : press.recipeLines(true, 12)) {
+                    serverPlayer.sendMessage(line, false);
+                }
+            }
+            return ActionResult.CONSUME;
+        }
         if (!held.isEmpty()) {
             // 手持物品直接塞进输入槽，方便手测
             if (world.getBlockEntity(pos) instanceof HydraulicPressBlockEntity press) {

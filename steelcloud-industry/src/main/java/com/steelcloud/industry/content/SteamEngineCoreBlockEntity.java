@@ -50,6 +50,8 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
     private double producedSinceReport;
     private double powerKjPerSecond;
     private int lastSettleTick = -1000;
+    /** 六面相邻炼药锅的水位总和（缓存，每 20 tick 刷新一次）。 */
+    private int cauldronLevels;
     private final List<BlockPos> networkCauldrons = new ArrayList<>();
 
     public SteamEngineCoreBlockEntity(BlockPos pos, BlockState state) {
@@ -70,8 +72,7 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         }
         if (core.ticks % SteamEngineSpec.REFILL_INTERVAL == 0) {
             core.refillWater();
-        }
-        core.stateCode = core.computeState();
+        }        core.stateCode = core.computeState();
         if (core.ticks % 200 == 0) {
             // 5 秒滚动窗口，读数不会因为刚好错过一次结算而显示 0
             core.powerKjPerSecond = core.producedSinceReport / 10.0;
@@ -143,6 +144,7 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
                 pos.toShortString(), pipeCount, intakeCount, furnaceCount);
         networkCauldrons.clear();
         networkCauldrons.addAll(network.cauldrons());
+        refreshCauldrons();
 
         markDirty();
     }
@@ -171,24 +173,24 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
     // 水
     // ------------------------------------------------------------------
 
+    /**
+     * 每秒一次的补水与「可视水箱」同步。
+     *
+     * <p>0.1.0 的做法是先把相邻炼药锅的水抽进内部缓冲，导致锅已经见底、面板却还在显示有水，
+     * 玩家看到的就是「锅空了还在正常工作，过一会突然缺水」（问题②⑥）。
+     * 现在改成两个独立的水位：
+     * <ul>
+     *   <li>相邻炼药锅 = <b>可视水箱</b>，结算时按级直接扣，不提前搬进内部；</li>
+     *   <li>内部水 = 只由合法取水口补给（相当于管网瞬时供水），上限 3 级。</li>
+     * </ul>
+     * 这样锅空了、也没有取水口，就是真的没水，面板与现场一致。
+     */
     private void refillWater() {
         if (world == null) {
             return;
         }
-        // ① 相邻炼药锅：手动/应急水箱（抽 1 级 = 1000 单位）
-        for (Direction direction : Direction.values()) {
-            if (water >= SteamEngineSpec.WATER_CAPACITY) {
-                break;
-            }
-            BlockPos cauldronPos = pos.offset(direction);
-            int level = cauldronLevel(world.getBlockState(cauldronPos));
-            if (level > 0) {
-                setCauldronLevel(cauldronPos, level - 1);
-                water = Math.min(SteamEngineSpec.WATER_CAPACITY,
-                        water + SteamEngineSpec.WATER_UNITS_PER_LEVEL);
-            }
-        }
-        // ② 管网：只要有合法取水口就稳定供水，并把管网旁的炼药锅补满（可视水箱）
+        refreshCauldrons();
+        // 有合法取水口：按 1 级/秒稳定供水，并把管网旁的炼药锅补满（当作可视水箱）
         if (intakeCount > 0) {
             for (BlockPos cauldronPos : networkCauldrons) {
                 if (cauldronLevel(world.getBlockState(cauldronPos)) < 3) {
@@ -200,6 +202,19 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
                         water + SteamEngineSpec.WATER_UNITS_PER_LEVEL);
             }
         }
+    }
+
+    /** 重新统计六面相邻炼药锅的水位总和。 */
+    private void refreshCauldrons() {
+        if (world == null) {
+            cauldronLevels = 0;
+            return;
+        }
+        int total = 0;
+        for (Direction direction : Direction.values()) {
+            total += cauldronLevel(world.getBlockState(pos.offset(direction)));
+        }
+        cauldronLevels = total;
     }
 
     private static int cauldronLevel(BlockState state) {
@@ -218,8 +233,34 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         }
     }
 
+    /** 从相邻炼药锅里挖走 1 级水；没有就返回 false。 */
+    private boolean drawLevelFromCauldron() {
+        if (world == null) {
+            return false;
+        }
+        for (Direction direction : Direction.values()) {
+            BlockPos cauldronPos = pos.offset(direction);
+            int level = cauldronLevel(world.getBlockState(cauldronPos));
+            if (level > 0) {
+                setCauldronLevel(cauldronPos, level - 1);
+                refreshCauldrons();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 能不能工作：锅里有水、内部有存水、或挂着合法取水口，三者任一即可。
+     *
+     * <p>每 tick 会被相邻炉子调用，所以只看缓存值，不做世界扫描。
+     */
     public boolean hasWater() {
-        return water > 0;
+        return water > 0 || cauldronLevels > 0 || intakeCount > 0;
+    }
+
+    public int getCauldronLevels() {
+        return cauldronLevels;
     }
 
     // ------------------------------------------------------------------
@@ -235,16 +276,38 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         producedSinceReport += produced;
         lastSettleTick = ticks;
 
-        waterDebt += produced;
-        double units = SteamEngineSpec.waterUnitsForKj(waterDebt);
-        int whole = (int) Math.floor(units);
-        if (whole > 0) {
-            int consumed = Math.min(whole, water);
-            water -= consumed;
-            waterDebt -= consumed * SteamEngineSpec.KJ_PER_WATER_LEVEL / SteamEngineSpec.WATER_UNITS_PER_LEVEL;
-            if (consumed < whole) {
-                waterDebt = 0.0;
-            }
+        consumeWater(produced);
+    }
+
+    /**
+     * 扣水：先挖相邻炼药锅（可视水箱），再扣内部存水，最后才是取水口兜底。
+     *
+     * <p>账面按 1 级 = {@link SteamEngineSpec#WATER_UNITS_PER_LEVEL} 单位、
+     * 1 级 = {@link SteamEngineSpec#KJ_PER_WATER_LEVEL} kJ 折算，零头留在 {@code waterDebt} 里。
+     */
+    private void consumeWater(double producedKj) {
+        waterDebt += producedKj;
+        int units = (int) Math.floor(SteamEngineSpec.waterUnitsForKj(waterDebt));
+        if (units <= 0) {
+            return;
+        }
+        int remaining = units;
+        while (remaining >= SteamEngineSpec.WATER_UNITS_PER_LEVEL && drawLevelFromCauldron()) {
+            remaining -= SteamEngineSpec.WATER_UNITS_PER_LEVEL;
+        }
+        if (remaining > 0 && water > 0) {
+            int taken = Math.min(remaining, water);
+            water -= taken;
+            remaining -= taken;
+        }
+        int paid = units - remaining;
+        if (paid > 0) {
+            waterDebt -= paid * SteamEngineSpec.KJ_PER_WATER_LEVEL
+                    / SteamEngineSpec.WATER_UNITS_PER_LEVEL;
+        }
+        if (remaining > 0) {
+            // 有取水口就当场补上，不留欠账；否则这一圈的水没着落，账也不该继续累积
+            waterDebt = 0.0;
         }
     }
 
@@ -267,7 +330,7 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         if (furnaceCount == 0) {
             return 4;
         }
-        if (water <= 0 && intakeCount == 0) {
+        if (!hasWater()) {
             return 2;
         }
         if (energy >= SteamEngineSpec.CAPACITY_KJ) {
@@ -344,7 +407,7 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
         lines.add(Text.translatable("message.steelcloud-industry.steam.status.furnaces",
                 furnaceCount, String.format(java.util.Locale.ROOT, "%.2f", efficiency)));
         lines.add(Text.translatable("message.steelcloud-industry.steam.status.water",
-                water, SteamEngineSpec.WATER_CAPACITY, getWaterLevels()));
+                water, SteamEngineSpec.WATER_CAPACITY, getWaterLevels(), cauldronLevels));
         lines.add(Text.translatable("message.steelcloud-industry.steam.status.intake", pipeCount, intakeCount));
         lines.add(Text.translatable("message.steelcloud-industry.steam.status.shaft_link",
                 shaftCount, String.format(java.util.Locale.ROOT, "%.1f", speedRpm())));
@@ -422,7 +485,9 @@ public class SteamEngineCoreBlockEntity extends BlockEntity implements Mechanica
 
     @Override
     public float speedRpm() {
-        return SteamEngineSpec.SPEED_RPM;
+        // 只有真的有能量可送时才报转速：轴上的「在转」指示与核心是否出力保持一致，
+        // 不会出现「核心空转、传动轴却在转」的假象。
+        return energy > 0.0 ? SteamEngineSpec.SPEED_RPM : 0.0f;
     }
 
     // ------------------------------------------------------------------

@@ -64,6 +64,8 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
     /** 上一次真正广播给 Create 网络的容量值；网络换 id 时要强制重报。 */
     private float notifiedPerRpm = -1.0f;
     private Long notifiedNetwork;
+    /** 当前是否真的在产出（有输入）。决定本方块是不是 Create 网络里的动力源。 */
+    private boolean generating;
 
     public MechanicalCouplingBlockEntity(BlockPos pos, BlockState state) {
         super(CreateCompat.MECHANICAL_COUPLING_ENTITY, pos, state);
@@ -99,6 +101,21 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
     private void updateCapacity() {
         double suPerSecond = inputKjPerSecond * SU_PER_KJ * (1.0 - LOSS);
         float perRpm = (float) (suPerSecond / SPEED_RPM);
+
+        // 没有输入就不是动力源：转速直接归零，Create 那边的轴也就跟着停。
+        // 0.1.0 里 getGeneratedSpeed() 恒返回 32 RPM，导致「只要贴着联轴器，机械动力的轴就自己转」（问题⑦）。
+        boolean nowGenerating = inputKjPerSecond > 0.5;
+        if (nowGenerating != generating) {
+            generating = nowGenerating;
+            if (!nowGenerating) {
+                capacityPerRpm = 0.0f;
+                capacity = 0.0f;
+                notifiedPerRpm = -1.0f;
+                notifiedNetwork = null;
+            }
+            updateGeneratedRotation();
+        }
+
         capacityPerRpm = perRpm;
         if (!hasNetwork()) {
             return;
@@ -165,7 +182,10 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
 
     @Override
     public float getGeneratedSpeed() {
-        return SPEED_RPM;
+        if (world == null || world.isClient) {
+            return SPEED_RPM;
+        }
+        return generating ? SPEED_RPM : 0.0f;
     }
 
     @Override
@@ -197,6 +217,11 @@ public class MechanicalCouplingBlockEntity extends GeneratingKineticBlockEntity 
         lines.add(Text.translatable("tooltip.steelcloud-industry.mechanical_coupling.output",
                 String.format(Locale.ROOT, "%.0f", capacityPerRpm * SPEED_RPM),
                 SPEED_RPM).formatted(Formatting.AQUA));
+        lines.add(Text.translatable("message.steelcloud-industry.mechanical_coupling.source",
+                Text.translatable(generating
+                        ? "message.steelcloud-industry.probe.yes"
+                        : "message.steelcloud-industry.probe.no"))
+                .formatted(generating ? Formatting.GREEN : Formatting.RED));
         return lines;
     }
 }

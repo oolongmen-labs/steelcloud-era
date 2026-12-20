@@ -53,7 +53,10 @@ public final class IndustryProbe {
             List<Text> lines = provider.diagnosticLines();
             return lines == null ? List.of() : lines;
         }
-        return List.of();
+        // 带 BE 的装置走上面的接口；水管、传动轴中段、炼药锅、原版熔炉这些没有 BE，
+        // 由 ProbeSupport 现场生成读数（问题⑧：以前这些一律显示「无数据」）。
+        List<Text> fallback = com.steelcloud.industry.content.ProbeSupport.describe(world, pos, world.getBlockState(pos));
+        return fallback == null ? List.of() : fallback;
     }
 
     public static void send(ServerPlayerEntity player, BlockPos pos) {
