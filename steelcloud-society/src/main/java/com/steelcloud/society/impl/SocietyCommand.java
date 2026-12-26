@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.currency.CurrencyIds;
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.CurrencySpec;
 import com.steelcloud.core.api.currency.PaymentResult;
@@ -47,6 +48,8 @@ import net.minecraft.util.math.BlockPos;
  * {@code lang/*.json}，由 {@link SocietyActions} 统一给出。
  */
 public final class SocietyCommand {
+    private static final String SYM = CurrencyIds.SYMBOL;
+
     private SocietyCommand() {}
 
     /** 调试输出：一行里同时给中文与英文，英文用灰色区分。 */
@@ -401,8 +404,8 @@ public final class SocietyCommand {
         final long acc = account;
         final long hand = cash;
         ctx.getSource().sendFeedback(() -> bi(
-                "账面 " + acc + " CHB；手上现金 " + hand + " CHB；合计 " + (acc + hand),
-                "Account " + acc + " CHB; cash " + hand + " CHB; total " + (acc + hand)), false);
+                "账面 " + acc + " " + SYM + "；手上现金 " + hand + " " + SYM + "；合计 " + (acc + hand),
+                "Account " + acc + " " + SYM + "; cash " + hand + " " + SYM + "; total " + (acc + hand)), false);
         return 1;
     }
 
@@ -412,8 +415,8 @@ public final class SocietyCommand {
             service.ensureAccount(SocietyIds.GOVERNMENT);
             return service.getBalance(SocietyIds.GOVERNMENT);
         }).orElse(0L);
-        ctx.getSource().sendFeedback(() -> bi("政府账户：" + balance + " CHB",
-                "Treasury: " + balance + " CHB"), false);
+        ctx.getSource().sendFeedback(() -> bi("政府账户：" + balance + " " + SYM,
+                "Treasury: " + balance + " " + SYM), false);
         return 1;
     }
 
@@ -427,8 +430,8 @@ public final class SocietyCommand {
                     SteelCloudServices.get(TradeService.class).describe(result)));
             return 0;
         }
-        ctx.getSource().sendFeedback(() -> bi("已发放 " + amount + " CHB（现金）",
-                "Granted " + amount + " CHB (cash)"), false);
+        ctx.getSource().sendFeedback(() -> bi("已发放 " + amount + " " + SYM + "（现金）",
+                "Granted " + amount + " " + SYM + " (cash)"), false);
         return 1;
     }
 

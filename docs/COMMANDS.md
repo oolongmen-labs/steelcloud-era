@@ -78,7 +78,7 @@
 |---|---|
 | `/steelcloud society money balance` | 自己：账面余额 + 手上现金 + 合计 |
 | `/steelcloud society money treasury` | 政府账户当前余额 |
-| `/steelcloud society money give <数量>` | 给自己发一笔现金（1–100,000 CHB，`debug-give` 名义入账） |
+| `/steelcloud society money give <数量>` | 给自己发一笔现金（1–100,000 SCC，`debug-give` 名义入账） |
 
 ### 企业
 

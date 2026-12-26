@@ -4,7 +4,7 @@
   "item.steelcloud-society.business_license.invalid": "This license is no longer valid",
   "item.steelcloud-society.business_license.readonly": "%s (assets %s) — only the owner can open settings",
   "item.steelcloud-society.business_license.panel": "Company settings: %s, assets %s (panel next batch)",
-  "message.steelcloud-society.grant": "Startup funds granted: %s CHB",
+  "message.steelcloud-society.grant": "Startup funds granted: %s SCC",
   "entity.steelcloud-society.salesperson": "Salesperson",
   "item.steelcloud-society.business_license.company": "Company: %s",
   "item.steelcloud-society.business_license.id": "Company ID: %s",

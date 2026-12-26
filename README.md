@@ -39,21 +39,21 @@
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
 - 工具与武器：6 套材质（竹纤维 / 竹合金 / 铝合金 / 石英 / 钢 / 烧钢）× 剑镐斧锹锄 = 30 件，配原版同款合成图案（详见 `docs/SURVIVAL.md` 2.3）
-- 物理货币：彩虹币 `caihongcity:chb`（NBT 面额 `Denomination`，同面额才堆叠；提示框显示面额，贴图按面额分深浅，创造标签页每个面额各一份）
+- 物理货币：**钢云铸币** `steelcloud:cast_coin`（NBT 面额 `Denomination`，阶梯 100/50/20/10/5/1，同面额才堆叠；提示框显示面额，贴图按面额分环色与厚度，创造标签页每个面额各一份）。1.1.2 起 id 与贴图全在本模组命名空间下，不再与彩虹市共用、也不再检测 caihongcity-currency
 - 钱包 `steelcloud:wallet`：另一手存入 / 右键打开 9×3 箱格界面 / 潜行快捷取最大面额一叠；提示框列出内容物与合计
 - 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏
 - 汉化控制台（ServerLang）软兼容：装了 serverlang 时，启动会把五个模块自带的中英语言表整表注册过去（各语言 193 条、合计 386 条），控制台里本模组的玩法提示、工业调试命令、物品名按控制台语言显示；没装则完全无感，不构成前置（`/steelcloud compat` 可查状态）
 
 ### 社会
-- 首次进入存档/服务器发放启动资金：1 个钱包 + 50 张 100 面额（= 5000 CHB），幂等
+- 首次进入存档/服务器发放启动资金：1 个钱包 + 50 张 100 面额（= 5000 SCC），幂等
 - 售货员 `steelcloud-society:salesperson`：玩家外观、无血量；同时绑定**工作方块**与**柜台**，任一被拆/被替换即移除；每天补货清算后在工位换班重生（可配置）
 - 每日清晨自动补货：现金每种面额补到 64 张、商品随机 8 种补到 64 件（数量可在配置里改）
 - 柜台交易：玩家在柜台买货，`payToVoidWithChange` 现收现铸（不足面额时多付找零），售货员不持有货币；营业收入当场进政府/企业账面
 - 找零求解：前缀可达性位图 + 逐面额回溯，保证张数不超玩家持有，10 万上限下开销可忽略
-- 市场价：近期非政府成交均价，无成交回退村民基准价（1 绿宝石 = 10 CHB）
+- 市场价：近期非政府成交均价，无成交回退村民基准价（1 绿宝石 = 10 SCC）
 - 探索知识：背包内容**变化时**才采样（拾取/容器/命令等写入点统一触发），不轮询
 - 售卖白名单：默认不售，内置名单 `data/steelcloud-society/sale_whitelist.json` + 配置文件 `config/steelcloud-society-sale-whitelist.json` + 其它模组 API 注册，三处合并；货币/钱包/附魔永远不售
-- 政府账户：每个新存档首次启动自动建立，账面初始 1000 CHB（营业额、税收的归集方）
+- 政府账户：每个新存档首次启动自动建立，账面初始 1000 SCC（营业额、税收的归集方）
 - 公司：可创建多个、名称全局唯一、起始资金 ≥ 1000（配置可改）；**物品栏有两个按钮**——“创建企业”（填名称与起始资金，钱从身上现金扣）与“领取执照”（从自己可操作的企业里选一个，直接发一张营业执照）；生存物品栏（按钮在面板上方）与创造模式物品栏（按钮在面板下方）都有，1.1.1 起不再只限生存
 - 不预置测试企业：用 `company create` 自己建一家即可；企业操作权只认所有者本人
 - 营业执照：提示框显示归属企业与**企业 ID**；右键打开操作面板（当前为空白面板，功能待接入）
@@ -86,11 +86,11 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 | 生存 | `docs/SURVIVAL.md` | 生存模块边界、材料与盔甲、「光辉」附魔、随机附魔书 | 加生存物品/附魔，或查附魔行为 |
 | 社会 | `docs/SOCIETY.md` | 政府账户与财政、售货员与补货、每日限额、公司、虚拟账户、存档布局、配置项 | 改经济数值、交易规则、配置键 |
 | 售卖白名单 | `docs/SALE_WHITELIST.md` | 白名单判定流程、配置格式、其它模组接入方式 | 要调整政府卖什么、或在别的模组里登记商品 |
-| 货币 NBT | `docs/CURRENCY_NBT.md` | 彩虹币面额的 NBT 口径与彩虹市对接约定 | 动货币物品、面额阶梯、跨模组兼容 |
+| 货币 NBT | `docs/CURRENCY_NBT.md` | 钢云铸币的 id、面额 NBT 口径与钱包条目格式 | 动货币物品、面额阶梯、钱包 NBT |
 | 链路状态 | `docs/STATUS.md` | 十二条链路（机械能/机械动力兼容/经济/交易/货币/附魔/注册/存档/客户端/交通/控制台语言/仓库协作与推送）逐环状态 + 实机测试清单 + 实测记录表 | **发版前**看还有哪些 🟡 待实机；测完往里填记录 |
 | 构建说明 | `docs/BUILD.md` | JDK/Gradle 环境、多模块构建、常见构建问题 | 构建失败、换机器、加模块时 |
 | Phase A 盔甲 | `docs/PHASE_A_ARMOR.md` | 盔甲与铝合金阶段的已裁定设计（含未实现项） | 回查早期设计取舍，或继续做盔甲纹饰 |
-| 彩虹币贴图 | `steelcloud-core/src/main/resources/assets/caihongcity/textures/item/README.md` | 各面额贴图与 `CustomModelData` 的对应关系 | 画/改货币贴图时（资源目录内，避免和代码脱节） |
+| 钢云铸币贴图 | `steelcloud-core/src/main/resources/assets/steelcloud/textures/item/README.md` | 各面额贴图与 `CustomModelData` 的对应关系 | 画/改货币贴图时（资源目录内，避免和代码脱节） |
 
 **推荐阅读顺序**：`README` → `MODULES` → 对应模块文档（`INDUSTRY` / `SURVIVAL` / `SOCIETY`）→ 改接口前 `CORE_API` → 发版前 `STATUS`。
 
@@ -138,21 +138,21 @@ A large modpack that deeply reworks Minecraft gameplay, split into a multi-modul
 ### Core
 - Steel and aluminium alloy materials, Phase A armour and 4 functional trims
 - Tools and weapons: 6 materials (bamboo fiber / bamboo alloy / aluminium alloy / quartz / steel / scorched steel) × sword, pickaxe, axe, shovel, hoe = 30 items, vanilla-shaped recipes (see `docs/SURVIVAL.md` 2.3)
-- Physical currency: the rainbow coin `caihongcity:chb` (NBT `Denomination`, only equal denominations stack; tooltips show the denomination, textures are tiered by value, the creative tab holds one entry per denomination)
+- Physical currency: the **steelcloud cast coin** `steelcloud:cast_coin` (NBT `Denomination`, ladder 100/50/20/10/5/1, only equal denominations stack; tooltips show the denomination, textures vary ring colour and thickness by value, the creative tab holds one entry per denomination). Since 1.1.2 the id and textures live entirely in this mod's namespace — nothing is shared with, or probed from, CaihongCity
 - Wallet `steelcloud:wallet`: deposit from the other hand / right click opens a 9×3 chest grid / sneak to take one stack of the largest denomination; the tooltip lists contents and total
 - Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory
 - Soft compatibility with ServerLang (localized server console): when `serverlang` is installed, startup registers the five modules' bundled `en_us`/`zh_cn` tables (193 entries per language, 386 total) with it, so this mod's gameplay messages, industry debug output and item names follow the console language; without it nothing changes and it is not a dependency (`/steelcloud compat` reports the state)
 
 ### Society
-- Starting funds on first join of a save/server: 1 wallet + 50×100 (= 5000 CHB), idempotent
+- Starting funds on first join of a save/server: 1 wallet + 50×100 (= 5000 SCC), idempotent
 - Salesperson `steelcloud-society:salesperson`: player appearance, no health; bound to both a **work block** and a **counter**, removed when either is broken or replaced; after the daily restock settlement it respawns on shift at its workstation (configurable)
 - Automatic restock every dawn: cash refilled to 64 of each denomination, 8 random goods refilled to 64 each (counts configurable)
 - Counter trading: the player buys at the counter and `payToVoidWithChange` mints on the spot (overpay produces change); the salesperson holds no money, revenue lands in the government/company ledger immediately
 - Change-making: prefix-reachability bitmap plus per-denomination backtracking, guaranteeing the player is never asked for more notes than they hold; negligible cost even at the 100k ceiling
-- Market price: recent average of non-government trades, falling back to villager base prices when there are none (1 emerald = 10 CHB)
+- Market price: recent average of non-government trades, falling back to villager base prices when there are none (1 emerald = 10 SCC)
 - Discovery knowledge: sampled only **when inventory contents change** (pickup/container/command write points all trigger it), never polled
 - Sale whitelist: nothing is sold by default; the built-in list `data/steelcloud-society/sale_whitelist.json`, the config file `config/steelcloud-society-sale-whitelist.json` and other mods' API registrations are merged; currency, wallets and enchanted books are never sold
-- Government account: created automatically on the first start of every new save, starting balance 1000 CHB (the sink for revenue and taxes)
+- Government account: created automatically on the first start of every new save, starting balance 1000 SCC (the sink for revenue and taxes)
 - Companies: several per save, globally unique names, starting capital ≥ 1000 (configurable); the **inventory has two buttons** — "create company" (name plus starting capital, paid from carried cash) and "claim licence" (pick one of your companies and receive a business licence)
 - No test companies are pre-seeded: create one with `company create`; operating rights belong only to the owner
 - Business licence: the tooltip shows the owning company and its **company ID**; right click opens the operation panel (currently blank, features pending)
@@ -185,11 +185,11 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 | Survival | `docs/SURVIVAL.md` | Survival boundaries, materials and armour, the "Glory" enchantment, random enchantment books | Adding survival items/enchantments, or checking enchantment behaviour |
 | Society | `docs/SOCIETY.md` | Government accounts and finances, salespeople and restocking, daily caps, companies, virtual accounts, save layout, config keys | Changing economy numbers, trade rules, config keys |
 | Sale whitelist | `docs/SALE_WHITELIST.md` | Whitelist decision flow, config format, how other mods register goods | Adjusting what the government sells, or registering goods from another mod |
-| Currency NBT | `docs/CURRENCY_NBT.md` | Rainbow coin denomination NBT and the CaihongCity integration contract | Changing currency items, denomination ladder, cross-mod compatibility |
+| Currency NBT | `docs/CURRENCY_NBT.md` | Cast coin id, denomination NBT format and wallet entry layout | Changing currency items, denomination ladder, wallet NBT |
 | Link status | `docs/STATUS.md` | Twelve links (mechanical energy / Create compatibility / economy / trade / currency / enchantments / registration / saves / client / transit / console language / repo & push workflow) stage by stage + live checklist + test log table | **Before a release** to see what is still 🟡; fill in results after testing |
 | Build guide | `docs/BUILD.md` | JDK/Gradle environment, multi-module build, common build problems | Build failures, new machine, adding modules |
 | Phase A armour | `docs/PHASE_A_ARMOR.md` | Settled design for the armour and aluminium alloy phase (including unimplemented items) | Looking back at early design decisions, or continuing armour trims |
-| Coin textures | `steelcloud-core/src/main/resources/assets/caihongcity/textures/item/README.md` | Mapping between denomination textures and `CustomModelData` | Drawing/changing coin textures (kept in the resource dir so it stays with the code) |
+| Cast coin textures | `steelcloud-core/src/main/resources/assets/steelcloud/textures/item/README.md` | Mapping between denomination textures and `CustomModelData` | Drawing/changing coin textures (kept in the resource dir so it stays with the code) |
 
 **Recommended reading order**: `README` → `MODULES` → the relevant module doc (`INDUSTRY` / `SURVIVAL` / `SOCIETY`) → `CORE_API` before changing interfaces → `STATUS` before a release.
 
@@ -201,6 +201,16 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 ---
 
 ## 最近变更（仅中文）
+
+### 2026-12-26 1.1.2：货币改名「钢云铸币」，与彩虹市彻底解耦
+
+- **改名 + 换命名空间**：`彩虹币 caihongcity:chb` → **钢云铸币 `steelcloud:cast_coin`**，符号 `SCC`（界面与命令里写在数字后面，如「账面 120 SCC」）。阶梯仍是 100/50/20/10/5/1，NBT 键仍是 `Denomination`。
+- **取消对彩虹市货币的兼容**：删掉 `RainbowCurrency`（含 `ModCompatService.isLoaded("caihongcity-currency")` 的检测/复用分支、以及「彩虹市先注册就 return」的兜底），新建 `CastCoin` 无条件注册自己的物品；钱包 `steelcloud:wallet` 不变。好处是没有初始化顺序问题了，代价是旧存档里的 `caihongcity:chb` 会变成未注册物品（创造模式测试存档直接扔）。
+- **散落字面量收口**：新增 `com.steelcloud.core.api.currency.CurrencyIds`（`COIN` / `WALLET` / `SYMBOL`），`CastCoin`、`WalletInventory`、`SteelWalletItem`、社会模块的 `SocietyIds.CURRENCY` 与 `FirstJoinGrant`（原来硬编码 `new Identifier("caihongcity","chb")`）全部改成引用它，以后改名只需动一处。
+- **资源整体搬到本模组命名空间**：删掉 `assets/caihongcity/`（7 张 `chb*.png` + 7 个模型 + 贴图 README），改为 `assets/steelcloud/models/item/cast_coin{,_{1,5,10,20,50,100}}.json` 与 `assets/steelcloud/textures/item/cast_coin*.png`。`tools/gen_currency_textures.py` 改为生成新文件名，币面改成磨砂钢色、环色按「冶炼阶梯」区分（1 铁灰 / 5 铜橙 / 10 黄铜 / 20 青铜绿 / 50 银白 / 100 钨蓝），面额越高边越厚。
+- **文案**：语言文件 `item.caihongcity.chb*` → `item.steelcloud.cast_coin*`（中文「钢云铸币」、英文 "Steelcloud Cast Coin"），钱包余额/取出提示与社会模块的启动资金播报改 `SCC`；社会命令 `money balance|treasury|give` 与政府拨款日志的 `CHB` 全改为 `CurrencyIds.SYMBOL`；`prices.json` 注释同步。
+- 文档：`docs/CURRENCY_NBT.md` 整篇重写为自有货币口径（删掉彩虹市 id 对照表、启用优先级、资源冲突三节），`docs/SOCIETY.md`、`docs/STATUS.md`、`docs/CORE_API.md` 的 `CHB` / 彩虹币 / 「与彩虹市对齐」表述一起改。
+- **验收**：`/steelcloud society money balance` 应显示 `… SCC`；创造模式货币标签页有 7 个条目（无面额兜底 + 6 档面额）；`/give @s steelcloud:cast_coin` 后潜行存入钱包，余额按面额累加；启动日志一行 `钢云铸币已注册：steelcloud:cast_coin（面额 6 档），钱包 steelcloud:wallet`。
 
 ### 2026-12-20 1.1.1：创造模式物品栏也出现「创建企业 / 领取执照」
 
@@ -345,33 +355,3 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 - 物价表升到 **v2.1.0**：先给 8 项工业产物配了上限——钢锭 96、钢板 64、轴承 20、烧钢锭 48、烧钢板 32、铜板 96、铁板 96、硬化铜网 64（只收不卖，所以只写 `sell`）。
 - `/steelcloud society price <itemId>` 现在一并打印「每日上限 买 X / 卖 Y」（`不限` 表示 -1）；`price` / `limits` / `debug know` / `trade buy|sell|price` 的 `item` 参数改成 identifier 类型，可以直接敲 `minecraft:iron_ingot`，不必再加引号，并带物品 ID 补全。
 - 实测（开发服）：物价表 `77 项 + 10 组标签价 + 8 项显式收购价 + 16 项每日件数上限（v2.1.0）`；`steel_ingot` 收 45、上限 96；`steel_bearing` 收 260、上限 20；`iron_ingot` 买 138 / 卖 156 件（未配上限，走金额折算）；`diamond` 买 5 / 卖 6 件。
-
-### 2026-12-06 交易界面：达上限画红叉
-
-- 售卖 / 收购条目右侧加了一个箭头（自绘，不依赖字体），成交方向更直观。
-- 当某物品**今日额度用完**（或售卖侧库存为 0）时，箭头变灰并盖一个红叉，点击不再发交易包；和原版村民界面「不可交易」的观感一致。
-- 服务端在推货架时一并下发每项的今日剩余额度，成交后立即重推，所以叉会在同一屏刷新出来。
-- Shift 批量买入会按剩余额度自动收窄（不浪费一次点击）。
-
-### 2026-12-06 每日限额 + 财政 2500 + 拨款随在线人数 + 铁傀儡改掉粗铁
-
-- 新增 `TradeQuotaService`：**每个玩家、每种物品、每个游戏日**都有买卖上限，额度按金额折算（`limit.daily_value.buy/sell`，默认各 5000 CHB），超限返回 `LIMIT_REACHED` 且不动背包 / 不扣钱。计数在存档 `Limits` 段，跨日清零。铁锭每天约 156 件、钻石约 6 件。
-- 政府起始资金 1000 → **2500**（仅新存档）；每日清晨拨款改为 **0 ~ 200 × 在线玩家数**，无人在线不拨。
-- 覆盖铁傀儡战利品表：3~5 铁锭 → **1~2 粗铁**，必须再烧炼，刷铁机的产量与利润同时被压低。
-- 新增 `/steelcloud society limits <itemId>` 查当日额度。
-- 实测：`loot spawn … entities/iron_golem` 掉落 `minecraft:raw_iron ×2`；`limit.daily_value.buy/sell=5000`、`treasury.daily_income_per_player=200` 生效；0 人在线时推时间到清晨不拨款。
-
-### 2026-12-06 物价表 v2.0：只卖不收 / 只收不卖 + 按获得难度重定价 + 政府每日拨款
-
-- 物价表支持哨兵：`buy: -1` = 政府**只收不卖**（工业产物就是这种），`sell: -1` = **只卖不收**；`sell` 缺省仍是 `buy×90%`。
-- 钢云工业产物改为「只收不卖」：钢锭收 45、钢板 52、轴承 260、烧钢锭 120、烧钢板 128、铜板 22、铁板 44、硬化铜网 48；政府货架不会出现它们。
-- 全表按「出现率 + 燃料 + 加工步数」重定价（v2.0.0，77 项 + 10 组标签价 + 8 项显式收购价）：木头 6/木板 2、石 2~3、玻璃 5、砖 15、煤 24（8 次烧炼 × 3）、铁锭 36、铜锭 18、桶 108（3 铁）、灯笼 38、面包 18（3 麦）、干草块 54、书 30。
-- **绿宝石、辉夜石从物价表移除**，并删掉「村民报价 × 绿宝石汇率」的整段兜底：三套货币体系互不兑换，政府既不收也不卖。
-- 政府每个游戏日清晨（`clerk.dawn_tick`）随机进账 1~200 CHB（`treasury.daily_income_min/max`），作为收购资金来源；已发款日记录在存档，重启不重发。
-- 实测：`steel_ingot` 不卖 / 收 45；`iron_ingot` 36/32；`emerald` 不卖不收；`bucket` 108/97；连续两日清晨分别拨款 75 / 56 CHB。
-
-### 2026-12-06 白名单扩容到 75 件 + 模组补价接口
-
-- 白名单从 39 件扩到 **75 件 / 11 组标签**：补了建筑石料（石砖、深板岩、凝灰岩、方解石、玄武岩、砂岩、泥砖……）、木制楼梯/台阶、陶瓦、作物与杂物（甘蔗、竹、海带、南瓜、蜂蜜块、粘液球、火药、骨头、墨囊……）。
-- 物价表升到 v1.2.0：**89 项 + 10 组标签价**，白名单 75 件全部有价，低价物品统一不低于 2 CHB（避免 90% 向下取整后收购价为 0）。
-- 新增 `PriceTableExtension`：其它模组可在初始化时 `addItemPrice` / `addTagPrice` 给自带物品补价，收购价仍自动 ×90%，且不随数据文件重载丢失。

@@ -4,7 +4,7 @@
   "item.steelcloud-society.business_license.invalid": "这张执照已失效",
   "item.steelcloud-society.business_license.readonly": "%s（资产 %s）—— 只有公司所有者可以打开设置",
   "item.steelcloud-society.business_license.panel": "公司设置：%s，账面资产 %s（面板下一批接入）",
-  "message.steelcloud-society.grant": "已发放启动资金 %s 彩虹币",
+  "message.steelcloud-society.grant": "已发放启动资金 %s 钢云铸币",
   "entity.steelcloud-society.salesperson": "售货员",
   "item.steelcloud-society.business_license.company": "归属企业：%s",
   "item.steelcloud-society.business_license.id": "企业 ID：%s",

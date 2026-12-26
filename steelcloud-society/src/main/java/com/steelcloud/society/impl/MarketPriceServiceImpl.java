@@ -15,8 +15,8 @@ import java.util.OptionalLong;
 /**
  * 市场价：只统计近期**非政府**成交的均价。
  *
- * <p>刻意不再拿村民报价折算彩虹币：绿宝石、辉夜石、彩虹币分属三套货币体系，
- * 任何「1 绿宝石 = N CHB」的折算都是一次隐性兑换，所以整段逻辑已删除；
+ * <p>刻意不再拿村民报价折算钢云铸币：绿宝石、辉夜石、钢云铸币分属三套货币体系，
+ * 任何「1 绿宝石 = N SCC」的折算都是一次隐性兑换，所以整段逻辑已删除；
  * 没有成交就没有市场价，政府侧本来就只认物价表。
  */
 public class MarketPriceServiceImpl implements MarketPriceService {

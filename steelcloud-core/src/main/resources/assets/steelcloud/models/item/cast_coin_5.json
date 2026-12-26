@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "caihongcity:item/chb_5"
+    "layer0": "steelcloud:item/cast_coin_5"
   }
 }

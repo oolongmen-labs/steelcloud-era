@@ -45,7 +45,7 @@ public final class WalletInventory implements Inventory {
 
     private CurrencySpec spec() {
         CurrencyService service = SteelCloudServices.get(CurrencyService.class);
-        return service.getCurrency(RainbowCurrency.CHB_ID).orElse(null);
+        return service.getCurrency(CastCoin.COIN_ID).orElse(null);
     }
 
     /** 从 NBT 摊平；无法识别的条目先收起来，写回时原样放回。 */
@@ -257,7 +257,7 @@ public final class WalletInventory implements Inventory {
         return new ArrayList<>(buffer);
     }
 
-    /** 提示框文案：按面额汇总，例 “100 × 50 → 5000 CHB”。 */
+    /** 提示框文案：按面额汇总，例 “100 × 50 → 5000 SCC”。 */
     public static List<Text> describe(ItemStack wallet) {
         List<Text> lines = new ArrayList<>();
         if (wallet == null || wallet.isEmpty()) {

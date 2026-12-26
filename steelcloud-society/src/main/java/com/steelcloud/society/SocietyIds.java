@@ -1,5 +1,6 @@
 package com.steelcloud.society;
 
+import com.steelcloud.core.api.currency.CurrencyIds;
 import net.minecraft.util.Identifier;
 
 import java.nio.charset.StandardCharsets;
@@ -11,7 +12,8 @@ public final class SocietyIds {
 
     public static final String MOD_ID = "steelcloud-society";
 
-    public static final Identifier CURRENCY = new Identifier("caihongcity", "chb");
+    /** 本模组货币：直接引用核心的 {@link CurrencyIds#COIN}，避免各处写字面量。 */
+    public static final Identifier CURRENCY = CurrencyIds.COIN;
 
     public static final UUID GOVERNMENT =
             UUID.nameUUIDFromBytes("steelcloud:society:government".getBytes(StandardCharsets.UTF_8));

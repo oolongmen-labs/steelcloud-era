@@ -49,7 +49,7 @@ public final class SocietyConfig {
 
     /** 市场均价窗口（保留最近多少笔成交）。 */
     public final int marketWindow;
-    /** 村民基准价换算：1 绿宝石 = 多少 CHB。 */
+    /** 村民基准价换算：1 绿宝石 = 多少 SCC。 */
     /** 找村民报价的扫描半径（方块）。 */
 
     /** 调试：把「物品进入售卖列表」的过程打到日志（/steelcloud society debug sell 可运行时切换）。 */
@@ -68,7 +68,7 @@ public final class SocietyConfig {
     /** 定时解锁：是否开启、每隔多少 tick 随机放出一个「对进度影响不大」的物品。 */
     public final int clerkPurchaseKinds;
 
-    /** 政府每日清晨的随机拨款区间（彩虹币）。 */
+    /** 政府每日清晨的随机拨款区间（钢云铸币）。 */
     public final int treasuryIncomePerPlayer;
     /** 每人每物品每日可成交金额（0 = 不限额）。 */
     public final long limitBuyValue;

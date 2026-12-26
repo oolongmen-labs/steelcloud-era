@@ -1,42 +1,47 @@
 #!/usr/bin/env python3
-"""生成彩虹币（6 档面额）、钱包、营业执照的 16×16 贴图。
+"""生成钢云铸币（6 档面额）、钱包、营业执照的 16×16 贴图。
 
 风格对齐原版物品图：
 - 1px 深色描边保证剪影可读，光源固定左上，四阶色（高光 / 基色 / 暗部 / 描边）；
 - 每张图颜色数控制在 6~9 种，不做整块对角渐变（那会糊成「皮球」）；
-- 面额靠「币环颜色 = 彩虹光谱」区分，不再靠亮度叠暗，六枚放一起就是一条彩虹。
+- 面额靠「币环的合金色」区分，币面统一是磨砂钢色 + 中心菱形刻记：
+  铁灰（1）→ 铜橙（5）→ 黄铜（10）→ 青铜绿（20）→ 银白（50）→ 钨蓝（100），
+  面额越大合金越贵重，六枚排开是一条「冶炼阶梯」。
 
 用法：python3 tools/gen_currency_textures.py
 """
 import math
 from pathlib import Path
 
+import sys
+
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-CHB_DIR = ROOT / "steelcloud-core/src/main/resources/assets/caihongcity/textures/item"
-CORE_ITEM_DIR = ROOT / "steelcloud-core/src/main/resources/assets/steelcloud/textures/item"
+COIN_DIR = ROOT / "steelcloud-core/src/main/resources/assets/steelcloud/textures/item"
+COIN_PREFIX = "cast_coin"
+CORE_ITEM_DIR = COIN_DIR
 SOC_DIR = ROOT / "steelcloud-society/src/main/resources/assets/steelcloud-society/textures/item"
 
-# 金：基色 / 高光 / 暗部 / 描边
-GOLD = (0xE6, 0xB9, 0x45, 0)
-GOLD_L = (0xFD, 0xF2, 0xAC)
-GOLD_D = (0xA0, 0x74, 0x19)
-GOLD_K = (0x5E, 0x3F, 0x0B)
+# 币面：磨砂钢（基色 / 高光 / 暗部 / 外描边）
+FACE = (0xCF, 0xD6, 0xDC)
+FACE_L = (0xF2, 0xF6, 0xF9)
+FACE_D = (0x94, 0x9E, 0xA6)
+OUTLINE = (0x3A, 0x42, 0x48)
 
-# 彩虹光谱：面额 1 → 100，环色 青 → 草绿 → 黄绿 → 橙 → 红 → 紫
+# 冶炼阶梯：面额 1 → 100，环色 铁灰 → 铜 → 黄铜 → 青铜 → 银 → 钨蓝
 RINGS = {
-    1: ((0x3E, 0xA9, 0xBF), (0x8C, 0xDD, 0xEE), (0x1C, 0x5A, 0x6A), (0x0C, 0x30, 0x3A)),
-    5: ((0x4C, 0xB0, 0x62), (0x94, 0xE0, 0xA6), (0x22, 0x60, 0x30), (0x10, 0x36, 0x1A)),
-    10: ((0xC0, 0xCC, 0x39), (0xE6, 0xF0, 0x92), (0x77, 0x81, 0x1C), (0x42, 0x49, 0x0D)),
-    20: ((0xD5, 0x86, 0x34), (0xF8, 0xC2, 0x84), (0x76, 0x42, 0x11), (0x42, 0x23, 0x07)),
-    50: ((0xC6, 0x4C, 0x43), (0xF0, 0x94, 0x87), (0x6C, 0x1F, 0x1A), (0x3D, 0x0F, 0x0A)),
-    100: ((0x8C, 0x54, 0xBE), (0xC8, 0x99, 0xE9), (0x4A, 0x26, 0x71), (0x27, 0x13, 0x40)),
+    1: ((0x8E, 0x9A, 0xA2), (0xC9, 0xD4, 0xDA), (0x55, 0x5F, 0x66), (0x2C, 0x33, 0x38)),
+    5: ((0xB3, 0x6A, 0x3C), (0xE2, 0xA2, 0x76), (0x6E, 0x3B, 0x1D), (0x3B, 0x1E, 0x0D)),
+    10: ((0xC0, 0xA0, 0x46), (0xEC, 0xD4, 0x8C), (0x76, 0x5F, 0x20), (0x3F, 0x33, 0x0F)),
+    20: ((0x6E, 0x9E, 0x8A), (0xA8, 0xCE, 0xBD), (0x3B, 0x5C, 0x4F), (0x1D, 0x30, 0x29)),
+    50: ((0xC3, 0xCC, 0xD6), (0xF4, 0xF8, 0xFB), (0x72, 0x7C, 0x87), (0x3A, 0x41, 0x48)),
+    100: ((0x5A, 0x62, 0x86), (0x9A, 0xA2, 0xC8), (0x2E, 0x33, 0x4B), (0x16, 0x19, 0x25)),
 }
 
 
 def coin(ring):
-    """金面彩环币：外描边 → 金边 → 压线 → 彩环 → 金芯。"""
+    """钢面合金环币：外描边 → 合金边 → 压线 → 合金环 → 钢芯。"""
     base, light, dark, deep = ring
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     p = img.load()
@@ -47,44 +52,44 @@ def coin(ring):
             if d > 6.2:
                 continue
             if d > 5.75:
-                c, t = GOLD_K, "K"
+                c, t = OUTLINE, "K"
             elif d > 5.05:
-                c, t = GOLD[:3], "G"
+                c, t = FACE, "G"
             elif d > 4.60:
-                c, t = GOLD_D, "S"
+                c, t = FACE_D, "S"
             elif d > 3.10:
                 c, t = base, "R"
             else:
-                c, t = GOLD[:3], "C"
+                c, t = FACE, "C"
             p[x, y] = c + (255,)
             kind[(x, y)] = t
 
-    # 金边上左受光、下右落影
+    # 合金边上左受光、下右落影
     for xy in [(5, 3), (4, 4), (3, 5), (3, 6)]:
         if kind.get(xy) == "G":
-            p[xy] = GOLD_L + (255,)
+            p[xy] = FACE_L + (255,)
     for xy in [(12, 11), (11, 12), (12, 12), (12, 13), (13, 9), (10, 13)]:
         if kind.get(xy) == "G":
-            p[xy] = GOLD_D + (255,)
-    # 彩环：同样只点上左亮 / 下右暗，保持环连续
+            p[xy] = FACE_D + (255,)
+    # 合金环：同样只点上左亮 / 下右暗，保持环连续
     for xy in [(4, 5), (5, 4), (3, 6), (4, 4)]:
         if kind.get(xy) == "R":
             p[xy] = light + (255,)
     for xy in [(11, 11), (10, 12), (12, 10), (11, 10)]:
         if kind.get(xy) == "R":
             p[xy] = dark + (255,)
-    # 金芯亮暗
+    # 钢芯亮暗
     for xy in [(6, 5), (5, 6), (6, 6)]:
         if kind.get(xy) == "C":
-            p[xy] = GOLD_L + (255,)
+            p[xy] = FACE_L + (255,)
     for xy in [(9, 9), (10, 9), (9, 10)]:
         if kind.get(xy) == "C":
-            p[xy] = GOLD_D + (255,)
+            p[xy] = FACE_D + (255,)
     # 中心刻记：菱形小星，一个纯白高光点
     for xy in [(7, 6), (8, 6), (7, 7), (8, 7)]:
-        p[xy] = GOLD_D + (255,)
-    p[7, 6] = GOLD_L + (255,)
-    p[8, 6] = GOLD_L + (255,)
+        p[xy] = FACE_D + (255,)
+    p[7, 6] = FACE_L + (255,)
+    p[8, 6] = FACE_L + (255,)
     p[7, 7] = (0xFF, 0xFD, 0xEF, 255)
     return img
 
@@ -188,15 +193,18 @@ def license():
 
 
 def main():
-    CHB_DIR.mkdir(parents=True, exist_ok=True)
+    COIN_DIR.mkdir(parents=True, exist_ok=True)
     for denom, ring in RINGS.items():
-        coin(ring).save(CHB_DIR / f"chb_{denom}.png")
+        coin(ring).save(COIN_DIR / f"{COIN_PREFIX}_{denom}.png")
     # 无 CustomModelData 的兜底：与面额 1 同外观
-    coin(RINGS[1]).save(CHB_DIR / "chb.png")
-    CORE_ITEM_DIR.mkdir(parents=True, exist_ok=True)
-    wallet().save(CORE_ITEM_DIR / "wallet.png")
-    SOC_DIR.mkdir(parents=True, exist_ok=True)
-    license().save(SOC_DIR / "business_license.png")
+    coin(RINGS[1]).save(COIN_DIR / f"{COIN_PREFIX}.png")
+    # 钱包与营业执照不属于货币改名范围，默认不重画：这两张图目前是手工微调过的版本，
+    # 每次跑货币脚本都覆盖会把调整冲掉。确实要重画时加 --with-wallet-license。
+    if "--with-wallet-license" in sys.argv[1:]:
+        CORE_ITEM_DIR.mkdir(parents=True, exist_ok=True)
+        wallet().save(CORE_ITEM_DIR / "wallet.png")
+        SOC_DIR.mkdir(parents=True, exist_ok=True)
+        license().save(SOC_DIR / "business_license.png")
     print("textures written")
 
 

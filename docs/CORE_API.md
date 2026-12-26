@@ -620,7 +620,7 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
 • 读数统一走 CurrencySpec#denominationValueOf(ItemStack)：不属于该货币返回 0；NBT 模式下缺键视为未知面额（返回 0），不猜默认值。
 • 造栈统一走 CurrencySpec#createStack(int value, int count)：NBT 模式自动写入面额键。
 • 堆叠：Minecraft 的 ItemStack.canCombine 用 Objects.equals 比较 NBT，不同面额的纸币天然不会合并，无需 mixin。
-• 与彩虹市对齐：caihongcity:chb 使用键 "Denomination"（NbtKeys.DENOMINATION），两个模组能互相读懂对方造出来的纸币。
+• 面额键用 "Denomination"（NbtKeys.DENOMINATION）。本模组的钢云铸币（steelcloud:cast_coin）就是这套；1.1.2 起不再为彩虹市 caihongcity:chb 做兼容，货币 id 由 CurrencyIds 统一给出。
 
 2.28 CurrencyService
  
@@ -744,7 +744,7 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
     int tradeCount(Item item);
     }
 
-定价链路：近期非政府成交均价 → 村民基准价（1 绿宝石 = 配置 market.chb_per_emerald，默认 10 CHB）→ 无价。
+定价链路：近期非政府成交均价 → 村民基准价（1 绿宝石 = 配置 market.chb_per_emerald，默认 10 SCC）→ 无价。
 约定：只记录非政府交易，政府售价不进样本。
  
 2.33 SalePolicyService
@@ -939,7 +939,7 @@ public final class NbtKeys {
     public static final String TRAIN_LINK = "steelcloud:train_link"; // 收缩球内列车快照
     public static final String HEALTH     = "steelcloud:health";     // 玩家健康值（若不用 Cardinal Components）
     public static final String SLOTS      = "steelcloud:slots";      // 扩展槽位数据
-    public static final String DENOMINATION = "Denomination";   // 货币面额（int），与彩虹市共用
+    public static final String DENOMINATION = "Denomination";   // 货币面额（int），键名不带命名空间，其它模组可照用
 }
  
 3.3 共享标签

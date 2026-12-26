@@ -1,6 +1,7 @@
 package com.steelcloud.society.impl;
 
 import com.steelcloud.core.api.SteelCloudServices;
+import com.steelcloud.core.api.currency.CurrencyIds;
 import com.steelcloud.core.api.economy.EconomyService;
 import com.steelcloud.society.SocietyConfig;
 import com.steelcloud.society.SocietyIds;
@@ -9,12 +10,14 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * 政府财政拨款：每个游戏日清晨随机进账 {@code treasury.daily_income_min} ~ {@code max} 彩虹币。
+ * 政府财政拨款：每个游戏日清晨随机进账 {@code treasury.daily_income_min} ~ {@code max} 钢云铸币。
  *
  * <p>这是政府收购玩家的资金来源；不靠卖货、不与绿宝石/辉夜石兑换。
  * 已发过款的游戏日写在统一存档的 {@code TreasuryIncomeDay} 里，重启不会重复发。
  */
 public final class TreasuryIncome {
+    private static final String SYM = CurrencyIds.SYMBOL;
+
     private static final String LAST_DAY_KEY = "TreasuryIncomeDay";
     private static boolean paidThisBoot = false;
 
@@ -52,7 +55,7 @@ public final class TreasuryIncome {
         EconomyService economy = SteelCloudServices.get(EconomyService.class);
         economy.ensureAccount(SocietyIds.GOVERNMENT);
         economy.deposit(SocietyIds.GOVERNMENT, amount, "treasury:daily-income");
-        SteelCloudSociety.logInfo("政府清晨拨款 " + amount + " CHB（第 " + day + " 日，在线 " + online + "，余额 "
+        SteelCloudSociety.logInfo("政府清晨拨款 " + amount + " " + SYM + "（第 " + day + " 日，在线 " + online + "，余额 "
                 + economy.getBalance(SocietyIds.GOVERNMENT) + "）");
         paidThisBoot = true;
     }

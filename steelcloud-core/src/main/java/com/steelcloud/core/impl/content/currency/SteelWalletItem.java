@@ -21,10 +21,10 @@ import java.util.List;
 /**
  * 钢云纪元的钱包（{@code steelcloud:wallet}）：容量无限的货币容器。
  *
- * <p>与彩虹市的 {@code caihongcity:wallet} 功能相同、NBT 格式相同，
+ * <p>钱包是钢云纪元自己的物品（{@code steelcloud:wallet}），条目里记的货币 id 是
  * 所以两个钱包可以同时存在，里面的东西语义一致：
  * <pre>
- * Contents: [ { currency: "caihongcity:chb", id: "caihongcity:chb", denom: 100, count: 50 } ]
+ * Contents: [ { currency: "steelcloud:cast_coin", id: "steelcloud:cast_coin", denom: 100, count: 50 } ]
  * </pre>
  *
  * <p>交互：
