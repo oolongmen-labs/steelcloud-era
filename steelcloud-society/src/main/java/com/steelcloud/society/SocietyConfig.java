@@ -68,7 +68,7 @@ public final class SocietyConfig {
     /** 定时解锁：是否开启、每隔多少 tick 随机放出一个「对进度影响不大」的物品。 */
     public final int clerkPurchaseKinds;
 
-    /** 政府每日清晨的随机拨款区间（钢云铸币）。 */
+    /** 政府每日清晨的随机拨款区间（钢云币）。 */
     public final int treasuryIncomePerPlayer;
     /** 每人每物品每日可成交金额（0 = 不限额）。 */
     public final long limitBuyValue;

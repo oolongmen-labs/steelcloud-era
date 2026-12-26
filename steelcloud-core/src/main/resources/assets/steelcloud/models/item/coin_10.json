@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "steelcloud:item/cast_coin_50"
+    "layer0": "steelcloud:item/coin_10"
   }
 }

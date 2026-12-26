@@ -23,9 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 钢云铸币与钱包的注册点。
+ * 钢云币与钱包的注册点。
  *
- * <p>铸币 id 是 {@code steelcloud:cast_coin}，完全属于本模组：1.1.2 起不再与彩虹市的
+ * <p>货币 id 是 {@code steelcloud:coin}，完全属于本模组：1.1.3 起不再与彩虹市的
  * {@code caihongcity:chb} 共用 id、也不再检测/复用彩虹市的物品，两个模组各管各的钱。
  * 好处是不再有「谁先初始化谁注册」的顺序问题，坏处是旧存档里已经存在的那批
  * {@code caihongcity:chb} 会变成未注册物品（创造模式存档本来就是拿来测试的，可以直接扔）。
@@ -33,8 +33,8 @@ import java.util.List;
  * <p>面额走 NBT（{@link NbtKeys#DENOMINATION}），阶梯见 {@link #LADDER}；
  * 同面额才堆叠，靠原版 {@code ItemStack.canCombine} 比较 NBT，不需要 mixin。
  */
-public final class CastCoin {
-    /** 铸币物品 id。 */
+public final class SteelCoin {
+    /** 钢云币物品 id。 */
     public static final Identifier COIN_ID = CurrencyIds.COIN;
     /** 钱包物品 id。 */
     public static final Identifier WALLET_ID = CurrencyIds.WALLET;
@@ -49,7 +49,7 @@ public final class CastCoin {
     public static Item COIN;
     public static Item WALLET;
 
-    private CastCoin() {}
+    private SteelCoin() {}
 
     public static void register() {
         COIN = Registry.register(Registries.ITEM, COIN_ID, new Item(new Item.Settings()));
@@ -59,18 +59,18 @@ public final class CastCoin {
 
         CurrencySpec spec = new CurrencySpec(
                 COIN_ID,
-                Text.translatable("item.steelcloud.cast_coin"),
+                Text.translatable("item.steelcloud.coin"),
                 SYMBOL,
                 denominations(COIN),
                 NbtKeys.DENOMINATION);
         try {
             SteelCloudServices.get(CurrencyService.class).registerCurrency(spec);
         } catch (IllegalStateException e) {
-            SteelCloudCore.LOGGER.warn("铸币 CurrencySpec 已存在，跳过重复注册：{}", e.getMessage());
+            SteelCloudCore.LOGGER.warn("钢云币 CurrencySpec 已存在，跳过重复注册：{}", e.getMessage());
         }
 
         registerItemGroup(spec);
-        SteelCloudCore.LOGGER.info("钢云铸币已注册：{}（面额 {} 档），钱包 {}", COIN_ID, LADDER.length, WALLET_ID);
+        SteelCloudCore.LOGGER.info("钢云币已注册：{}（面额 {} 档），钱包 {}", COIN_ID, LADDER.length, WALLET_ID);
     }
 
     private static List<Denomination> denominations(Item item) {

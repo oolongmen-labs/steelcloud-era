@@ -45,7 +45,7 @@ public final class WalletInventory implements Inventory {
 
     private CurrencySpec spec() {
         CurrencyService service = SteelCloudServices.get(CurrencyService.class);
-        return service.getCurrency(CastCoin.COIN_ID).orElse(null);
+        return service.getCurrency(SteelCoin.COIN_ID).orElse(null);
     }
 
     /** 从 NBT 摊平；无法识别的条目先收起来，写回时原样放回。 */

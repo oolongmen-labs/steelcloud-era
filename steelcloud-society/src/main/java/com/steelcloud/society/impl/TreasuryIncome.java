@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * 政府财政拨款：每个游戏日清晨随机进账 {@code treasury.daily_income_min} ~ {@code max} 钢云铸币。
+ * 政府财政拨款：每个游戏日清晨随机进账 {@code treasury.daily_income_min} ~ {@code max} 钢云币。
  *
  * <p>这是政府收购玩家的资金来源；不靠卖货、不与绿宝石/辉夜石兑换。
  * 已发过款的游戏日写在统一存档的 {@code TreasuryIncomeDay} 里，重启不会重复发。

@@ -24,7 +24,7 @@ import java.util.List;
  * <p>钱包是钢云纪元自己的物品（{@code steelcloud:wallet}），条目里记的货币 id 是
  * 所以两个钱包可以同时存在，里面的东西语义一致：
  * <pre>
- * Contents: [ { currency: "steelcloud:cast_coin", id: "steelcloud:cast_coin", denom: 100, count: 50 } ]
+ * Contents: [ { currency: "steelcloud:coin", id: "steelcloud:coin", denom: 100, count: 50 } ]
  * </pre>
  *
  * <p>交互：

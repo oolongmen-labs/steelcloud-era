@@ -1,44 +1,44 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "steelcloud:item/cast_coin"
+    "layer0": "steelcloud:item/coin"
   },
   "overrides": [
     {
       "predicate": {
         "custom_model_data": 1
       },
-      "model": "steelcloud:item/cast_coin_1"
+      "model": "steelcloud:item/coin_1"
     },
     {
       "predicate": {
         "custom_model_data": 5
       },
-      "model": "steelcloud:item/cast_coin_5"
+      "model": "steelcloud:item/coin_5"
     },
     {
       "predicate": {
         "custom_model_data": 10
       },
-      "model": "steelcloud:item/cast_coin_10"
+      "model": "steelcloud:item/coin_10"
     },
     {
       "predicate": {
         "custom_model_data": 20
       },
-      "model": "steelcloud:item/cast_coin_20"
+      "model": "steelcloud:item/coin_20"
     },
     {
       "predicate": {
         "custom_model_data": 50
       },
-      "model": "steelcloud:item/cast_coin_50"
+      "model": "steelcloud:item/coin_50"
     },
     {
       "predicate": {
         "custom_model_data": 100
       },
-      "model": "steelcloud:item/cast_coin_100"
+      "model": "steelcloud:item/coin_100"
     }
   ]
 }

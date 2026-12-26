@@ -17,7 +17,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
-/** 首次进入发放启动资金：1 个钱包 + 50 张 100 面额钢云铸币，幂等。 */
+/** 首次进入发放启动资金：1 个钱包 + 50 张 100 面额钢云币，幂等。 */
 public final class FirstJoinGrant {
     private static final String GRANTED = "Granted";
     private static final Identifier WALLET_ID = new Identifier("steelcloud", "wallet");
@@ -47,7 +47,7 @@ public final class FirstJoinGrant {
         CurrencySpec spec = SteelCloudServices.get(CurrencyService.class)
                 .getCurrency(SocietyIds.CURRENCY).orElse(null);
         if (spec == null) {
-            SteelCloudSociety.logWarn("钢云铸币未注册，跳过启动资金发放");
+            SteelCloudSociety.logWarn("钢云币未注册，跳过启动资金发放");
             return;
         }
         Item noteItem = Registries.ITEM.get(SocietyIds.CURRENCY);

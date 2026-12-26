@@ -7,7 +7,7 @@ public final class NbtKeys {
     public static final String HEALTH     = "steelcloud:health";
     public static final String SLOTS      = "steelcloud:slots";
     /**
-     * 货币面额（int）。本模组的钢云铸币用这个键；键名刻意不带命名空间前缀，
+     * 货币面额（int）。本模组的钢云币用这个键；键名刻意不带命名空间前缀，
      * 其它模组自发货币也照这个约定即可（不绑定任何具体模组的 id）。
      */
     public static final String DENOMINATION = "Denomination";

@@ -620,7 +620,7 @@ Fabric 1.20.1 提示：Fabric 的 ResourceManagerHelper 可以监听数据包重
 • 读数统一走 CurrencySpec#denominationValueOf(ItemStack)：不属于该货币返回 0；NBT 模式下缺键视为未知面额（返回 0），不猜默认值。
 • 造栈统一走 CurrencySpec#createStack(int value, int count)：NBT 模式自动写入面额键。
 • 堆叠：Minecraft 的 ItemStack.canCombine 用 Objects.equals 比较 NBT，不同面额的纸币天然不会合并，无需 mixin。
-• 面额键用 "Denomination"（NbtKeys.DENOMINATION）。本模组的钢云铸币（steelcloud:cast_coin）就是这套；1.1.2 起不再为彩虹市 caihongcity:chb 做兼容，货币 id 由 CurrencyIds 统一给出。
+• 面额键用 "Denomination"（NbtKeys.DENOMINATION）。本模组的钢云币（steelcloud:coin）就是这套；1.1.3 起不再为彩虹市 caihongcity:chb 做兼容，货币 id 由 CurrencyIds 统一给出。
 
 2.28 CurrencyService
  

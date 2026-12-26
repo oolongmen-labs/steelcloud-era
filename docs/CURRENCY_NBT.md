@@ -1,20 +1,20 @@
-# 货币：钢云铸币的 id 与 NBT 面额
+# 货币：钢云币的 id 与 NBT 面额
 
 本文记录货币改造确认的口径，避免后面又按“一物品一面额”的旧假设改代码。
-**1.1.2 起货币完全属于本模组**：id 是 `steelcloud:cast_coin`（中文「钢云铸币」，符号 `SCC`），
+**1.1.3 起货币完全属于本模组**：id 是 `steelcloud:coin`（中文「钢云币」，符号 `SCC`），
 不再与彩虹市的 `caihongcity:chb` 共用、也不再检测 `caihongcity-currency`。
 
 ## 1. 三条前置提醒
 
 1. **CurrencySpec 原本禁止“一物品多面额”**。构造器里用 seenItems 校验，同一个 Item 不能出现在两个 Denomination 里。它的理由是“物品栏扫描时无法确定面额”——这在固定面额模型下成立，但和“铸币是一个物品、靠 NBT 携带不同面值”直接冲突。现在的做法是加一个 nbtDenominationKey 开关：非空即 NBT 面额模式，允许同一 Item 出现多次，面额从物品栈 NBT 读。
-2. **货币 id 只在一处定义**。`com.steelcloud.core.api.currency.CurrencyIds` 持有 `COIN` / `WALLET` / `SYMBOL` 三个常量；`CastCoin`、`WalletInventory`、`SteelWalletItem`、社会模块的 `SocietyIds.CURRENCY` 与 `FirstJoinGrant` 全部引用它，**不要在别处再写 `new Identifier(...)` 字面量**——1.1.2 改名时就是因为散落的字面量（社会模块、初入发币、钱包扫描各一份）差点漏改。
-3. **面额清单与钱包交互已定稿**。阶梯是 100 / 50 / 20 / 10 / 5 / 1，要增删直接改 `CastCoin.LADDER`，同时改 `assets/steelcloud/models/item/cast_coin.json` 的 overrides 与 `tools/gen_currency_textures.py` 的环色表。钱包交互是“另一手存入 + 右键开箱格界面 + 潜行快捷取最大面额一叠”。
+2. **货币 id 只在一处定义**。`com.steelcloud.core.api.currency.CurrencyIds` 持有 `COIN` / `WALLET` / `SYMBOL` 三个常量；`SteelCoin`、`WalletInventory`、`SteelWalletItem`、社会模块的 `SocietyIds.CURRENCY` 与 `FirstJoinGrant` 全部引用它，**不要在别处再写 `new Identifier(...)` 字面量**——1.1.3 改名时就是因为散落的字面量（社会模块、初入发币、钱包扫描各一份）差点漏改。
+3. **面额清单与钱包交互已定稿**。阶梯是 100 / 50 / 20 / 10 / 5 / 1，要增删直接改 `SteelCoin.LADDER`，同时改 `assets/steelcloud/models/item/coin.json` 的 overrides 与 `tools/gen_currency_textures.py` 的环色表。钱包交互是“另一手存入 + 右键开箱格界面 + 潜行快捷取最大面额一叠”。
 
 ## 2. 物品 id
 
 | 物品 | id | 说明 |
 | --- | --- | --- |
-| 钢云铸币 | `steelcloud:cast_coin` | 普通 `Item`，面额靠 NBT；注册在 `CastCoin.register()` |
+| 钢云币 | `steelcloud:coin` | 普通 `Item`，面额靠 NBT；注册在 `SteelCoin.register()` |
 | 钢云钱包 | `steelcloud:wallet` | `SteelWalletItem`（maxCount 1），条目按「货币 id + 物品 id + 面额」分组 |
 
 - 注册**无条件执行**，不看别的模组装没装，因此没有“谁先初始化”的顺序问题。
@@ -26,7 +26,7 @@
 面额键统一为 `Denomination`（`NbtKeys.DENOMINATION`），刻意不带命名空间前缀，其它模组自发货币可照同一约定：
 
 ```
-# 一张 100 面额钢云铸币
+# 一张 100 面额钢云币
 { Denomination: 100 }
 ```
 
@@ -36,8 +36,8 @@
 
 ```
 Contents: [
-  { currency: "steelcloud:cast_coin", id: "steelcloud:cast_coin", denom: 100, count: 50 },
-  { currency: "steelcloud:cast_coin", id: "steelcloud:cast_coin", denom: 5,   count: 3  }
+  { currency: "steelcloud:coin", id: "steelcloud:coin", denom: 100, count: 50 },
+  { currency: "steelcloud:coin", id: "steelcloud:coin", denom: 5,   count: 3  }
 ]
 ```
 
@@ -59,16 +59,16 @@ PaymentService 的对外签名不变，但实现层从“物品 = 面额”改�
 一物品多面额带来三个“看起来是什么”的问题，这里的口径是：
 
 - **提示框**：`com.steelcloud.core.client.SteelCloudCoreClient` 用 `ItemTooltipCallback` 写两条
-  - 钢云铸币：`面额 %s`（读 NBT `Denomination`；没有面额标记的混进来的旧物品显示“面额未知”）
+  - 钢云币：`面额 %s`（读 NBT `Denomination`；没有面额标记的混进来的旧物品显示“面额未知”）
   - 钱包：按面额汇总的 `面额 × 张数 = 小计`，最后一行是合计余额（`SCC`）；空钱包显示“空钱包”
 - **贴图按面额换**：`createStack` 在写面额键的同时写 `CustomModelData = 面额值`，
-  `assets/steelcloud/models/item/cast_coin.json` 用 `custom_model_data` 的 overrides 指向 `cast_coin_1` / `cast_coin_5` / … / `cast_coin_100`。
+  `assets/steelcloud/models/item/coin.json` 用 `custom_model_data` 的 overrides 指向 `coin_1` / `coin_5` / … / `coin_100`。
   overrides 按面额**升序**排列，Minecraft 取“最后一个命中的”规则，所以高面额会赢。
-  贴图在 `assets/steelcloud/textures/item/cast_coin_*.png`：币面统一磨砂钢色，环色按「冶炼阶梯」区分（1 铁灰 / 5 铜橙 / 10 黄铜 / 20 青铜绿 / 50 银白 / 100 钨蓝），面额越高边越厚。
-  没有 CustomModelData 的物品落到基础模型 `cast_coin`（1 面额的外观）。
+  贴图在 `assets/steelcloud/textures/item/coin_*.png`：沿用改名前的原图——金芯 + 彩环，环色 1 青 / 5 草绿 / 10 黄绿 / 20 橙 / 50 红 / 100 紫，只换文件名不重画。
+  没有 CustomModelData 的物品落到基础模型 `coin`（1 面额的外观）。
 - **创造模式标签**：`itemGroup.steelcloud.currency` 里每个面额各放一份（带 CustomModelData 的物品栈），不再只放一个“没面额”的铸币。
 
-**资源归属**：`assets/steelcloud/models/item/cast_coin*.json` 与同路径贴图全部由本仓库提供，不再占用 `assets/caihongcity/`（1.1.2 已把整个目录删掉）。
+**资源归属**：`assets/steelcloud/models/item/coin*.json` 与同路径贴图全部由本仓库提供，不再占用 `assets/caihongcity/`（1.1.3 已把整个目录删掉）。
 
 ## 7. 钱包箱格界面
 
@@ -81,5 +81,5 @@ PaymentService 的对外签名不变，但实现层从“物品 = 面额”改�
 
 ## 8. 待办
 
-- [ ] 面额阶梯若要增删，`CastCoin.LADDER`、`cast_coin.json` 的 overrides、`tools/gen_currency_textures.py` 三处必须同步
+- [ ] 面额阶梯若要增删，`SteelCoin.LADDER`、`coin.json` 的 overrides、`tools/gen_currency_textures.py` 三处必须同步
 - [ ] 旧存档迁移（若以后有非创造存档要沿用 `caihongcity:chb` 的值）才需要写转换逻辑，目前不做

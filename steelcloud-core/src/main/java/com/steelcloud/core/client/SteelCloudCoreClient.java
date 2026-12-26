@@ -3,7 +3,7 @@ package com.steelcloud.core.client;
 import com.steelcloud.core.api.SteelCloudServices;
 import com.steelcloud.core.api.currency.CurrencyService;
 import com.steelcloud.core.api.currency.CurrencySpec;
-import com.steelcloud.core.impl.content.currency.CastCoin;
+import com.steelcloud.core.impl.content.currency.SteelCoin;
 import com.steelcloud.core.impl.content.currency.WalletInventory;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -19,23 +19,23 @@ public class SteelCloudCoreClient implements ClientModInitializer {
                 return;
             }
             CurrencySpec spec = SteelCloudServices.get(CurrencyService.class)
-                    .getCurrency(CastCoin.COIN_ID).orElse(null);
+                    .getCurrency(SteelCoin.COIN_ID).orElse(null);
 
             // 铸币：把面额写进提示框（同一物品靠 NBT 区分 1/5/10/20/50/100）
             if (spec != null && spec.matchesItem(stack.getItem())) {
                 int denom = spec.denominationValueOf(stack);
                 if (denom > 0) {
-                    lines.add(Text.translatable("item.steelcloud.cast_coin.tooltip.denomination", denom)
+                    lines.add(Text.translatable("item.steelcloud.coin.tooltip.denomination", denom)
                             .formatted(Formatting.GOLD));
                 } else {
-                    lines.add(Text.translatable("item.steelcloud.cast_coin.tooltip.unknown")
+                    lines.add(Text.translatable("item.steelcloud.coin.tooltip.unknown")
                             .formatted(Formatting.DARK_GRAY));
                 }
                 return;
             }
 
             // 钱包：把内容物（面额 × 张数，以及总余额）列出来
-            if (CastCoin.WALLET != null && stack.isOf(CastCoin.WALLET)) {
+            if (SteelCoin.WALLET != null && stack.isOf(SteelCoin.WALLET)) {
                 java.util.List<Text> contents = WalletInventory.describe(stack);
                 if (contents.isEmpty()) {
                     lines.add(Text.translatable("item.steelcloud.wallet.tooltip.empty")

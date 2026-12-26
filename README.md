@@ -39,7 +39,7 @@
 ### 核心
 - 钢、铝合金材料与 Phase A 盔甲、4 种功能纹饰
 - 工具与武器：6 套材质（竹纤维 / 竹合金 / 铝合金 / 石英 / 钢 / 烧钢）× 剑镐斧锹锄 = 30 件，配原版同款合成图案（详见 `docs/SURVIVAL.md` 2.3）
-- 物理货币：**钢云铸币** `steelcloud:cast_coin`（NBT 面额 `Denomination`，阶梯 100/50/20/10/5/1，同面额才堆叠；提示框显示面额，贴图按面额分环色与厚度，创造标签页每个面额各一份）。1.1.2 起 id 与贴图全在本模组命名空间下，不再与彩虹市共用、也不再检测 caihongcity-currency
+- 物理货币：**钢云币** `steelcloud:coin`（NBT 面额 `Denomination`，阶梯 100/50/20/10/5/1，同面额才堆叠；提示框显示面额，贴图按面额分环色与厚度，创造标签页每个面额各一份）。1.1.3 起 id 与贴图全在本模组命名空间下（外观沿用原金面彩环），不再与彩虹市共用、也不再检测 caihongcity-currency
 - 钱包 `steelcloud:wallet`：另一手存入 / 右键打开 9×3 箱格界面 / 潜行快捷取最大面额一叠；提示框列出内容物与合计
 - 支付：净转移 + 两阶段 DP 找零，支持玩家↔玩家、玩家↔任意物品栏
 - 汉化控制台（ServerLang）软兼容：装了 serverlang 时，启动会把五个模块自带的中英语言表整表注册过去（各语言 193 条、合计 386 条），控制台里本模组的玩法提示、工业调试命令、物品名按控制台语言显示；没装则完全无感，不构成前置（`/steelcloud compat` 可查状态）
@@ -86,11 +86,11 @@ JAVA_HOME=<jdk17> ./gradlew build        # 详见 docs/BUILD.md
 | 生存 | `docs/SURVIVAL.md` | 生存模块边界、材料与盔甲、「光辉」附魔、随机附魔书 | 加生存物品/附魔，或查附魔行为 |
 | 社会 | `docs/SOCIETY.md` | 政府账户与财政、售货员与补货、每日限额、公司、虚拟账户、存档布局、配置项 | 改经济数值、交易规则、配置键 |
 | 售卖白名单 | `docs/SALE_WHITELIST.md` | 白名单判定流程、配置格式、其它模组接入方式 | 要调整政府卖什么、或在别的模组里登记商品 |
-| 货币 NBT | `docs/CURRENCY_NBT.md` | 钢云铸币的 id、面额 NBT 口径与钱包条目格式 | 动货币物品、面额阶梯、钱包 NBT |
+| 货币 NBT | `docs/CURRENCY_NBT.md` | 钢云币的 id、面额 NBT 口径与钱包条目格式 | 动货币物品、面额阶梯、钱包 NBT |
 | 链路状态 | `docs/STATUS.md` | 十二条链路（机械能/机械动力兼容/经济/交易/货币/附魔/注册/存档/客户端/交通/控制台语言/仓库协作与推送）逐环状态 + 实机测试清单 + 实测记录表 | **发版前**看还有哪些 🟡 待实机；测完往里填记录 |
 | 构建说明 | `docs/BUILD.md` | JDK/Gradle 环境、多模块构建、常见构建问题 | 构建失败、换机器、加模块时 |
 | Phase A 盔甲 | `docs/PHASE_A_ARMOR.md` | 盔甲与铝合金阶段的已裁定设计（含未实现项） | 回查早期设计取舍，或继续做盔甲纹饰 |
-| 钢云铸币贴图 | `steelcloud-core/src/main/resources/assets/steelcloud/textures/item/README.md` | 各面额贴图与 `CustomModelData` 的对应关系 | 画/改货币贴图时（资源目录内，避免和代码脱节） |
+| 钢云币贴图 | `steelcloud-core/src/main/resources/assets/steelcloud/textures/item/README.md` | 各面额贴图与 `CustomModelData` 的对应关系 | 画/改货币贴图时（资源目录内，避免和代码脱节） |
 
 **推荐阅读顺序**：`README` → `MODULES` → 对应模块文档（`INDUSTRY` / `SURVIVAL` / `SOCIETY`）→ 改接口前 `CORE_API` → 发版前 `STATUS`。
 
@@ -138,7 +138,7 @@ A large modpack that deeply reworks Minecraft gameplay, split into a multi-modul
 ### Core
 - Steel and aluminium alloy materials, Phase A armour and 4 functional trims
 - Tools and weapons: 6 materials (bamboo fiber / bamboo alloy / aluminium alloy / quartz / steel / scorched steel) × sword, pickaxe, axe, shovel, hoe = 30 items, vanilla-shaped recipes (see `docs/SURVIVAL.md` 2.3)
-- Physical currency: the **steelcloud cast coin** `steelcloud:cast_coin` (NBT `Denomination`, ladder 100/50/20/10/5/1, only equal denominations stack; tooltips show the denomination, textures vary ring colour and thickness by value, the creative tab holds one entry per denomination). Since 1.1.2 the id and textures live entirely in this mod's namespace — nothing is shared with, or probed from, CaihongCity
+- Physical currency: the **steelcloud cast coin** `steelcloud:coin` (NBT `Denomination`, ladder 100/50/20/10/5/1, only equal denominations stack; tooltips show the denomination, textures vary ring colour and thickness by value, the creative tab holds one entry per denomination). Since 1.1.3 the id and textures live entirely in this mod's namespace — nothing is shared with, or probed from, CaihongCity
 - Wallet `steelcloud:wallet`: deposit from the other hand / right click opens a 9×3 chest grid / sneak to take one stack of the largest denomination; the tooltip lists contents and total
 - Payment: net transfer plus two-phase DP change-making, supporting player↔player and player↔any inventory
 - Soft compatibility with ServerLang (localized server console): when `serverlang` is installed, startup registers the five modules' bundled `en_us`/`zh_cn` tables (193 entries per language, 386 total) with it, so this mod's gameplay messages, industry debug output and item names follow the console language; without it nothing changes and it is not a dependency (`/steelcloud compat` reports the state)
@@ -202,15 +202,15 @@ All docs live in the repo, ordered by "what to read first". When adding a doc, a
 
 ## 最近变更（仅中文）
 
-### 2026-12-26 1.1.2：货币改名「钢云铸币」，与彩虹市彻底解耦
+### 2026-12-26 1.1.3：货币定为「钢云币」，与彩虹市彻底解耦
 
-- **改名 + 换命名空间**：`彩虹币 caihongcity:chb` → **钢云铸币 `steelcloud:cast_coin`**，符号 `SCC`（界面与命令里写在数字后面，如「账面 120 SCC」）。阶梯仍是 100/50/20/10/5/1，NBT 键仍是 `Denomination`。
-- **取消对彩虹市货币的兼容**：删掉 `RainbowCurrency`（含 `ModCompatService.isLoaded("caihongcity-currency")` 的检测/复用分支、以及「彩虹市先注册就 return」的兜底），新建 `CastCoin` 无条件注册自己的物品；钱包 `steelcloud:wallet` 不变。好处是没有初始化顺序问题了，代价是旧存档里的 `caihongcity:chb` 会变成未注册物品（创造模式测试存档直接扔）。
-- **散落字面量收口**：新增 `com.steelcloud.core.api.currency.CurrencyIds`（`COIN` / `WALLET` / `SYMBOL`），`CastCoin`、`WalletInventory`、`SteelWalletItem`、社会模块的 `SocietyIds.CURRENCY` 与 `FirstJoinGrant`（原来硬编码 `new Identifier("caihongcity","chb")`）全部改成引用它，以后改名只需动一处。
-- **资源整体搬到本模组命名空间**：删掉 `assets/caihongcity/`（7 张 `chb*.png` + 7 个模型 + 贴图 README），改为 `assets/steelcloud/models/item/cast_coin{,_{1,5,10,20,50,100}}.json` 与 `assets/steelcloud/textures/item/cast_coin*.png`。`tools/gen_currency_textures.py` 改为生成新文件名，币面改成磨砂钢色、环色按「冶炼阶梯」区分（1 铁灰 / 5 铜橙 / 10 黄铜 / 20 青铜绿 / 50 银白 / 100 钨蓝），面额越高边越厚。
-- **文案**：语言文件 `item.caihongcity.chb*` → `item.steelcloud.cast_coin*`（中文「钢云铸币」、英文 "Steelcloud Cast Coin"），钱包余额/取出提示与社会模块的启动资金播报改 `SCC`；社会命令 `money balance|treasury|give` 与政府拨款日志的 `CHB` 全改为 `CurrencyIds.SYMBOL`；`prices.json` 注释同步。
-- 文档：`docs/CURRENCY_NBT.md` 整篇重写为自有货币口径（删掉彩虹市 id 对照表、启用优先级、资源冲突三节），`docs/SOCIETY.md`、`docs/STATUS.md`、`docs/CORE_API.md` 的 `CHB` / 彩虹币 / 「与彩虹市对齐」表述一起改。
-- **验收**：`/steelcloud society money balance` 应显示 `… SCC`；创造模式货币标签页有 7 个条目（无面额兜底 + 6 档面额）；`/give @s steelcloud:cast_coin` 后潜行存入钱包，余额按面额累加；启动日志一行 `钢云铸币已注册：steelcloud:cast_coin（面额 6 档），钱包 steelcloud:wallet`。
+- **改名 + 换命名空间**：`彩虹币 caihongcity:chb` → **钢云币 `steelcloud:coin`**（中文「钢云币」、英文 "Steelcloud Coin"），符号 `SCC`（界面与命令里写在数字后面，如「账面 120 SCC」）。阶梯仍是 100/50/20/10/5/1，NBT 键仍是 `Denomination`。
+- **取消对彩虹市货币的兼容**：删掉 `RainbowCurrency`（含 `ModCompatService.isLoaded("caihongcity-currency")` 的检测/复用分支、以及「彩虹市先注册就 return」的兜底），新建 `SteelCoin` 无条件注册自己的物品；钱包 `steelcloud:wallet` 不变。好处是没有初始化顺序问题了，代价是旧存档里的 `caihongcity:chb` 会变成未注册物品（创造模式测试存档直接扔）。
+- **散落字面量收口**：新增 `com.steelcloud.core.api.currency.CurrencyIds`（`COIN` / `WALLET` / `SYMBOL`），`SteelCoin`、`WalletInventory`、`SteelWalletItem`、社会模块的 `SocietyIds.CURRENCY` 与 `FirstJoinGrant`（原来硬编码 `new Identifier("caihongcity","chb")`）全部改成引用它，以后改名只需动一处。
+- **资源搬到本模组命名空间、外观沿用原图**：删掉 `assets/caihongcity/`（7 张 `chb*.png` + 7 个模型 + 贴图 README），改为 `assets/steelcloud/models/item/coin{,_{1,5,10,20,50,100}}.json` 与 `assets/steelcloud/textures/item/coin*.png`；**贴图就是原来那套金面彩环币**（1 青 / 5 草绿 / 10 黄绿 / 20 橙 / 50 红 / 100 紫，逐像素与 1.1.1 的 `chb*.png` 一致），只换文件名，不重画。`tools/gen_currency_textures.py` 同步改为写 `coin*.png`。
+- **文案与语言文件**：`item.caihongcity.chb*` → `item.steelcloud.coin*`；钱包余额/取出提示、社会模块启动资金播报（`message.steelcloud-society.grant`）、社会命令 `money balance|treasury|give` 输出、政府拨款日志里的 `CHB` 全部改为 `SCC`（走 `CurrencyIds.SYMBOL`）；`prices.json` 的 `_comment` 同步。
+- 文档：`docs/CURRENCY_NBT.md` 整篇重写为自有货币口径（删掉彩虹市 id 对照表、启用优先级、资源冲突三节），`docs/SOCIETY.md`、`docs/STATUS.md`、`docs/CORE_API.md`、`docs/COMMANDS.md` 一并改；新增贴图说明 `assets/steelcloud/textures/item/README.md`。脚本默认不再重画钱包与营业执照贴图（手工微调过），需 `--with-wallet-license` 才覆盖。
+- **验收**：`/steelcloud society money balance` 应显示 `… SCC`；`/give @s steelcloud:coin` 后潜行存入钱包，余额按面额累加，提示框显示「面额 N」；创造模式货币标签页 7 个条目（无面额兜底 + 6 档面额）；启动日志一行 `钢云币已注册：steelcloud:coin（面额 6 档），钱包 steelcloud:wallet`。
 
 ### 2026-12-20 1.1.1：创造模式物品栏也出现「创建企业 / 领取执照」
 
